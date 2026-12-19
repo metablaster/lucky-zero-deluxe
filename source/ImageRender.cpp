@@ -227,17 +227,32 @@ namespace roulette {
 			vkDestroyDescriptorPool(_device, _pool, nullptr);
 	}
 
-	void ImageRenderer::Record(VkCommandBuffer cmd, VkExtent2D extent) const {
+	void ImageRenderer::Record(VkCommandBuffer cmd, VkExtent2D extent) {
 		// Texture size in pixels, scaled to NDC (-1..1 spans the full window).
+		// Quad is centered on the origin.
+		const float width = 2.0F * static_cast<float>(_texture.width()) / static_cast<float>(extent.width);
+		const float height = 2.0F * static_cast<float>(_texture.height()) / static_cast<float>(extent.height);
+		_ndc_width = width;
+		_ndc_height = height;
+
 		struct QuadPush {
-			float pos[2];  // top-left corner in NDC
-			float size[2]; // width and height in NDC
+			float rect[4]; // x0, y0, x1, y1 in NDC
 		} push;
 
-		push.pos[0] = -1.0F;
-		push.pos[1] = -1.0F;
-		push.size[0] = 2.0F * static_cast<float>(_texture.width()) / static_cast<float>(extent.width);
-		push.size[1] = 2.0F * static_cast<float>(_texture.height()) / static_cast<float>(extent.height);
+		// How far the image center can move before its edge reaches the NDC edge.
+		// If the image is larger than the window, no movement is allowed.
+		_max_offset_x = std::max(0.0F, 1.0F - width / 2.0F);
+		_max_offset_y = std::max(0.0F, 1.0F - height / 2.0F);
+
+		// The second clamp in Record handles window resizes. If the window shrinks,
+		// the allowed range shrinks too, and the image is pulled back onto the surface on the next frame
+		_offset_x = std::clamp(_offset_x, -_max_offset_x, _max_offset_x);
+		_offset_y = std::clamp(_offset_y, -_max_offset_y, _max_offset_y);
+
+		push.rect[0] = -width / 2.0F + _offset_x;
+		push.rect[1] = -height / 2.0F + _offset_y;
+		push.rect[2] = width / 2.0F + _offset_x;
+		push.rect[3] = height / 2.0F + _offset_y;
 
 		VkViewport viewport{ };
 		viewport.x = 0.0F;
@@ -259,5 +274,14 @@ namespace roulette {
 		vkCmdPushConstants(cmd, _pipeline_layout, VK_SHADER_STAGE_VERTEX_BIT, 0, sizeof(push), &push);
 
 		vkCmdDraw(cmd, 6, 1, 0, 0);
+	}
+
+	void ImageRenderer::AddOffset(float dx_ndc, float dy_ndc) {
+		_offset_x = std::clamp(_offset_x + dx_ndc, -_max_offset_x, _max_offset_x);
+		_offset_y = std::clamp(_offset_y + dy_ndc, -_max_offset_y, _max_offset_y);
+	}
+
+	bool ImageRenderer::Contains(float x_ndc, float y_ndc) const {
+		return std::abs(x_ndc - _offset_x) <= _ndc_width * 0.5F && std::abs(y_ndc - _offset_y) <= _ndc_height * 0.5F;
 	}
 } // namespace roulette

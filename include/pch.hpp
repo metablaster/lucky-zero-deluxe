@@ -36,6 +36,7 @@
 #include <algorithm>       // window.cpp (std::clamp)
 #include <cassert>         // window.cpp (assert)
 #include <chrono>          // log.cpp
+#include <cmath>           // ImageRender.cpp (std::abs)
 #include <cstdint>         // window.cpp (UINT32_MAX)
 #include <cstdlib>         // log.cpp
 #include <cstring>         // window.cpp (memcpy)
@@ -48,7 +49,6 @@
 #include <sstream>         // log.cpp
 #include <string>          // log.cpp
 #include <utility>         // window.hpp (std::optional)
-
 #pragma GCC diagnostic pop
 
 #endif // PCH_HPP

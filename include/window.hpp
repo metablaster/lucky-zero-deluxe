@@ -31,6 +31,10 @@ namespace roulette {
 	/**
 	 * @class Window
 	 * @brief Sample window class using GLFW, Vulkan and ImGui
+	 *
+	 * @details Owns the GLFW window, the Vulkan instance, device, swapchain and render pass,
+	 * the textured image renderer, and the ImGui controls drawn on top of the image.
+	 * Resources are created in the order declared below and released in Cleanup().
 	 */
 	class ROULETTE_EXPORT Window {
 	public:
@@ -65,77 +69,126 @@ namespace roulette {
 
 	private:
 		/* Variables in order of construction */
-		GLFWwindow* _window = nullptr;          //< GLFW window pointer
-		VkInstance _instance = VK_NULL_HANDLE;  //< Vulkan instance
-		VkSurfaceKHR _surface = VK_NULL_HANDLE; //< Window surface Vulkan renders to
-		VkDevice _device = VK_NULL_HANDLE;      //< Logical device
-		VkQueue _queue = VK_NULL_HANDLE;        // No cleanup needed
-		VkSwapchainKHR _swapchain = VK_NULL_HANDLE;
-		std::vector<VkImageView> _views;
-		VkRenderPass _render_pass = VK_NULL_HANDLE;
+		GLFWwindow* _window = nullptr;                 //< GLFW window handle
+		VkInstance _instance = VK_NULL_HANDLE;         //< Vulkan instance
+		VkSurfaceKHR _surface = VK_NULL_HANDLE;        //< Surface Vulkan renders to
+		VkDevice _device = VK_NULL_HANDLE;             //< Logical device
+		VkQueue _queue = VK_NULL_HANDLE;               //< Graphics queue, no cleanup needed
+		VkSwapchainKHR _swapchain = VK_NULL_HANDLE;    //< Swapchain presenting frames
+		std::vector<VkImageView> _views;               //< Swapchain image views
+		VkRenderPass _render_pass = VK_NULL_HANDLE;    //< Render pass for the swapchain frames
+		std::optional<Texture> _texture;               //< Decoded PNG uploaded to the GPU
+		std::optional<ImageRenderer> _image_renderer;  //< Draws _texture as a quad
+		std::vector<VkFramebuffer> _frame_buffers;     //< One framebuffer per swapchain image
+		VkCommandPool _pool = VK_NULL_HANDLE;          //< Command pool for command buffers
+		std::vector<VkCommandBuffer> _cmd_buffers;     //< Per-frame command buffers, no cleanup needed
+		VkSemaphore _image_available = VK_NULL_HANDLE; //< Signaled when a swapchain image is acquired
+		VkFence _in_flight = VK_NULL_HANDLE;           //< Fence for the frame in flight
+		std::vector<VkSemaphore> _render_finished;     //< Signaled when rendering finishes, one per image
+		VkDescriptorPool _imgui_pool = VK_NULL_HANDLE; //< Descriptor pool for ImGui
+		bool _imgui_initialized = false;               //< Whether ImGui was initialized
+		bool _framebuffer_resized = false;             //< Whether the window was resized
 
-		std::optional<Texture> _texture;
-		std::optional<ImageRenderer> _image_renderer;
-
-		std::vector<VkFramebuffer> _frame_buffers;
-		VkCommandPool _pool = VK_NULL_HANDLE;
-		std::vector<VkCommandBuffer> _cmd_buffers; // No cleanup needed
-
-		VkSemaphore _image_available = VK_NULL_HANDLE;
-		VkFence _in_flight = VK_NULL_HANDLE;
-		std::vector<VkSemaphore> _render_finished;
-		VkDescriptorPool _imgui_pool = VK_NULL_HANDLE;
-
-		bool _imgui_initialized = false;   //< Status about whether ImGui was initialized
-		bool _framebuffer_resized = false; //< Status about whether window resized
-
-#if 0
-		/* Texture resources, destroyed in Cleanup() */
-		VkImage _tex_image = VK_NULL_HANDLE;
-		VkDeviceMemory _tex_memory = VK_NULL_HANDLE;
-		VkImageView _tex_view = VK_NULL_HANDLE;
-		VkSampler _tex_sampler = VK_NULL_HANDLE;
-		VkDescriptorSetLayout _tex_set_layout = VK_NULL_HANDLE;
-		VkDescriptorPool _tex_pool = VK_NULL_HANDLE;
-		VkDescriptorSet _tex_set = VK_NULL_HANDLE;
-		VkPipelineLayout _tex_pipeline_layout = VK_NULL_HANDLE;
-		VkPipeline _tex_pipeline = VK_NULL_HANDLE;
-		uint32_t _tex_width = 0;
-		uint32_t _tex_height = 0;
-#endif
+		bool _dragging = false;
+		double _last_cursor_x = 0.0;
+		double _last_cursor_y = 0.0;
 
 		/* Shared variables for Create* functions below, no cleanup needed */
-		VkPhysicalDevice _phy_device = VK_NULL_HANDLE; //< Physical device
-		uint32_t _queue_family_index = 0;
-		VkSurfaceFormatKHR _surface_format{ };
-		VkExtent2D _extent{ };
-		uint32_t _swap_images_count = 0;
+		VkPhysicalDevice _phy_device = VK_NULL_HANDLE; //< Selected physical device
+		uint32_t _queue_family_index = 0;              //< Queue family used for graphics
+		VkSurfaceFormatKHR _surface_format{ };         //< Chosen surface format
+		VkExtent2D _extent{ };                         //< Current swapchain extent
+		uint32_t _swap_images_count = 0;               //< Number of swapchain images
 
 		/* Creation of graphics resources */
-		void CreateInstance(const std::string& program_name);
-		void CreateWindowSurface();
-		void CreateLogicalDevice();
-		void CreateSwapchain(VkSwapchainKHR old_swapchain = VK_NULL_HANDLE);
-		void CreateRenderPass();
-		void CreateFrameBuffers();
-		void AllocateCommandBuffers();
-		void RecordCommandBuffer(uint32_t index, ImDrawData* draw_data);
-		void CreateSemaphores();
-		void CreateRenderFinishedSemaphores();
-		void InitImGui();
 
-#if 0
-		void CreateBuffer(VkDeviceSize size, VkBufferUsageFlags usage,
-			VkMemoryPropertyFlags props, VkBuffer& buffer, VkDeviceMemory& memory);
-		uint32_t FindMemoryType(uint32_t type_filter, VkMemoryPropertyFlags props);
-		void LoadTexture(const std::string& path);
-		void CreateTexturePipeline();
-#endif
+		/**
+		 * @brief Create the Vulkan instance
+		 *
+		 * @param program_name Name of the program reported to Vulkan
+		 */
+		void CreateInstance(const std::string& program_name);
+
+		/**
+		 * @brief Create the surface the window renders to
+		 */
+		void CreateWindowSurface();
+
+		/**
+		 * @brief Select a physical device and create the logical device and queue
+		 */
+		void CreateLogicalDevice();
+
+		/**
+		 * @brief Create the swapchain and its image views
+		 *
+		 * @param old_swapchain Previous swapchain to replace, or VK_NULL_HANDLE
+		 */
+		void CreateSwapchain(VkSwapchainKHR old_swapchain = VK_NULL_HANDLE);
+
+		/**
+		 * @brief Create the render pass used for the swapchain frames
+		 */
+		void CreateRenderPass();
+
+		/**
+		 * @brief Create one framebuffer per swapchain image
+		 */
+		void CreateFrameBuffers();
+
+		/**
+		 * @brief Allocate the command pool and per-frame command buffers
+		 */
+		void AllocateCommandBuffers();
+
+		/**
+		 * @brief Record the draw commands for one frame
+		 *
+		 * @param index Swapchain image index to record into
+		 * @param draw_data ImGui draw data for this frame
+		 */
+		void RecordCommandBuffer(uint32_t index, ImDrawData* draw_data);
+
+		/**
+		 * @brief Create the image available semaphore and in flight fence
+		 */
+		void CreateSemaphores();
+
+		/**
+		 * @brief Create one render finished semaphore per swapchain image
+		 */
+		void CreateRenderFinishedSemaphores();
+
+		/**
+		 * @brief Initialize ImGui for GLFW and Vulkan
+		 */
+		void InitImGui();
 
 		/**
 		 * @brief Render ImGui elements
 		 */
 		void RenderUI();
+
+		/**
+		 * @brief Updates image dragging based on the current mouse state.
+		 *
+		 * Called once per frame. A drag starts only when the left mouse button
+		 * is pressed over the image and ImGui is not capturing the mouse. While
+		 * the button is held, the cursor movement since the previous frame is
+		 * converted to NDC and applied to the image offset. The drag ends when
+		 * the button is released.
+		 *
+		 * The cursor position is always recorded, even when no drag is active,
+		 * so the first frame of a drag does not produce a jump.
+		 *
+		 * @note Uses the window size from glfwGetWindowSize() rather than the
+		 *       swapchain extent, so the pixel-to-NDC conversion matches the
+		 *       cursor coordinates GLFW reports. Returns early if the window
+		 *       has zero width or height (for example, when minimized).
+		 *
+		 * @pre _image_renderer must be valid.
+		 */
+		void UpdateImageDrag();
 
 		/**
 		 * @brief Wait until framebuffer width/height is non zero

@@ -74,11 +74,6 @@ namespace roulette {
 		_texture.emplace(_phy_device, _device, _pool, _queue, "assets/Chip_50_64x64.png");
 		_image_renderer.emplace(_render_pass, *_texture);
 
-#if 0
-		LoadTexture("assets/Chip_50_64x64.png");
-		CreateTexturePipeline();
-#endif
-
 		InitImGui();
 	}
 
@@ -124,6 +119,7 @@ namespace roulette {
 			}
 
 			RenderUI();
+			UpdateImageDrag();
 			RecordCommandBuffer(index, ImGui::GetDrawData());
 
 			VkSubmitInfo si{ };
@@ -592,388 +588,59 @@ namespace roulette {
 		}
 	}
 
-#if 0
-	void Window::CreateBuffer(VkDeviceSize size, VkBufferUsageFlags usage,
-		VkMemoryPropertyFlags props, VkBuffer& buffer, VkDeviceMemory& memory) {
-		VkBufferCreateInfo bci{ };
-		bci.sType = VK_STRUCTURE_TYPE_BUFFER_CREATE_INFO;
-		bci.size = size;
-		bci.usage = usage;
-		bci.sharingMode = VK_SHARING_MODE_EXCLUSIVE;
-		VkResult result = vkCreateBuffer(_device, &bci, nullptr, &buffer);
-		if (result != VK_SUCCESS) {
-			Cleanup();
-			throw vkException("Failed to create buffer", result);
-		}
-
-		VkMemoryRequirements req{ };
-		vkGetBufferMemoryRequirements(_device, buffer, &req);
-
-		VkMemoryAllocateInfo mai{ };
-		mai.sType = VK_STRUCTURE_TYPE_MEMORY_ALLOCATE_INFO;
-		mai.allocationSize = req.size;
-		mai.memoryTypeIndex = FindMemoryType(req.memoryTypeBits, props);
-		result = vkAllocateMemory(_device, &mai, nullptr, &memory);
-		if (result != VK_SUCCESS) {
-			Cleanup();
-			throw vkException("Failed to allocate buffer memory", result);
-		}
-		vkBindBufferMemory(_device, buffer, memory, 0);
-	}
-
-	uint32_t Window::FindMemoryType(uint32_t type_filter, VkMemoryPropertyFlags props) {
-		VkPhysicalDeviceMemoryProperties mem{ };
-		vkGetPhysicalDeviceMemoryProperties(_phy_device, &mem);
-		for (uint32_t i = 0; i < mem.memoryTypeCount; ++i) {
-			if ((type_filter & (1U << i)) && (mem.memoryTypes[i].propertyFlags & props) == props) {
-				return i;
-			}
-		}
-		Cleanup();
-		throw std::runtime_error("No suitable memory type found");
-	}
-
-	void Window::LoadTexture(const std::string& path) {
-		int w = 0, h = 0, channels = 0;
-		// Force 4 channels so the data matches VK_FORMAT_R8G8B8A8_SRGB
-		stbi_uc* pixels = stbi_load(path.c_str(), &w, &h, &channels, STBI_rgb_alpha);
-		if (pixels == nullptr) {
-			Cleanup();
-			throw std::runtime_error("Failed to load image " + path + ": " + stbi_failure_reason());
-		}
-		_tex_width = static_cast<uint32_t>(w);
-		_tex_height = static_cast<uint32_t>(h);
-		const VkDeviceSize size = static_cast<VkDeviceSize>(w) * h * 4;
-
-		// Staging buffer in host-visible memory
-		VkBuffer staging = VK_NULL_HANDLE;
-		VkDeviceMemory staging_mem = VK_NULL_HANDLE;
-		CreateBuffer(size, VK_BUFFER_USAGE_TRANSFER_SRC_BIT,
-			VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT, staging, staging_mem);
-		void* data = nullptr;
-		vkMapMemory(_device, staging_mem, 0, size, 0, &data);
-		memcpy(data, pixels, static_cast<size_t>(size));
-		vkUnmapMemory(_device, staging_mem);
-		stbi_image_free(pixels);
-
-		// Device-local image. The sRGB format matches the sRGB swapchain, so colours come out correct
-		VkImageCreateInfo ici{ };
-		ici.sType = VK_STRUCTURE_TYPE_IMAGE_CREATE_INFO;
-		ici.imageType = VK_IMAGE_TYPE_2D;
-		ici.format = VK_FORMAT_R8G8B8A8_SRGB;
-		ici.extent = { _tex_width, _tex_height, 1 };
-		ici.mipLevels = 1;
-		ici.arrayLayers = 1;
-		ici.samples = VK_SAMPLE_COUNT_1_BIT;
-		ici.tiling = VK_IMAGE_TILING_OPTIMAL;
-		ici.usage = VK_IMAGE_USAGE_TRANSFER_DST_BIT | VK_IMAGE_USAGE_SAMPLED_BIT;
-		ici.sharingMode = VK_SHARING_MODE_EXCLUSIVE;
-		ici.initialLayout = VK_IMAGE_LAYOUT_UNDEFINED;
-		VkResult result = vkCreateImage(_device, &ici, nullptr, &_tex_image);
-		if (result != VK_SUCCESS) {
-			Cleanup();
-			throw vkException("Failed to create texture image", result);
-		}
-
-		VkMemoryRequirements req{ };
-		vkGetImageMemoryRequirements(_device, _tex_image, &req);
-		VkMemoryAllocateInfo mai{ };
-		mai.sType = VK_STRUCTURE_TYPE_MEMORY_ALLOCATE_INFO;
-		mai.allocationSize = req.size;
-		mai.memoryTypeIndex = FindMemoryType(req.memoryTypeBits, VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT);
-		result = vkAllocateMemory(_device, &mai, nullptr, &_tex_memory);
-		if (result != VK_SUCCESS) {
-			Cleanup();
-			throw vkException("Failed to allocate texture memory", result);
-		}
-		vkBindImageMemory(_device, _tex_image, _tex_memory, 0);
-
-		// Copy staging buffer into the image using a one-time command buffer
-		VkCommandBufferAllocateInfo cbai{ };
-		cbai.sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_ALLOCATE_INFO;
-		cbai.commandPool = _pool;
-		cbai.level = VK_COMMAND_BUFFER_LEVEL_PRIMARY;
-		cbai.commandBufferCount = 1;
-		VkCommandBuffer cmd = VK_NULL_HANDLE;
-		vkAllocateCommandBuffers(_device, &cbai, &cmd);
-
-		VkCommandBufferBeginInfo bi{ };
-		bi.sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO;
-		bi.flags = VK_COMMAND_BUFFER_USAGE_ONE_TIME_SUBMIT_BIT;
-		vkBeginCommandBuffer(cmd, &bi);
-
-		VkImageMemoryBarrier barrier{ };
-		barrier.sType = VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER;
-		barrier.image = _tex_image;
-		barrier.subresourceRange = { VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, 0, 1 };
-		barrier.srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
-		barrier.dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
-
-		// Undefined -> transfer destination
-		barrier.oldLayout = VK_IMAGE_LAYOUT_UNDEFINED;
-		barrier.newLayout = VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL;
-		barrier.srcAccessMask = 0;
-		barrier.dstAccessMask = VK_ACCESS_TRANSFER_WRITE_BIT;
-		vkCmdPipelineBarrier(cmd, VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT,
-			0, 0, nullptr, 0, nullptr, 1, &barrier);
-
-		VkBufferImageCopy region{ };
-		region.imageSubresource = { VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1 };
-		region.imageExtent = { _tex_width, _tex_height, 1 };
-		vkCmdCopyBufferToImage(cmd, staging, _tex_image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1, &region);
-
-		// Transfer destination -> shader read
-		barrier.oldLayout = VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL;
-		barrier.newLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
-		barrier.srcAccessMask = VK_ACCESS_TRANSFER_WRITE_BIT;
-		barrier.dstAccessMask = VK_ACCESS_SHADER_READ_BIT;
-		vkCmdPipelineBarrier(cmd, VK_PIPELINE_STAGE_TRANSFER_BIT, VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT,
-			0, 0, nullptr, 0, nullptr, 1, &barrier);
-
-		vkEndCommandBuffer(cmd);
-		VkSubmitInfo si{ };
-		si.sType = VK_STRUCTURE_TYPE_SUBMIT_INFO;
-		si.commandBufferCount = 1;
-		si.pCommandBuffers = &cmd;
-		vkQueueSubmit(_queue, 1, &si, VK_NULL_HANDLE);
-		vkQueueWaitIdle(_queue); // Fine for a one-off load at startup
-		vkFreeCommandBuffers(_device, _pool, 1, &cmd);
-
-		vkDestroyBuffer(_device, staging, nullptr);
-		vkFreeMemory(_device, staging_mem, nullptr);
-
-		// Image view
-		VkImageViewCreateInfo ivci{ };
-		ivci.sType = VK_STRUCTURE_TYPE_IMAGE_VIEW_CREATE_INFO;
-		ivci.image = _tex_image;
-		ivci.viewType = VK_IMAGE_VIEW_TYPE_2D;
-		ivci.format = VK_FORMAT_R8G8B8A8_SRGB;
-		ivci.subresourceRange = { VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, 0, 1 };
-		result = vkCreateImageView(_device, &ivci, nullptr, &_tex_view);
-		if (result != VK_SUCCESS) {
-			Cleanup();
-			throw vkException("Failed to create texture image view", result);
-		}
-
-		// Sampler
-		VkSamplerCreateInfo sci{ };
-		sci.sType = VK_STRUCTURE_TYPE_SAMPLER_CREATE_INFO;
-		sci.magFilter = VK_FILTER_LINEAR;
-		sci.minFilter = VK_FILTER_LINEAR;
-		sci.addressModeU = VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE;
-		sci.addressModeV = VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE;
-		sci.addressModeW = VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE;
-		sci.maxLod = 0.0F;
-		result = vkCreateSampler(_device, &sci, nullptr, &_tex_sampler);
-		if (result != VK_SUCCESS) {
-			Cleanup();
-			throw vkException("Failed to create sampler", result);
-		}
-	}
-
-	static std::vector<char> ReadSpirvFile(const std::string& path) {
-		std::ifstream file(path, std::ios::ate | std::ios::binary);
-		if (!file) {
-			throw std::runtime_error("Failed to open shader file " + path);
-		}
-		std::vector<char> code(static_cast<size_t>(file.tellg()));
-		file.seekg(0);
-		file.read(code.data(), static_cast<std::streamsize>(code.size()));
-		return code;
-	}
-
-	void Window::CreateTexturePipeline() {
-		// Descriptor set layout: one combined image sampler for the fragment shader
-		VkDescriptorSetLayoutBinding binding{ };
-		binding.binding = 0;
-		binding.descriptorType = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER;
-		binding.descriptorCount = 1;
-		binding.stageFlags = VK_SHADER_STAGE_FRAGMENT_BIT;
-
-		VkDescriptorSetLayoutCreateInfo dslci{ };
-		dslci.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_LAYOUT_CREATE_INFO;
-		dslci.bindingCount = 1;
-		dslci.pBindings = &binding;
-		VkResult result = vkCreateDescriptorSetLayout(_device, &dslci, nullptr, &_tex_set_layout);
-		if (result != VK_SUCCESS) {
-			Cleanup();
-			throw vkException("Failed to create descriptor set layout", result);
-		}
-
-		// Pipeline layout: the quad position is passed as a push constant (NDC rect)
-		VkPushConstantRange pcr{ };
-		pcr.stageFlags = VK_SHADER_STAGE_VERTEX_BIT;
-		pcr.offset = 0;
-		pcr.size = sizeof(float) * 4;
-
-		VkPipelineLayoutCreateInfo plci{ };
-		plci.sType = VK_STRUCTURE_TYPE_PIPELINE_LAYOUT_CREATE_INFO;
-		plci.setLayoutCount = 1;
-		plci.pSetLayouts = &_tex_set_layout;
-		plci.pushConstantRangeCount = 1;
-		plci.pPushConstantRanges = &pcr;
-		result = vkCreatePipelineLayout(_device, &plci, nullptr, &_tex_pipeline_layout);
-		if (result != VK_SUCCESS) {
-			Cleanup();
-			throw vkException("Failed to create pipeline layout", result);
-		}
-
-		// Descriptor pool and set
-		VkDescriptorPoolSize pool_size{ VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, 1 };
-		VkDescriptorPoolCreateInfo dpci{ };
-		dpci.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_POOL_CREATE_INFO;
-		dpci.maxSets = 1;
-		dpci.poolSizeCount = 1;
-		dpci.pPoolSizes = &pool_size;
-		result = vkCreateDescriptorPool(_device, &dpci, nullptr, &_tex_pool);
-		if (result != VK_SUCCESS) {
-			Cleanup();
-			throw vkException("Failed to create texture descriptor pool", result);
-		}
-
-		VkDescriptorSetAllocateInfo dsai{ };
-		dsai.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_ALLOCATE_INFO;
-		dsai.descriptorPool = _tex_pool;
-		dsai.descriptorSetCount = 1;
-		dsai.pSetLayouts = &_tex_set_layout;
-		result = vkAllocateDescriptorSets(_device, &dsai, &_tex_set);
-		if (result != VK_SUCCESS) {
-			Cleanup();
-			throw vkException("Failed to allocate descriptor set", result);
-		}
-
-		VkDescriptorImageInfo dii{ };
-		dii.sampler = _tex_sampler;
-		dii.imageView = _tex_view;
-		dii.imageLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
-
-		VkWriteDescriptorSet write{ };
-		write.sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET;
-		write.dstSet = _tex_set;
-		write.dstBinding = 0;
-		write.descriptorCount = 1;
-		write.descriptorType = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER;
-		write.pImageInfo = &dii;
-		vkUpdateDescriptorSets(_device, 1, &write, 0, nullptr);
-
-		// Shaders, compiled to SPIR-V beforehand (see the notes below)
-		const auto vert_code = ReadSpirvFile("shaders/texture.vert.spv");
-		const auto frag_code = ReadSpirvFile("shaders/texture.frag.spv");
-
-		VkShaderModuleCreateInfo smci{ };
-		smci.sType = VK_STRUCTURE_TYPE_SHADER_MODULE_CREATE_INFO;
-		smci.codeSize = vert_code.size();
-		smci.pCode = reinterpret_cast<const uint32_t*>(vert_code.data());
-		VkShaderModule vert_module = VK_NULL_HANDLE;
-		result = vkCreateShaderModule(_device, &smci, nullptr, &vert_module);
-		if (result != VK_SUCCESS) {
-			Cleanup();
-			throw vkException("Failed to create vertex shader module", result);
-		}
-
-		smci.codeSize = frag_code.size();
-		smci.pCode = reinterpret_cast<const uint32_t*>(frag_code.data());
-		VkShaderModule frag_module = VK_NULL_HANDLE;
-		result = vkCreateShaderModule(_device, &smci, nullptr, &frag_module);
-		if (result != VK_SUCCESS) {
-			vkDestroyShaderModule(_device, vert_module, nullptr);
-			Cleanup();
-			throw vkException("Failed to create fragment shader module", result);
-		}
-
-		VkPipelineShaderStageCreateInfo stages[2]{ };
-		stages[0].sType = VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO;
-		stages[0].stage = VK_SHADER_STAGE_VERTEX_BIT;
-		stages[0].module = vert_module;
-		stages[0].pName = "main";
-		stages[1].sType = VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO;
-		stages[1].stage = VK_SHADER_STAGE_FRAGMENT_BIT;
-		stages[1].module = frag_module;
-		stages[1].pName = "main";
-
-		VkPipelineVertexInputStateCreateInfo vertex_input{ };
-		vertex_input.sType = VK_STRUCTURE_TYPE_PIPELINE_VERTEX_INPUT_STATE_CREATE_INFO;
-
-		VkPipelineInputAssemblyStateCreateInfo input_assembly{ };
-		input_assembly.sType = VK_STRUCTURE_TYPE_PIPELINE_INPUT_ASSEMBLY_STATE_CREATE_INFO;
-		input_assembly.topology = VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST;
-
-		VkPipelineViewportStateCreateInfo viewport_state{ };
-		viewport_state.sType = VK_STRUCTURE_TYPE_PIPELINE_VIEWPORT_STATE_CREATE_INFO;
-		viewport_state.viewportCount = 1;
-		viewport_state.scissorCount = 1;
-
-		VkPipelineRasterizationStateCreateInfo raster{ };
-		raster.sType = VK_STRUCTURE_TYPE_PIPELINE_RASTERIZATION_STATE_CREATE_INFO;
-		raster.polygonMode = VK_POLYGON_MODE_FILL;
-		raster.cullMode = VK_CULL_MODE_NONE;
-		raster.frontFace = VK_FRONT_FACE_COUNTER_CLOCKWISE;
-		raster.lineWidth = 1.0F;
-
-		VkPipelineMultisampleStateCreateInfo multisample{ };
-		multisample.sType = VK_STRUCTURE_TYPE_PIPELINE_MULTISAMPLE_STATE_CREATE_INFO;
-		multisample.rasterizationSamples = VK_SAMPLE_COUNT_1_BIT;
-
-		// Standard alpha blending so transparent PNG pixels show the background
-		VkPipelineColorBlendAttachmentState blend_att{ };
-		blend_att.blendEnable = VK_TRUE;
-		blend_att.srcColorBlendFactor = VK_BLEND_FACTOR_SRC_ALPHA;
-		blend_att.dstColorBlendFactor = VK_BLEND_FACTOR_ONE_MINUS_SRC_ALPHA;
-		blend_att.colorBlendOp = VK_BLEND_OP_ADD;
-		blend_att.srcAlphaBlendFactor = VK_BLEND_FACTOR_ONE;
-		blend_att.dstAlphaBlendFactor = VK_BLEND_FACTOR_ONE_MINUS_SRC_ALPHA;
-		blend_att.alphaBlendOp = VK_BLEND_OP_ADD;
-		blend_att.colorWriteMask = VK_COLOR_COMPONENT_R_BIT | VK_COLOR_COMPONENT_G_BIT | VK_COLOR_COMPONENT_B_BIT | VK_COLOR_COMPONENT_A_BIT;
-
-		VkPipelineColorBlendStateCreateInfo blend{ };
-		blend.sType = VK_STRUCTURE_TYPE_PIPELINE_COLOR_BLEND_STATE_CREATE_INFO;
-		blend.attachmentCount = 1;
-		blend.pAttachments = &blend_att;
-
-		// Viewport and scissor are dynamic, so resizing needs no pipeline rebuild
-		VkDynamicState dyn_states[] = { VK_DYNAMIC_STATE_VIEWPORT, VK_DYNAMIC_STATE_SCISSOR };
-		VkPipelineDynamicStateCreateInfo dynamic{ };
-		dynamic.sType = VK_STRUCTURE_TYPE_PIPELINE_DYNAMIC_STATE_CREATE_INFO;
-		dynamic.dynamicStateCount = 2;
-		dynamic.pDynamicStates = dyn_states;
-
-		VkGraphicsPipelineCreateInfo gpci{ };
-		gpci.sType = VK_STRUCTURE_TYPE_GRAPHICS_PIPELINE_CREATE_INFO;
-		gpci.stageCount = 2;
-		gpci.pStages = stages;
-		gpci.pVertexInputState = &vertex_input;
-		gpci.pInputAssemblyState = &input_assembly;
-		gpci.pViewportState = &viewport_state;
-		gpci.pRasterizationState = &raster;
-		gpci.pMultisampleState = &multisample;
-		gpci.pColorBlendState = &blend;
-		gpci.pDynamicState = &dynamic;
-		gpci.layout = _tex_pipeline_layout;
-		gpci.renderPass = _render_pass;
-		gpci.subpass = 0;
-		result = vkCreateGraphicsPipelines(_device, VK_NULL_HANDLE, 1, &gpci, nullptr, &_tex_pipeline);
-
-		// Shader modules are only needed while creating the pipeline
-		vkDestroyShaderModule(_device, frag_module, nullptr);
-		vkDestroyShaderModule(_device, vert_module, nullptr);
-
-		if (result != VK_SUCCESS) {
-			Cleanup();
-			throw vkException("Failed to create texture graphics pipeline", result);
-		}
-	}
-#endif
-
 	void Window::RenderUI() {
 		ImGui_ImplVulkan_NewFrame();
 		ImGui_ImplGlfw_NewFrame();
 		ImGui::NewFrame();
 
-		ImGui::Begin("Debug");
+		ImGuiViewport* vp = ImGui::GetMainViewport();
+		ImGui::SetNextWindowPos(
+			ImVec2(vp->WorkPos.x + vp->WorkSize.x * 0.5F, vp->WorkPos.y + vp->WorkSize.y * 0.5F),
+			ImGuiCond_FirstUseEver,
+			ImVec2(0.5F, 0.5F));
+
+		ImGui::Begin("Controls");
 		ImGui::Text("Framerate: %.1f FPS", ImGui::GetIO().Framerate);
 		ImGui::End();
 
 		ImGui::Render();
+	}
+
+	void Window::UpdateImageDrag() {
+		double cx = 0.0;
+		double cy = 0.0;
+		glfwGetCursorPos(_window, &cx, &cy);
+
+		int win_w = 0;
+		int win_h = 0;
+		glfwGetWindowSize(_window, &win_w, &win_h);
+		if (win_w == 0 || win_h == 0) {
+			return;
+		}
+
+		const bool pressed = glfwGetMouseButton(_window, GLFW_MOUSE_BUTTON_LEFT) == GLFW_PRESS;
+		const float ndc_x = static_cast<float>(2.0 * cx / win_w - 1.0);
+		const float ndc_y = static_cast<float>(2.0 * cy / win_h - 1.0);
+
+		// The WantCaptureMouse check stops a drag from starting when the click lands on an ImGui control.
+		// Once a drag has started, it continues even if the cursor moves over the controls
+		if (!pressed) {
+			_dragging = false;
+		} else if (!_dragging && !ImGui::GetIO().WantCaptureMouse && _image_renderer->Contains(ndc_x, ndc_y)) {
+			_dragging = true;
+		}
+
+		if (_dragging) {
+			const double dx = cx - _last_cursor_x;
+			const double dy = cy - _last_cursor_y;
+			_image_renderer->AddOffset(static_cast<float>(2.0 * dx / win_w),
+				static_cast<float>(2.0 * dy / win_h));
+		}
+
+		// Updating _last_cursor_x and _last_cursor_y every frame, not just during a drag,
+		// prevents the image from jumping when a drag starts
+		_last_cursor_x = cx;
+		_last_cursor_y = cy;
 	}
 
 	bool Window::WaitForFramebuffer() {
@@ -1072,17 +739,6 @@ namespace roulette {
 			for (auto buffer : _frame_buffers) {
 				vkDestroyFramebuffer(_device, buffer, nullptr);
 			}
-
-#if 0
-			vkDestroyPipeline(_device, _tex_pipeline, nullptr);
-			vkDestroyPipelineLayout(_device, _tex_pipeline_layout, nullptr);
-			vkDestroyDescriptorPool(_device, _tex_pool, nullptr);
-			vkDestroyDescriptorSetLayout(_device, _tex_set_layout, nullptr);
-			vkDestroySampler(_device, _tex_sampler, nullptr);
-			vkDestroyImageView(_device, _tex_view, nullptr);
-			vkDestroyImage(_device, _tex_image, nullptr);
-			vkFreeMemory(_device, _tex_memory, nullptr);
-#endif
 
 			vkDestroyRenderPass(_device, _render_pass, nullptr);
 			for (auto view : _views) {
