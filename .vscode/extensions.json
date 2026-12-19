@@ -1,0 +1,56 @@
+{
+	// See https://go.microsoft.com/fwlink/?LinkId=827846 to learn about workspace recommendations.
+	// Extension identifier format: ${publisher}.${name}. Example: vscode.csharp
+	// List of extensions which should be recommended for users of this workspace.
+	"recommendations": [
+		// ASM Code Lens (for MASM)
+		"maziac.asm-code-lens",
+		// Bookmarks
+		"alefragnani.bookmarks",
+		// C/C++
+		"ms-vscode.cpptools",
+		// C/C++ DevTools
+		"ms-vscode.cpp-devtools",
+		// C/C++ Extension Pack
+		"ms-vscode.cpptools-extension-pack",
+		// C/C++ Themes
+		"ms-vscode.cpptools-themes",
+		// CMake Tools
+		"ms-vscode.cmake-tools",
+		// Code Spell Checker
+		"streetsidesoftware.code-spell-checker",
+		// Doxygen Documentation Generator
+		"cschlosser.doxdocgen",
+		// Hightlight Bad Chars
+		"wengerk.highlight-bad-chars",
+		// Markdown All in One
+		"yzhang.markdown-all-in-one",
+		// markdownlint
+		"davidanson.vscode-markdownlint",
+		// NASM Code Lens
+		"maziac.asm-code-lens",
+		// PowerShell
+		"ms-vscode.powershell",
+		// Select Line Status Bar
+		"tomoki1207.selectline-statusbar",
+		// Todo Tree
+		"gruntfuggly.todo-tree",
+		// Toggle Quotes
+		"BriteSnow.vscode-toggle-quotes",
+		// Trailing Spaces
+		"shardulm94.trailing-spaces",
+		// YAML
+		"redhat.vscode-yaml"
+	],
+	// List of extensions which should not be recommended for users of this workspace.
+	// Following extensions either cause issues with some recommended extensions or there is
+	// a better alternative in recommendations above.
+	"unwantedRecommendations": [
+		// Git History
+		"donjayamanne.githistory",
+		// Log Viewer
+		"berublan.vscode-log-viewer",
+		// Unicode-Substitutions
+		"glenbuktenica.unicode-substitutions"
+	]
+}

@@ -1,0 +1,1311 @@
+// https://code.visualstudio.com/docs/getstarted/settings#_default-settings
+// NOTE: We explicitly define most extension settings to ensure that changes to
+// defaults don't affect us.
+// NOTE: For easy navigation groups of settings are sorted alphabetically and
+// settings within individual groups are also alphabetically sorted.
+// Extension settings go after VSCode settings
+{
+	// VSCode: File specific settings
+	"[markdown]": {
+		// Word wrapping must be explicitly set for markdown
+		// see: https://github.com/microsoft/vscode/issues/72559
+		"editor.wordWrap": "off",
+		// Markdown standard is 2 spaces for indentation
+		"editor.insertSpaces": true,
+		"editor.tabSize": 2,
+		// Markdown All in One (yzhang.markdown-all-in-one) formats lists, tables and TOC
+		// markdownlint (DavidAnson.vscode-markdownlint) formats only certain violations
+		// Therefore use right click -> Format Document With...
+		// NOTE: markdown-all-in-one formatting will work only with newly created lists, tables and TOC
+		"editor.defaultFormatter": "yzhang.markdown-all-in-one"
+	},
+	// VSCode: Accessibility
+	"accessibility.signals.lineHasError": {
+		"sound": "off"
+	},
+	"accessibility.signals.lineHasWarning": {
+		"sound": "off"
+	},
+	"accessibility.signals.terminalBell": {
+		"sound": "off"
+	},
+	// VSCode: diffeditor
+	"diffEditor.ignoreTrimWhitespace": false,
+	// NOTE: "inherit" does not work for all file formats
+	"diffEditor.wordWrap": "off",
+	// VSCode: editor
+	"editor.acceptSuggestionOnEnter": "off",
+	"editor.autoIndent": "full",
+	"editor.codeActionsOnSave": {
+		// No because we don't want to fix auto generated markdown and
+		// also because Markdown All in One is default formatter
+		"source.fixAll.markdownlint": "never",
+		"source.fixAll.sortJSON": "never"
+	},
+	"editor.comments.ignoreEmptyLines": false,
+	// PSUseConsistentIndentation
+	"editor.detectIndentation": false,
+	"editor.formatOnPaste": false,
+	"editor.formatOnSave": true,
+	"editor.formatOnType": false,
+	"editor.insertSpaces": false,
+	"editor.largeFileOptimizations": true,
+	"editor.minimap.enabled": true,
+	"editor.minimap.showSlider": "always",
+	// https://code.visualstudio.com/docs/editor/intellisense
+	"editor.quickSuggestions": {
+		"comments": true,
+		"other": true,
+		"strings": true
+	},
+	"editor.renderControlCharacters": false,
+	"editor.renderWhitespace": "selection",
+	"editor.rulers": [
+		{
+			"color": "#4063ff",
+			// Recommended line width (87 + new line)
+			// For side by side documents with minimap enabled
+			"column": 87
+		},
+		{
+			"color": "#ff0000",
+			// Maximum line width
+			"column": 120
+		}
+	],
+	"editor.scrollbar.horizontalScrollbarSize": 20,
+	"editor.scrollBeyondLastLine": true,
+	"editor.semanticTokenColorCustomizations": {
+		"[Dark Modern]": {
+			// Work around ugly syntax highlighting:
+			// ISSUE: https://github.com/PowerShell/vscode-powershell/issues/3221
+			"enabled": true,
+			"rules": {
+				// "macro": "#beb7ff",
+				// "parameter": "#c8c8c8",
+				// "keyword": "#569cd6",
+				// "variable": "#9cdcfe",
+				// "enumMember": "#b5cea8",
+				// "number": "#b5cea8",
+				// "string": "#ce9178",
+				// "namespace": "#ce9178",
+				// "typeParameter": "#c8c8c8",
+				// "operator": "#569cd6",
+				// "memberOperatorOverload": "#569cd6"
+			}
+		}
+	},
+	"editor.snippetSuggestions": "inline",
+	"editor.tabSize": 4,
+	"editor.tokenColorCustomizations": {
+		"textMateRules": []
+	},
+	"editor.trimAutoWhitespace": true,
+	"editor.wordWrap": "off",
+	// VSCode: explorer
+	"explorer.autoReveal": "focusNoScroll",
+	"explorer.confirmDelete": false,
+	"explorer.confirmDragAndDrop": false,
+	// VSCode: Workspace files
+	"files.associations": {
+		"*.{asm,inc,s,nasm,yasm,-----------------------------------------}": "asm-x86-nasm",
+		"LICENSE": "plaintext",
+		"*.vssettings": "xml",
+		"*.env": "dotenv",
+		"*.conf": "properties",
+		".clang-format": "yaml",
+		".gdbinit": "properties",
+		"array": "cpp",
+		"atomic": "cpp",
+		"bit": "cpp",
+		"*.tcc": "cpp",
+		"bitset": "cpp",
+		"cctype": "cpp",
+		"clocale": "cpp",
+		"cmath": "cpp",
+		"codecvt": "cpp",
+		"compare": "cpp",
+		"concepts": "cpp",
+		"cstdarg": "cpp",
+		"cstddef": "cpp",
+		"cstdint": "cpp",
+		"cstdio": "cpp",
+		"cstdlib": "cpp",
+		"cstring": "cpp",
+		"ctime": "cpp",
+		"cuchar": "cpp",
+		"cwchar": "cpp",
+		"cwctype": "cpp",
+		"deque": "cpp",
+		"map": "cpp",
+		"set": "cpp",
+		"string": "cpp",
+		"unordered_map": "cpp",
+		"vector": "cpp",
+		"exception": "cpp",
+		"algorithm": "cpp",
+		"functional": "cpp",
+		"iterator": "cpp",
+		"memory": "cpp",
+		"memory_resource": "cpp",
+		"numeric": "cpp",
+		"random": "cpp",
+		"ratio": "cpp",
+		"regex": "cpp",
+		"string_view": "cpp",
+		"system_error": "cpp",
+		"tuple": "cpp",
+		"type_traits": "cpp",
+		"utility": "cpp",
+		"initializer_list": "cpp",
+		"iomanip": "cpp",
+		"iosfwd": "cpp",
+		"iostream": "cpp",
+		"istream": "cpp",
+		"limits": "cpp",
+		"new": "cpp",
+		"numbers": "cpp",
+		"ostream": "cpp",
+		"sstream": "cpp",
+		"stdexcept": "cpp",
+		"streambuf": "cpp",
+		"typeinfo": "cpp",
+		"strstream": "cpp",
+		"complex": "cpp",
+		"condition_variable": "cpp",
+		"list": "cpp",
+		"optional": "cpp",
+		"mutex": "cpp",
+		"semaphore": "cpp",
+		"stop_token": "cpp",
+		"thread": "cpp",
+		"cfenv": "cpp",
+		"cinttypes": "cpp",
+		"typeindex": "cpp",
+		"variant": "cpp",
+		"charconv": "cpp",
+		"chrono": "cpp",
+		"forward_list": "cpp",
+		"filesystem": "cpp",
+		"format": "cpp",
+		"ios": "cpp",
+		"locale": "cpp",
+		"xfacet": "cpp",
+		"xhash": "cpp",
+		"xiosbase": "cpp",
+		"xlocale": "cpp",
+		"xlocbuf": "cpp",
+		"xlocinfo": "cpp",
+		"xlocmes": "cpp",
+		"xlocmon": "cpp",
+		"xlocnum": "cpp",
+		"xloctime": "cpp",
+		"xmemory": "cpp",
+		"xstring": "cpp",
+		"xtr1common": "cpp",
+		"xtree": "cpp",
+		"xutility": "cpp",
+		"unistd.h": "c",
+		"stdlib.h": "c",
+		"stdint.h": "c",
+		"fstream": "cpp",
+		"span": "cpp",
+		"text_encoding": "cpp",
+		"source_location": "cpp",
+		"unordered_set": "cpp",
+		"expected": "cpp"
+	},
+	"files.autoSave": "afterDelay",
+	"files.autoSaveDelay": 500,
+	"files.encoding": "utf8",
+	"files.eol": "\n",
+	// Files and directories which to exclude from VSCode explorer
+	"files.exclude": {
+		"**/.git": true
+	},
+	"files.insertFinalNewline": true,
+	"files.trimFinalNewlines": true,
+	"files.trimTrailingWhitespace": true,
+	// VSCode: problems
+	"problems.showCurrentInStatus": true,
+	// VSCode: search
+	"search.exclude": {
+		"**/.git": true
+	},
+	// VSCode: outline
+	"outline.collapseItems": "alwaysCollapse",
+	// VSCode: workbench
+	"workbench.colorCustomizations": {
+		"tab.activeBorder": "#ff0000"
+	},
+	"workbench.editor.defaultBinaryEditor": "",
+	"workbench.editor.enablePreviewFromCodeNavigation": true,
+	"workbench.editor.enablePreviewFromQuickOpen": false,
+	"workbench.editor.highlightModifiedTabs": true,
+	"workbench.editor.wrapTabs": true,
+	"workbench.iconTheme": "vs-seti",
+	"workbench.sideBar.location": "left",
+	"workbench.startupEditor": "none",
+	"workbench.colorTheme": "Dark Modern",
+	// Extension: ASM Code Lens
+	"asm-code-lens.enableCodeLenses": false,
+	// Extension: Bookmarks
+	"bookmarks.keepBookmarksOnLineDelete": false,
+	"bookmarks.label.suggestion": "dontUse",
+	"bookmarks.multicursor.toggleMode": "allLinesAtOnce",
+	"bookmarks.navigateThroughAllFiles": true,
+	"bookmarks.saveBookmarksInProject": true,
+	"bookmarks.sideBar.expanded": true,
+	"bookmarks.wrapNavigation": true,
+	// Extension: C/C++
+	"C_Cpp.autoAddFileAssociations": true,
+	"C_Cpp.autocomplete": "default",
+	"C_Cpp.autocompleteAddParentheses": true,
+	"C_Cpp.caseSensitiveFileSupport": "enabled",
+	// "C_Cpp.clang_format_path": "",
+	// "C_Cpp.clang_format_style": "file",
+	"C_Cpp.codeAnalysis.clangTidy.codeAction.formatFixes": true,
+	"C_Cpp.codeFolding": "enabled",
+	"C_Cpp.configurationWarnings": "enabled",
+	"C_Cpp.debugger.useBacktickCommandSubstitution": false,
+	"C_Cpp.debugShortcut": true,
+	"C_Cpp.default.compilerPath": "/usr/bin/g++",
+	"C_Cpp.default.compilerArgs": [],
+	"C_Cpp.dimInactiveRegions": true,
+	// "C_Cpp.default.compileCommands": "",
+	"C_Cpp.default.cStandard": "c23",
+	"C_Cpp.default.cppStandard": "c++23",
+	"C_Cpp.default.intelliSenseMode": "linux-gcc-x64",
+	"C_Cpp.default.includePath": [
+		"${default}"
+	],
+	"C_Cpp.default.forcedInclude": [],
+	"C_Cpp.default.defines": [],
+	// "C_Cpp.default.configurationProvider": "",
+	"C_Cpp.default.mergeConfigurations": false,
+	// "C_Cpp.default.dotConfig": "",
+	"C_Cpp.default.customConfigurationVariables": null,
+	"C_Cpp.default.browse.path": [],
+	"C_Cpp.default.browse.limitSymbolsToIncludedHeaders": true,
+	// "C_Cpp.default.browse.databaseFilename": "${workspaceFolder}/intellisense/browse.g++.db",
+	"C_Cpp.default.enableConfigurationSquiggles": true,
+	"C_Cpp.default.systemIncludePath": [],
+	"C_Cpp.default.windowsSdkVersion": "10.0.22621.0",
+	// "C_Cpp.default.macFrameworkPath": [],
+	"C_Cpp.commentContinuationPatterns": [
+		{
+			"begin": "/**",
+			"continue": " * "
+		}
+	],
+	"C_Cpp.doxygen.generatedStyle": "/**", // Don't use "/**"
+	// NOTE: false because it's handled by Doxygen Documentation Generator
+	"C_Cpp.doxygen.generateOnCodeAction": false,
+	"C_Cpp.doxygen.generateOnType": false,
+	"C_Cpp.doxygen.sectionTags": [
+		"attention",
+		"tparam",
+		"param",
+		"result",
+		"returns",
+		"retval",
+		"exception",
+		"deprecated",
+		"warning",
+		"note"
+	],
+	"C_Cpp.errorSquiggles": "enabledIfIncludesResolve",
+	"C_Cpp.experimentalFeatures": "disabled",
+	"C_Cpp.exclusionPolicy": "checkFolders",
+	"C_Cpp.files.exclude": {
+		"**/.git": true,
+		"**/.vscode": true,
+		"**/.vs": true
+	},
+	"C_Cpp.hover": "default",
+	"C_Cpp.hoverShowTypeSizeAndAlignment": true,
+	"C_Cpp.inlayHints.autoDeclarationTypes.showOnLeft": false,
+	"C_Cpp.inlayHints.autoDeclarationTypes.enabled": false,
+	"C_Cpp.inlayHints.parameterNames.suppressWhenArgumentContainsName": true,
+	"C_Cpp.inlayHints.parameterNames.hideLeadingUnderscores": true,
+	"C_Cpp.inlayHints.parameterNames.enabled": false,
+	"C_Cpp.inlayHints.referenceOperator.showSpace": false,
+	"C_Cpp.inlayHints.referenceOperator.enabled": false,
+	"C_Cpp.intelliSenseEngine": "default",
+	"C_Cpp.enhancedColorization": "enabled",
+	"C_Cpp.intelliSenseCacheSize": 5120,
+	"C_Cpp.intelliSenseMemoryLimit": 6144,
+	"C_Cpp.intelliSenseCachePath": "",
+	"C_Cpp.inactiveRegionForegroundColor": "",
+	"C_Cpp.inactiveRegionBackgroundColor": "",
+	"C_Cpp.inactiveRegionOpacity": 0.55,
+	"C_Cpp.legacyCompilerArgsBehavior": false,
+	"C_Cpp.loggingLevel": "Warning",
+	"C_Cpp.maxSymbolSearchResults": 5000,
+	"C_Cpp.markdownInComments": "disabled",
+	"C_Cpp.preferredPathSeparator": "Forward Slash",
+	"C_Cpp.refactoring.includeHeader": "always",
+	"C_Cpp.sshTargetsView": "default",
+	"C_Cpp.suggestSnippets": true,
+	"C_Cpp.formatting": "clangFormat",
+	"C_Cpp.clang_format_fallbackStyle": "Microsoft",
+	"C_Cpp.vcpkg.enabled": false,
+	"C_Cpp.workspaceSymbols": "Just My Code",
+	"C_Cpp.workspaceParsingPriority": "highest",
+	// Extension: CMake Tools
+	"cmake.cmakePath": "cmake",
+	// "cmake.cacheInit": null,
+	// "cmake.skipConfigureIfCachePresent": null,
+	"cmake.cmakeCommunicationMode": "automatic",
+	"cmake.enableAutomaticKitScan": true,
+	"cmake.additionalKits": [],
+	"cmake.ignoreKitEnv": false,
+	// "cmake.toolset": null,
+	"cmake.testEnvironment": {},
+	"cmake.additionalCompilerSearchDirs": [],
+	"cmake.useCMakePresets": "never",
+	"cmake.allowCommentsInPresetsFile": true,
+	"cmake.allowUnsupportedPresetsVersions": false,
+	"cmake.autoSelectActiveFolder": false,
+	"cmake.environment": {},
+	"cmake.configureOnEdit": false,
+	"cmake.configureOnOpen": false,
+	"cmake.automaticReconfigure": false,
+	"cmake.configureEnvironment": {},
+	"cmake.configureArgs": [],
+	"cmake.configureSettings": {},
+	"cmake.saveBeforeBuild": true,
+	"cmake.clearOutputBeforeBuild": true,
+	"cmake.deleteBuildDirOnCleanConfigure": true,
+	"cmake.buildDirectory": "${sourceDirectory}/build",
+	"cmake.buildEnvironment": {},
+	"cmake.buildBeforeRun": false,
+	"cmake.buildArgs": [],
+	"cmake.buildToolArgs": [],
+	"cmake.buildTask": false,
+	"cmake.setBuildTypeOnMultiConfig": false,
+	"cmake.parseBuildDiagnostics": true,
+	"cmake.parallelJobs": 0,
+	// "cmake.copyCompileCommands": null,
+	// "cmake.mergedCompileCommands": null,
+	"cmake.loadCompileCommands": true,
+	"cmake.exportCompileCommandsFile": true,
+	"cmake.enabledOutputParsers": [
+		"cmake",
+		"gcc",
+		"gnuld",
+		"msvc",
+		"ghs",
+		"diab"
+	],
+	"cmake.emscriptenSearchDirs": [],
+	"cmake.installPrefix": "${workspaceFolder}/runtime",
+	"cmake.debugConfig": {},
+	"cmake.sourceDirectory": [],
+	"cmake.enableTraceLogging": false,
+	"cmake.options.statusBarVisibility": "hidden",
+	"cmake.options.advanced": {
+		"build": {
+			"statusBarVisibility": "inherit",
+			"inheritDefault": "hidden"
+		},
+		"launch": {
+			"statusBarVisibility": "inherit",
+			"inheritDefault": "hidden"
+		},
+		"debug": {
+			"statusBarVisibility": "inherit",
+			"inheritDefault": "hidden"
+		}
+	},
+	"cmake.pinnedCommands": [
+		"workbench.action.tasks.configureTaskRunner",
+		"workbench.action.tasks.runTask"
+	],
+	"cmake.defaultVariants": {
+		"buildType": {
+			// BUG: choices labels must be the same as defaults set by cmake.exe, see:
+			// ISSUE: https://github.com/microsoft/vscode-cmake-tools/issues/3300
+			"default": "RelWithDebInfo",
+			"description": "The build type.",
+			"choices": {
+				"Debug": {
+					"short": "Debug",
+					"long": "Disable optimizations - include debug information.",
+					"buildType": "Debug"
+				},
+				"Release": {
+					"short": "Release",
+					"long": "Optimize for speed - exclude debug information.",
+					"buildType": "Release"
+				},
+				"MinSizeRel": {
+					"short": "MinSizeRel",
+					"long": "Optimize for smallest binary size - exclude debug information.",
+					"buildType": "MinSizeRel"
+				},
+				"RelWithDebInfo": {
+					"short": "RelWithDebInfo",
+					"long": "Optimize for speed - include debug information.",
+					"buildType": "RelWithDebInfo"
+				},
+				"Unspecified": {
+					"short": "Unspecified",
+					"long": "Let CMake pick the default build type.",
+					"buildType": "Unspecified"
+				}
+			}
+		}
+	},
+	// "cmake.generator": null,
+	"cmake.preferredGenerators": [],
+	"cmake.ignoreCMakeListsMissing": false,
+	// "cmake.platform": null,
+	"cmake.launchBehavior": "reuseTerminal",
+	"cmake.loggingLevel": "info",
+	"cmake.revealLog": "always",
+	"cmake.outputLogEncoding": "auto",
+	// Extension: Code Spell Checker
+	// WARN: Settings for cSpell defined in settings.json are not recognized in cspell.json
+	"cSpell.language": "en-US",
+	"cSpell.advanced.feature.useReferenceProviderRemove": "",
+	"cSpell.advanced.feature.useReferenceProviderWithRename": false,
+	"cSpell.enabledSchemes": {
+		"comment": true,
+		"file": true,
+		"gist": true,
+		"repo": true,
+		"sftp": true,
+		"untitled": true,
+		"vscode-notebook-cell": true,
+		"vscode-scm": true,
+		"vscode-userdata": true,
+		"vscode-vfs": true,
+		"vsls": true
+	},
+	"cSpell.autoFormatConfigFile": false,
+	"cSpell.blockCheckingWhenAverageChunkSizeGreaterThan": 120,
+	"cSpell.blockCheckingWhenLineLengthGreaterThan": 10000,
+	"cSpell.blockCheckingWhenTextChunkSizeGreaterThan": 500,
+	"cSpell.checkLimit": 500,
+	"cSpell.checkOnlyEnabledFileTypes": true,
+	"cSpell.customDictionaries": {
+		// BUG: ${userHome} does not work but ~/ works on both Linux and Windows
+		"dic.computer-acronyms": {
+			"name": "computer-acronyms",
+			"path": "~/dev/GitHub/devdict/Computer/computer-acronyms.dic",
+			"description": "OS and hardware agnostic computer acronyms",
+			"scope": "user",
+			"addWords": true
+		},
+		"dic.computer-software-names": {
+			"name": "computer-software-names",
+			"path": "~/dev/GitHub/devdict/Computer/computer-software-names.dic",
+			"description": "OS and hardware agnostic program, service (daemon) and driver (module) names",
+			"scope": "user",
+			"addWords": true
+		},
+		"dic.computer-software-parameters": {
+			"name": "computer-software-parameters",
+			"path": "~/dev/GitHub/devdict/Computer/computer-software-parameters.dic",
+			"description": "OS and hardware agnostic program, service (daemon) and driver (module) parameters (options)",
+			"scope": "user",
+			"addWords": true
+		},
+		"dic.computer": {
+			"name": "computer",
+			"path": "~/dev/GitHub/devdict/Computer/computer.dic",
+			"description": "OS and hardware agnostic computer terms",
+			"scope": "user",
+			"addWords": true
+		},
+		"dic.cryptography": {
+			"name": "cryptography",
+			"path": "~/dev/GitHub/devdict/Computer/cryptography.dic",
+			"description": "Cryptographic terms",
+			"scope": "user",
+			"addWords": true
+		},
+		"dic.domains": {
+			"name": "domains",
+			"path": "~/dev/GitHub/devdict/Computer/domains.dic",
+			"description": "Dictionary of web domains",
+			"scope": "user",
+			"addWords": true
+		},
+		"dic.filetypes": {
+			"name": "filetypes",
+			"path": "~/dev/GitHub/devdict/Computer/filetypes.dic",
+			"description": "OS agnostic file types and extensions",
+			"scope": "user",
+			"addWords": true
+		},
+		"dic.asm": {
+			"name": "asm",
+			"path": "~/dev/GitHub/devdict/Development/asm.dic",
+			"description": "ASM development terms and symbols",
+			"scope": "user",
+			"addWords": true
+		},
+		"dic.cpp": {
+			"name": "cpp",
+			"path": "~/dev/GitHub/devdict/Development/cpp.dic",
+			"description": "C/C++ development terms and symbols",
+			"scope": "user",
+			"addWords": true
+		},
+		"dic.development": {
+			"name": "development",
+			"path": "~/dev/GitHub/devdict/Development/development.dic",
+			"description": "Language and platform agnostic development terms, symbols and libraries",
+			"scope": "user",
+			"addWords": true
+		},
+		"dic.devoptions": {
+			"name": "devoptions",
+			"path": "~/dev/GitHub/devdict/Development/devoptions.dic",
+			"description": "Rare development macros and options that don't fit anywhere else",
+			"scope": "user",
+			"addWords": true
+		},
+		"dic.extensions": {
+			"name": "extensions",
+			"path": "~/dev/GitHub/devdict/Development/extensions.dic",
+			"description": "VSCode extension names and identifiers",
+			"scope": "user",
+			"addWords": true
+		},
+		"dic.linuxdev": {
+			"name": "linuxdev",
+			"path": "~/dev/GitHub/devdict/Development/linuxdev.dic",
+			"description": "Linux development terms, symbols and libraries",
+			"scope": "user",
+			"addWords": true
+		},
+		"dic.powershell": {
+			"name": "powershell",
+			"path": "~/dev/GitHub/devdict/Development/powershell.dic",
+			"description": "PowerShell development terms, symbols and libraries",
+			"scope": "user",
+			"addWords": true
+		},
+		"dic.windowsdev": {
+			"name": "windowsdev",
+			"path": "~/dev/GitHub/devdict/Development/windowsdev.dic",
+			"description": "Windows development terms, symbols and libraries",
+			"scope": "user",
+			"addWords": true
+		},
+		"dic.foul": {
+			"name": "foul",
+			"path": "~/dev/GitHub/devdict/Foul/foul.dic",
+			"description": "Dictionary of rude words which to flag as forbidden",
+			"scope": "user",
+			"addWords": false
+		},
+		"dic.cities": {
+			"name": "cities",
+			"path": "~/dev/GitHub/devdict/Language/cities.dic",
+			"description": "City names in their original language",
+			"scope": "user",
+			"addWords": true
+		},
+		"dic.croatian": {
+			"name": "croatian",
+			"path": "~/dev/GitHub/devdict/Language/croatian.dic",
+			"description": "Croatian words including compound words",
+			"scope": "user",
+			"addWords": true
+		},
+		"dic.english-names": {
+			"name": "english-names",
+			"path": "~/dev/GitHub/devdict/Language/english-names.dic",
+			"description": "Dictionary of English names",
+			"scope": "user",
+			"addWords": true
+		},
+		"dic.english": {
+			"name": "english",
+			"path": "~/dev/GitHub/devdict/Language/english.dic",
+			"description": "Dictionary of English words including compound words",
+			"scope": "user",
+			"addWords": true
+		},
+		"dic.legal": {
+			"name": "legal",
+			"path": "~/dev/GitHub/devdict/Language/legal.dic",
+			"description": "English legal terms",
+			"scope": "user",
+			"addWords": true
+		},
+		"dic.linux-acronyms": {
+			"name": "linux-acronyms",
+			"path": "~/dev/GitHub/devdict/Linux/linux-acronyms.dic",
+			"description": "Linux acronyms",
+			"scope": "user",
+			"addWords": true
+		},
+		"dic.linux-software-names": {
+			"name": "linux-software-names",
+			"path": "~/dev/GitHub/devdict/Linux/linux-software-names.dic",
+			"description": "Linux program, service (daemon) and driver (module) names",
+			"scope": "user",
+			"addWords": true
+		},
+		"dic.linux-software-parameters": {
+			"name": "linux-software-parameters",
+			"path": "~/dev/GitHub/devdict/Linux/linux-software-parameters.dic",
+			"description": "Linux program, service (daemon) and driver (module) parameters (options)",
+			"scope": "user",
+			"addWords": true
+		},
+		"dic.linux": {
+			"name": "linux",
+			"path": "~/dev/GitHub/devdict/Linux/linux.dic",
+			"description": "Linux computer terms",
+			"scope": "user",
+			"addWords": true
+		},
+		"dic.networking": {
+			"name": "networking",
+			"path": "~/dev/GitHub/devdict/Networking/networking.dic",
+			"description": "Computer networking terms and acronyms (not protocols)",
+			"scope": "user",
+			"addWords": true
+		},
+		"dic.nftables": {
+			"name": "nftables",
+			"path": "~/dev/GitHub/devdict/Networking/nftables.dic",
+			"description": "nftables firewall keywords",
+			"scope": "user",
+			"addWords": true
+		},
+		"dic.protocols": {
+			"name": "protocols",
+			"path": "~/dev/GitHub/devdict/Networking/protocols.dic",
+			"description": "Network protocol acronyms",
+			"scope": "user",
+			"addWords": true
+		},
+		"dic.storeapps": {
+			"name": "storeapps",
+			"path": "~/dev/GitHub/devdict/Windows/storeapps.dic",
+			"description": "Microsoft store app identifiers",
+			"scope": "user",
+			"addWords": true
+		},
+		"dic.windows-acronyms": {
+			"name": "windows-acronyms",
+			"path": "~/dev/GitHub/devdict/Windows/windows-acronyms.dic",
+			"description": "Windows acronyms",
+			"scope": "user",
+			"addWords": true
+		},
+		"dic.windows-software-names": {
+			"name": "windows-software-names",
+			"path": "~/dev/GitHub/devdict/Windows/windows-software-names.dic",
+			"description": "Windows program, service (daemon) and driver (module) names",
+			"scope": "user",
+			"addWords": true
+		},
+		"dic.windows-software-parameters": {
+			"name": "windows-software-parameters",
+			"path": "~/dev/GitHub/devdict/Windows/windows-software-parameters.dic",
+			"description": "Windows program, service (daemon) and driver (module) parameters (options)",
+			"scope": "user",
+			"addWords": true
+		},
+		"dic.windows": {
+			"name": "windows",
+			"path": "~/dev/GitHub/devdict/Windows/windows.dic",
+			"description": "Windows computer terms",
+			"scope": "user",
+			"addWords": true
+		},
+		// Enable\disable specific dictionaries:
+		// Read-only
+		"foul": true,
+		// Read-write
+		"computer-acronyms": true,
+		"computer-software-names": true,
+		"computer-software-parameters": false,
+		"computer": true,
+		"cryptography": false,
+		"domains": false,
+		"filetypes": true,
+		"asm": true,
+		"cpp": true,
+		"development": true,
+		"devoptions": true,
+		"extensions": true,
+		"linuxdev": true,
+		"powershell": true,
+		"windowsdev": true,
+		"cities": false,
+		"croatian": false,
+		"english-names": true,
+		"english": true,
+		"legal": true,
+		"linux-acronyms": true,
+		"linux-software-names": true,
+		"linux-software-parameters": false,
+		"linux": true,
+		"networking": false,
+		"nftables": false,
+		"protocols": false,
+		"storeapps": false,
+		"windows-acronyms": true,
+		"windows-software-names": true,
+		"windows-software-parameters": false,
+		"windows": false
+	},
+	"cSpell.mergeCSpellSettingsFields": {
+		"allowCompoundWords": true,
+		"caseSensitive": true,
+		"dictionaries": true,
+		"dictionaryDefinitions": true,
+		"enableGlobDot": true,
+		"features": true,
+		"files": true,
+		"flagWords": true,
+		"gitignoreRoot": true,
+		"globRoot": true,
+		"ignorePaths": true,
+		"ignoreRegExpList": true,
+		"ignoreWords": true,
+		"import": true,
+		"includeRegExpList": true,
+		"language": true,
+		"languageId": true,
+		"languageSettings": true,
+		"loadDefaultConfiguration": true,
+		"minWordLength": true,
+		"noConfigSearch": true,
+		"noSuggestDictionaries": true,
+		"numSuggestions": true,
+		"overrides": true,
+		"patterns": true,
+		"pnpFiles": true,
+		"reporters": true,
+		"suggestWords": true,
+		"useGitignore": true,
+		"usePnP": true,
+		"userWords": true,
+		"validateDirectives": true,
+		"words": true
+	},
+	// WARN: Needs to be set in user settings
+	// "cSpell.dark": {},
+	// "cSpell.light": {},
+	// "cSpell.showAutocompleteSuggestions": true,
+	// "cSpell.showCommandsInEditorContextMenu": true,
+	// "cSpell.showSuggestionsLinkInEditorContextMenu": true,
+	// "cSpell.spellCheckDelayMs": 50,
+	// "cSpell.customUserDictionaries": [],
+	// "cSpell.experimental.enableRegexpView": false,
+	// "cSpell.experimental.enableSettingsViewerV2": false,
+	// "cSpell.experimental.symbols": false,
+	// "cSpell.hideIssuesWhileTyping": "Word",
+	// "cSpell.overviewRulerColor": "#fc4c",
+	// "cSpell.revealIssuesAfterDelayMS": 1500,
+	// "cSpell.textDecorationThickness": "auto",
+	// "cSpell.textDecorationStyle": "wavy",
+	// "cSpell.textDecorationLine": "underline",
+	// "cSpell.textDecorationColorSuggestion": "#8884",
+	// "cSpell.textDecorationColorFlagged": "#f44",
+	// "cSpell.textDecorationColor": "#fc4",
+	// "cSpell.textDecoration": "",
+	// "cSpell.useCustomDecorations": true,
+	// End of "Needs to be set in user settings"
+	"cSpell.enabled": true,
+	"cSpell.logFile": "",
+	"cSpell.logLevel": "Error",
+	"cSpell.suggestionMenuType": "quickPick",
+	"cSpell.fixSpellingWithRenameProvider": true,
+	"cSpell.hideAddToDictionaryCodeActions": false,
+	"cSpell.showAutocompleteDirectiveSuggestions": true,
+	"cSpell.useLocallyInstalledCSpellDictionaries": true,
+	"cSpell.trustedWorkspace": true,
+	"cSpell.workspaceRootPath": "",
+	"cSpell.spellCheckOnlyWorkspaceFiles": true,
+	// TODO: see if desired
+	"cSpell.diagnosticLevel": "Information",
+	"cSpell.diagnosticLevelFlaggedWords": "Warning",
+	"cSpell.maxDuplicateProblems": 20,
+	"cSpell.maxNumberOfProblems": 100,
+	"cSpell.mergeCSpellSettings": true,
+	// Extension: Doxygen Documentation Generator
+	"doxdocgen.c.commentPrefix": " * ",
+	"doxdocgen.c.firstLine": "/**",
+	// NOTE: For "*/" to work C_Cpp.doxygen must have some other trigger sequence like ///
+	"doxdocgen.c.lastLine": " */",
+	"doxdocgen.c.triggerSequence": "/**",
+	"doxdocgen.file.fileTemplate": "@file {name}",
+	"doxdocgen.file.versionTag": "@version 0.1",
+	"doxdocgen.file.fileOrder": [
+		"file",
+		"author",
+		"brief",
+		"version",
+		"date",
+		"empty",
+		"copyright",
+		"empty",
+		"custom"
+	],
+	"doxdocgen.file.copyrightTag": [
+		"@Copyright Copyright (C) {year}"
+	],
+	"doxdocgen.file.customTag": [],
+	"doxdocgen.cpp.tparamTemplate": "@tparam {param} ",
+	"doxdocgen.generic.commandSuggestionAddPrefix": false,
+	"doxdocgen.generic.commandSuggestion": true,
+	"doxdocgen.generic.boolReturnsTrueFalse": true,
+	"doxdocgen.generic.authorName": "your name",
+	"doxdocgen.generic.authorTag": "@author {author} ({email})",
+	"doxdocgen.generic.briefTemplate": "@brief {text}",
+	"doxdocgen.generic.authorEmail": "you@domain.com",
+	"doxdocgen.generic.dateFormat": " DD-MM-YYYY",
+	"doxdocgen.generic.order": [
+		"brief",
+		"empty",
+		"tparam",
+		"param",
+		"return",
+		"custom"
+	],
+	"doxdocgen.generic.linesToGet": 20,
+	"doxdocgen.generic.includeTypeAtReturn": true,
+	"doxdocgen.generic.generateSmartText": true,
+	"doxdocgen.generic.filteredKeywords": [],
+	"doxdocgen.generic.dateTemplate": "@date {date}",
+	"doxdocgen.generic.paramTemplate": "@param {param} ",
+	"doxdocgen.generic.returnTemplate": "@return {type} ",
+	"doxdocgen.generic.splitCasingSmartText": true,
+	"doxdocgen.generic.useGitUserName": false,
+	"doxdocgen.generic.useGitUserEmail": false,
+	"doxdocgen.generic.customTags": [],
+	"doxdocgen.c.factoryMethodText": "Create a {name} object",
+	"doxdocgen.c.getterText": "Get the {name} object",
+	"doxdocgen.c.setterText": "Set the {name} object",
+	"doxdocgen.cpp.ctorText": "Construct a new {name} object",
+	"doxdocgen.cpp.dtorText": "Destroy the {name} object",
+	// Extension: Highlight Bad Chars
+	"highlight-bad-chars.additionalUnicodeChars": [
+		// https://www.vertex42.com/ExcelTips/unicode-symbols.html
+	],
+	"highlight-bad-chars.asciiOnly": true,
+	"highlight-bad-chars.badCharDecorationStyle": {
+		"cursor": "square",
+		"backgroundColor": "rgba(255,0,0,0.3)",
+		"borderWidth": "1px",
+		"borderStyle": "solid",
+		"borderColor": "rgba(255,0,0,0.6)"
+	},
+	// Extension: Markdown All in One
+	"markdown.extension.bold.indicator": "**",
+	"markdown.extension.completion.respectVscodeSearchExclude": false,
+	"markdown.extension.completion.root": "${workspaceFolder}",
+	"markdown.extension.italic.indicator": "*",
+	"markdown.extension.list.indentationSize": "inherit",
+	"markdown.extension.math.enabled": true,
+	"markdown.extension.orderedList.autoRenumber": true,
+	// NOTE: This must be "ordered" in order for autoRenumber to work
+	"markdown.extension.orderedList.marker": "ordered",
+	"markdown.extension.preview.autoShowPreviewToSide": false,
+	"markdown.extension.print.absoluteImgPath": true,
+	"markdown.extension.print.imgToBase64": false,
+	"markdown.extension.print.includeVscodeStylesheets": true,
+	"markdown.extension.print.onFileSave": false,
+	"markdown.extension.print.theme": "light",
+	"markdown.extension.print.validateUrls": true,
+	"markdown.extension.syntax.decorationFileSizeLimit": 50000,
+	"markdown.extension.tableFormatter.delimiterRowNoPadding": false,
+	"markdown.extension.tableFormatter.enabled": true,
+	"markdown.extension.tableFormatter.normalizeIndentation": true,
+	"markdown.extension.toc.levels": "1..6",
+	"markdown.extension.toc.orderedList": false,
+	"markdown.extension.toc.plaintext": false,
+	"markdown.extension.toc.slugifyMode": "github",
+	"markdown.extension.toc.unorderedList.marker": "-",
+	"markdown.extension.toc.updateOnSave": true,
+	// Extension markdownlint
+	// NOTE: There is markdown.jsonc in Modules directory which disables some rules,
+	// consider enabling them temporary to find issues.
+	// Some false positives are suppressed per file with HTML comments
+	"markdownlint.config": {
+		"default": true,
+		"line-length": {
+			"line_length": 120,
+			"heading_line_length": 120,
+			"code_block_line_length": 120,
+			"tables": false
+		}
+	},
+	"markdownlint.run": "onType",
+	// Extension: PowerShell
+	// PowerShell: Code folding
+	"powershell.codeFolding.enable": true,
+	"powershell.codeFolding.showLastLine": false,
+	// PowerShell: Code formatting
+	// PSAlignAssignmentStatement
+	"powershell.codeFormatting.alignPropertyValuePairs": false,
+	// PSAvoidUsingCmdletAliases
+	"powershell.codeFormatting.autoCorrectAliases": false,
+	// PSAvoidSemicolonsAsLineTerminators
+	"powershell.codeFormatting.avoidSemicolonsAsLineTerminators": true,
+	// PSPlaceOpenBrace
+	"powershell.codeFormatting.ignoreOneLineBlock": true,
+	"powershell.codeFormatting.newLineAfterOpenBrace": true,
+	"powershell.codeFormatting.openBraceOnSameLine": false,
+	// PSPlaceCloseBrace
+	"powershell.codeFormatting.newLineAfterCloseBrace": true,
+	// PSUseConsistentIndentation
+	"powershell.codeFormatting.pipelineIndentationStyle": "NoIndentation",
+	"powershell.codeFormatting.preset": "Allman",
+	// PSAvoidUsingDoubleQuotesForConstantString
+	"powershell.codeFormatting.useConstantStrings": false,
+	// PSUseCorrectCasing
+	"powershell.codeFormatting.useCorrectCasing": true,
+	// PSUseConsistentWhitespace
+	"powershell.codeFormatting.addWhitespaceAroundPipe": true,
+	"powershell.codeFormatting.trimWhitespaceAroundPipe": true,
+	"powershell.codeFormatting.whitespaceInsideBrace": true,
+	"powershell.codeFormatting.whitespaceBeforeOpenBrace": true,
+	"powershell.codeFormatting.whitespaceBeforeOpenParen": true,
+	"powershell.codeFormatting.whitespaceAroundOperator": true,
+	"powershell.codeFormatting.whitespaceAfterSeparator": true,
+	"powershell.codeFormatting.whitespaceBetweenParameters": true,
+	// PowerShell: Integrated console
+	"powershell.integratedConsole.focusConsoleOnExecute": true,
+	"powershell.integratedConsole.forceClearScrollbackBuffer": true,
+	"powershell.integratedConsole.showOnStartup": false,
+	"powershell.integratedConsole.startInBackground": false,
+	"powershell.integratedConsole.suppressStartupBanner": true,
+	"powershell.integratedConsole.useLegacyReadLine": false,
+	// PowerShell: Script analysis
+	"powershell.scriptAnalysis.enable": true,
+	// TODO: Update path to settings
+	// "powershell.scriptAnalysis.settingsPath": "Config\\PSScriptAnalyzerSettings.psd1",
+	// PowerShell: Other settings
+	"powershell.analyzeOpenDocumentsOnly": false,
+	"powershell.buttons.showPanelMovementButtons": false,
+	"powershell.buttons.showRunButtons": true,
+	// WARN: Setting this to true requires test scripts to implement removing created PS sessions.
+	// TODO: One possibility is to set "ProjectCheck" variable to true in Config\ProjectSettings.ps1
+	// and instruct unit tests to remove old PS sessions with Disconnect-Computer if ProjectCheck is true.
+	"powershell.debugging.createTemporaryIntegratedConsole": false,
+	// "powershell.developer.bundledModulesPath": "set custom modules path",
+	"powershell.developer.editorServicesLogLevel": "Information",
+	"powershell.developer.editorServicesWaitForDebugger": false,
+	"powershell.developer.featureFlags": [],
+	"powershell.developer.waitForSessionFileTimeoutSeconds": 240,
+	"powershell.enableProfileLoading": true,
+	"powershell.enableReferencesCodeLens": true,
+	// PSProvideCommentHelp
+	"powershell.helpCompletion": "BlockComment",
+	"powershell.promptToUpdatePowerShell": true,
+	"powershell.sideBar.CommandExplorerVisibility": true,
+	"powershell.startAutomatically": true,
+	"powershell.sideBar.CommandExplorerExcludeFilter": [
+		"Az.Network",
+		"BitsTransfer",
+		"BranchCache",
+		"ConfigCI",
+		"DISM",
+		"DirectAccessClientComponents",
+		"EventTracingManagement",
+		"HgsDiagnostics",
+		"HgsKeyProtection",
+		"HgsServer",
+		"KDS",
+		"MMAgent",
+		"Microsoft.PowerShell.Host",
+		"MsDtc",
+		"PCSVDevice",
+		"PSDesiredStateConfiguration",
+		"PSReadLine",
+		"PnpDevice",
+		"PrintManagement",
+		"SmbShare",
+		"SmbWitness",
+		"Storage",
+		"ThreadJob",
+		"TroubleshootingPack",
+		"WSSCmdlets",
+		"Wdac",
+		"iSCSI",
+		// Possibly wanted (network and security)
+		"BitLocker",
+		"Hyper-V",
+		"NetQoS",
+		"SecureBoot",
+		"TLS",
+		"TrustedPlatformModule",
+		"VpnClient",
+		"WindowsUpdate"
+	],
+	// pester
+	"powershell.pester.useLegacyCodeLens": false,
+	"powershell.pester.outputVerbosity": "FromPreference",
+	"powershell.pester.debugOutputVerbosity": "Diagnostic",
+	// PowerShell: integrated console version
+	// NOTE: Run in command palette "PowerShell: Show Session Menu" to list available sessions to set here
+	// To configure some other shell use "powershell.powerShellAdditionalExePaths": { "name": "path" }
+	"powershell.powerShellDefaultVersion": "PowerShell", // Linux
+	// "powershell.powerShellDefaultVersion": "Windows PowerShell (x64)", // Windows
+	// Extension: Select Line Status Bar
+	"selectline.alignment": "left",
+	"selectline.statusbarPriority": 100,
+	// Extension: Todo Tree
+	"todo-tree.ripgrep.ripgrep": "/usr/bin/rg", // sudo apt install ripgrep
+	// NOTE: For markdown settings https://github.com/Gruntfuggly/todo-tree#markdown-support
+	"todo-tree.filtering.includeHiddenFiles": true,
+	"todo-tree.filtering.useBuiltInExcludes": "file and search excludes",
+	"todo-tree.general.debug": false,
+	"todo-tree.general.revealBehaviour": "start of todo",
+	"todo-tree.general.rootFolder": "${workspaceFolder}",
+	"todo-tree.general.showActivityBarBadge": false,
+	"todo-tree.general.showIconsInsteadOfTagsInStatusBar": true,
+	"todo-tree.general.statusBar": "none",
+	"todo-tree.general.statusBarClickBehaviour": "reveal",
+	"todo-tree.general.tags": [
+		"HACK",
+		"TODO",
+		"NOTE",
+		"INFO",
+		"BUG",
+		"FIX",
+		"MSDN",
+		"DOCS",
+		"WARN",
+		"ISSUE",
+		"cSpell",
+		"[ ]",
+		"[x]"
+	],
+	"todo-tree.general.tagGroups": {
+		"NOTE": [
+			"NOTE",
+			// Important information
+			"INFO"
+		],
+		"BUG": [
+			"BUG",
+			// A bug that needs fixing
+			"FIX"
+		],
+		"MSDN": [
+			"MSDN",
+			// Citing non Microsoft documentation
+			"DOCS"
+		]
+	},
+	"todo-tree.highlights.customHighlight": {
+		// Hard to resolve or it requires huge rework
+		"HACK": {
+			// used to set a different icon in the tree view
+			// consider: info, bookmark, markdown, alert, bug, question, mark-github,
+			// issue-opened, check-circle, checklist, report, beaker
+			// icons and names: https://primer.style/octicons
+			"icon": "zap",
+			// used to control how much is highlighted in the editor. Valid values are:
+			// tag - highlights just the tag
+			// text - highlights the tag and any text after the tag
+			// tag-and-comment - highlights the comment characters (or the start of the match) and the tag
+			// text-and-comment - highlights the comment characters (or the start of the match), the tag and the text after the tag
+			// line - highlights the entire line containing the tag
+			// whole-line - highlights the entire line containing the tag to the full width of the editor
+			"type": "tag",
+			// used to set the foreground colour of the highlight in the editor and the marker in the ruler
+			// Foreground and background can be: "red", "green", "blue", "yellow", "magenta", "cyan", "grey", "white" or "black"
+			// see https://www.w3schools.com/colors/default.asp
+			// Useful colors:
+			// #FDA50F", // Fire
+			// #008b8b", // DarkCyan
+			// #FFF200", // Bright Yellow
+			// #c0c0c0", // Silver
+			// #0d3dcf", // Custom blue
+			// #fff8dc", // Cornsilk
+			"foreground": "#ffffff",
+			// used to set the background colour of the highlight in the editor.
+			"background": "#ff0000",
+			// Percentage value used with the background color.
+			// 100% will produce an opaque background
+			"opacity": 70,
+			// used to set the colour of the icon in the tree
+			"iconColour": "#ff0000"
+			// used to hide tags from the tree, but still highlight in files
+			// "hideFromTree": false,
+			// set to true to show the icon in the editor gutter
+			// "gutterIcon": true,
+			// prevents the tag from being included in the status bar counts
+			// "hideFromStatusBar": false
+			// fontWeight, fontStyle, textDecoration - can be used to style the highlight with standard CSS values.
+		},
+		// Needs additional work or update
+		"TODO": {
+			"icon": "tools",
+			"type": "tag",
+			"foreground": "#000000",
+			"background": "#ffffff",
+			"iconColour": "#ffffff",
+			"opacity": 90
+		},
+		// Important comment
+		"NOTE": {
+			"icon": "info",
+			"type": "tag",
+			"foreground": "#ffffff",
+			"background": "#2ec920", // Custom green
+			"iconColour": "#228B22", // ForestGreen
+			"opacity": 40
+		},
+		// Known bug, need to fix
+		"BUG": {
+			"icon": "bug",
+			"type": "tag",
+			"foreground": "#ffffff",
+			"background": "#ff0000",
+			"iconColour": "#ff0000",
+			"opacity": 70
+		},
+		// Citing Microsoft documentation
+		"MSDN": {
+			"icon": "beaker",
+			"type": "tag",
+			"foreground": "#fff8dc", // Cornsilk
+			"background": "#00bfff", // DeepSkyBlue
+			"iconColour": "#00bfff", // DeepSkyBlue
+			"opacity": 65
+		},
+		// Warning to developer
+		"WARN": {
+			"icon": "alert",
+			"type": "tag",
+			"foreground": "#ffffff",
+			"background": "#FDA50F", // Fire
+			"iconColour": "#FDA50F", // Fire
+			"opacity": 60
+		},
+		// Citing GitHub issue or a link to the issue
+		"ISSUE": {
+			"icon": "mark-github",
+			"type": "tag",
+			"foreground": "#000000",
+			"background": "#ffffff",
+			"iconColour": "#ffffff",
+			"opacity": 90
+		},
+		// cSpell checker command
+		"cSpell": {
+			"icon": "info",
+			"type": "text",
+			"foreground": "#ffffff",
+			"background": "#2ec920", // Custom green
+			"iconColour": "#2ec920", // Custom green
+			"opacity": 40,
+			"fontStyle": "italic",
+			"hideFromTree": true
+		},
+		// Unchecked box
+		"[ ]": {
+			"icon": "markdown",
+			"type": "tag",
+			"foreground": "#000000",
+			"background": "#ffffff",
+			"iconColour": "#ffffff",
+			"opacity": 90,
+			"hideFromTree": true
+		},
+		// Checked box
+		"[x]": {
+			"icon": "markdown",
+			"type": "tag",
+			"foreground": "#ffffff",
+			"background": "#2ec920", // Custom green
+			"iconColour": "#2ec920", // Custom green
+			"opacity": 40,
+			"hideFromTree": true
+		}
+	},
+	"todo-tree.highlights.enabled": true,
+	"todo-tree.highlights.highlightDelay": 500,
+	"todo-tree.highlights.useColourScheme": false,
+	"todo-tree.regex.enableMultiLine": false,
+	// NOTE: The default regex will be updated to reflect these changes at some point in the future.
+	"todo-tree.regex.regex": "(//|#|<!--|;|/\\*|^|^\\s*(-|\\d+.))\\s*($TAGS)",
+	"todo-tree.regex.regexCaseSensitive": true,
+	"todo-tree.tree.autoRefresh": true,
+	"todo-tree.tree.buttons.expand": true,
+	"todo-tree.tree.buttons.export": true,
+	"todo-tree.tree.buttons.filter": true,
+	"todo-tree.tree.buttons.groupBySubTag": false,
+	"todo-tree.tree.buttons.groupByTag": true,
+	"todo-tree.tree.buttons.refresh": true,
+	"todo-tree.tree.buttons.reveal": true,
+	"todo-tree.tree.buttons.scanMode": true,
+	"todo-tree.tree.buttons.viewStyle": true,
+	"todo-tree.tree.disableCompactFolders": false,
+	"todo-tree.tree.expanded": false,
+	"todo-tree.tree.filterCaseSensitive": false,
+	"todo-tree.tree.flat": false,
+	"todo-tree.tree.groupedBySubTag": false,
+	"todo-tree.tree.groupedByTag": false,
+	"todo-tree.tree.hideIconsWhenGroupedByTag": false,
+	"todo-tree.tree.hideTreeWhenEmpty": false,
+	"todo-tree.tree.scanAtStartup": true,
+	"todo-tree.tree.scanMode": "workspace",
+	"todo-tree.tree.showBadges": true,
+	"todo-tree.tree.showCountsInTree": true,
+	"todo-tree.tree.showCurrentScanMode": true,
+	"todo-tree.tree.sort": true,
+	"todo-tree.tree.sortTagsOnlyViewAlphabetically": false,
+	"todo-tree.tree.tagsOnly": false,
+	"todo-tree.tree.trackFile": true,
+	// Extension: Toggle Quotes
+	"togglequotes.chars": [
+		"'",
+		"\""
+	],
+	// Extension: Trailing Spaces
+	"trailing-spaces.backgroundColor": "rgba(255,0,0,0.3)",
+	"trailing-spaces.borderColor": "rgba(255,100,100,0.15)",
+	"trailing-spaces.deleteModifiedLinesOnly": false,
+	"trailing-spaces.highlightCurrentLine": true,
+	"trailing-spaces.includeEmptyLines": true,
+	"trailing-spaces.liveMatching": true,
+	"trailing-spaces.logLevel": "warn",
+	"trailing-spaces.regexp": "[ \t]+",
+	"trailing-spaces.schemeIgnore": [
+		"output"
+	],
+	"trailing-spaces.showStatusBarMessage": true,
+	"trailing-spaces.syntaxIgnore": [],
+	// WARN: Enabling this causes issues writing code according to indentation rules
+	"trailing-spaces.trimOnSave": false,
+	// Extension: YAML
+	"yaml.completion": true,
+	"yaml.customTags": [],
+	"yaml.disableAdditionalProperties": false,
+	"yaml.disableDefaultProperties": false,
+	"yaml.format.bracketSpacing": true,
+	// BUG: Does not format file on demand if there is error?
+	"yaml.format.enable": true,
+	"yaml.format.printWidth": 120,
+	"yaml.format.proseWrap": "preserve",
+	"yaml.format.singleQuote": false,
+	"yaml.hover": true,
+	"yaml.maxItemsComputed": 5000,
+	"yaml.schemas": {
+		"https://json.schemastore.org/clang-format.json": ".clang-format"
+	},
+	"yaml.schemaStore.enable": true,
+	"yaml.schemaStore.url": "https://www.schemastore.org/api/json/catalog.json",
+	"yaml.style.flowMapping": "allow",
+	"yaml.style.flowSequence": "allow",
+	"yaml.suggest.parentSkeletonSelectedFirst": false,
+	"yaml.trace.server": "off",
+	"yaml.validate": true,
+	"yaml.yamlVersion": "1.2"
+}

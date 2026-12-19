@@ -1,0 +1,57 @@
+/*
+ * roulette - a roulette game
+ * This file is part of roulette, see https://github.com/metablaster/roulette
+ * Released under the GPLv2, see https://github.com/metablaster/roulette/blob/master/LICENSE.md
+ *
+ * Copyright (C) 2026 metablaster zebal@protonmail.ch
+ */
+
+/**
+ * @file exception.hpp
+ * @brief vkException class declaration
+ */
+
+#ifndef EXCEPTION_HPP
+#define EXCEPTION_HPP
+
+#include "dynamic.hpp" // ROULETTE_EXPORT
+
+#include <string>      // std::string
+
+namespace roulette {
+	/**
+	 * @class vkException
+	 * @brief Custom exception class for VkResult
+	 */
+	class ROULETTE_EXPORT vkException {
+	private:
+		std::string _message;
+
+	public:
+		/* Destructor */
+		~vkException() = default;
+
+		/* Default constructor */
+		vkException() = delete;
+
+		/* Construct from VkResult */
+		vkException(const std::string& message, const VkResult& result);
+
+		/** Copy constructor */
+		vkException(const vkException& other) = default;
+
+		/** Move constructor */
+		vkException(vkException&& other) = default;
+
+		/** Copy assignment */
+		vkException& operator=(const vkException&) = default;
+
+		/** Move assignment */
+		vkException& operator=(vkException&&) = default;
+
+		/* Get the error string */
+		const std::string& message() const;
+	};
+} // namespace roulette
+
+#endif

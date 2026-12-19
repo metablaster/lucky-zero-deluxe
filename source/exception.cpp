@@ -1,0 +1,26 @@
+/*
+ * roulette - a roulette game
+ * This file is part of roulette, see https://github.com/metablaster/roulette
+ * Released under the GPLv2, see https://github.com/metablaster/roulette/blob/master/LICENSE.md
+ *
+ * Copyright (C) 2026 metablaster zebal@protonmail.ch
+ */
+
+/**
+ * @file exception.hpp
+ * @brief vkException class definition
+ */
+
+#include "pch.hpp"       // Precompiled header
+
+#include "exception.hpp" // Main header
+
+namespace roulette {
+	vkException::vkException(const std::string& message, const VkResult& result) {
+		_message = std::string(message) + " " + string_VkResult(result);
+	}
+
+	const std::string& vkException::message() const {
+		return _message;
+	}
+} // namespace roulette

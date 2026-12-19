@@ -1,0 +1,113 @@
+{
+	// Use IntelliSense to learn about possible attributes.
+	// Hover to view descriptions of existing attributes.
+	// For more information, visit: https://go.microsoft.com/fwlink/?linkid=830387
+	"version": "0.2.0",
+	"configurations": [
+		{
+			// The reader-friendly name to appear in the Debug launch configuration dropdown
+			"name": "gdb debug",
+			// The type of debugger to use for this launch configuration
+			"type": "cppdbg",
+			// The request type of this launch configuration
+			"request": "launch",
+			"program": "${input:buildDir}/${input:defaultProjectName}",
+			"args": [],
+			// Current working directory for finding dependencies and other files
+			"cwd": "${workspaceFolder}",
+			"environment": [
+				{
+					// Required by program's runtime loader to locate or load shared library
+					"name": "LD_LIBRARY_PATH",
+					"value": "${input:buildDir}:${env:LD_LIBRARY_PATH}"
+				}
+			],
+			"targetArchitecture": "x64",
+			// For GDB to find a local copy of an already-loaded library so it can read its symbols
+			// Does not help the program's runtime loader to locate or load the library.
+			// That's what LD_LIBRARY_PATH does
+			"additionalSOLibSearchPath": "${input:buildDir}",
+			"MIMode": "gdb",
+			"linux": {
+				"miDebuggerPath": "/usr/bin/gdb",
+			},
+			"windows": {
+				"miDebuggerPath": "C:\\Msys2\\bin\\gdb.exe"
+			},
+			// miDebuggerArgs supplies arguments when starting GDB
+			"miDebuggerArgs": "--quiet",
+			"stopAtEntry": true,
+			"stopAtConnect": false,
+			// setupCommands sends commands to GDB after the debugger starts
+			"setupCommands": [
+				{
+					"description": "Enable pretty-printing for gdb",
+					"text": "-enable-pretty-printing",
+					"ignoreFailures": false
+				},
+				{
+					"description": "Set Intel disassembly syntax",
+					"text": "-interpreter-exec console \"set disassembly-flavor intel\"",
+					"ignoreFailures": false
+				},
+				{
+					"description": "Do not stop on shared-library events",
+					"text": "-interpreter-exec console \"set stop-on-solib-events 0\"",
+					"ignoreFailures": false
+				},
+				{
+					"description": "Add project source directory",
+					"text": "-interpreter-exec console \"directory ${workspaceFolder}/source\"",
+					"ignoreFailures": false
+				}
+			],
+			"customLaunchSetupCommands": [],
+			"launchCompleteCommand": "exec-run",
+			"symbolLoadInfo": {
+				"loadAll": true,
+				"exceptionList": ""
+			},
+			"externalConsole": false,
+			"preLaunchTask": "${defaultBuildTask}",
+			"presentation": {
+				"group": "Debug with vscode",
+				"order": 1
+			}
+		},
+		{
+			// The reader-friendly name to appear in the Debug launch configuration dropdown
+			"name": "vscode debug",
+			// The type of debugger to use for this launch configuration
+			"type": "cppvsdbg",
+			// The request type of this launch configuration
+			"request": "launch",
+			"program": "${input:buildDir}/${input:defaultProjectName}",
+			"args": [],
+			// Current working directory for finding dependencies and other files
+			"cwd": "${input:buildDir}",
+			"environment": [],
+			"stopAtEntry": true,
+			"externalConsole": false,
+			"console": "integratedTerminal",
+			"preLaunchTask": "${defaultBuildTask}",
+			"presentation": {
+				"group": "Debug with vscode",
+				"order": 2
+			}
+		}
+	],
+	"inputs": [
+		{
+			"id": "defaultProjectName",
+			"type": "command",
+			"command": "cpptools.activeConfigCustomVariable",
+			"args": "defaultProjectName"
+		},
+		{
+			"id": "buildDir",
+			"type": "command",
+			"command": "cpptools.activeConfigCustomVariable",
+			"args": "buildDir"
+		}
+	]
+}

@@ -1,0 +1,43 @@
+
+// C:\Users\User\AppData\Roaming\Code\User\keybindings.json
+// https://code.visualstudio.com/docs/getstarted/keybindings
+// https://code.visualstudio.com/api/references/when-clause-contexts
+[
+	// Place your key bindings in this file to override the defaults
+	{
+		"key": "ctrl+shift+enter",
+		"command": "workbench.action.tasks.runTask",
+		"args": "asm: debug",
+		"when": "editorFocus"
+	},
+	{
+		"key": "ctrl+shift+numpad_subtract",
+		"command": "workbench.action.tasks.runTask",
+		"args": "asm: format",
+		"when": "editorFocus && resourceExtname == .asm"
+	},
+	{
+		"key": "ctrl+shift+numpad_add",
+		"command": "workbench.action.tasks.runTask",
+		"args": "project: execute",
+		"when": "editorFocus"
+	},
+	{
+		"key": "ctrl+shift+numpad_multiply",
+		"command": "workbench.action.tasks.runTask",
+		"args": "asm: assemble",
+		"when": "editorFocus && resourceExtname == .asm"
+	},
+	{
+		"key": "ctrl+shift+numpad_divide",
+		"command": "workbench.action.tasks.runTask",
+		"args": "project: link",
+		"when": "editorFocus"
+	},
+	{
+		"key": "ctrl+shift+pageup",
+		"command": "workbench.action.tasks.runTask",
+		"args": "asm: execute",
+		"when": "editorFocus && resourceExtname == .asm"
+	}
+]

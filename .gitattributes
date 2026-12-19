@@ -1,0 +1,70 @@
+###############################################################################
+# Set default behavior to automatically normalize line endings.
+###############################################################################
+* text=auto
+
+###############################################################################
+# This attribute sets a specific line-ending style to be used in the working
+# directory.
+# It enables end-of-line conversion without any content checks,
+# effectively setting the text attribute.
+# This setting forces Git to normalize line endings for this file on checkin
+# and convert them to CRLF when the file is checked out.
+###############################################################################
+
+# Source files
+*.c     text diff=cpp eol=lf
+*.cc    text diff=cpp eol=lf
+*.cxx   text diff=cpp eol=lf
+*.cpp   text diff=cpp eol=lf
+*.c++   text diff=cpp eol=lf
+*.hpp   text diff=cpp eol=lf
+*.h     text diff=cpp eol=lf
+*.h++   text diff=cpp eol=lf
+*.hh    text diff=cpp eol=lf
+
+# NOTE: No diff driver for commented entries, fallback to default
+# Assembly files
+# *.a80	text diff=cpp eol=lf
+# *.z80	text diff=cpp eol=lf
+# *.asm	text diff=cpp eol=lf
+# *.inc	text diff=cpp eol=lf
+# *.s		text diff=cpp eol=lf
+# *.list	text diff=cpp eol=lf
+# *.lis	text diff=cpp eol=lf
+# *.lst	text diff=cpp eol=lf
+
+# Configuration files
+# *.json        text diff=json eol=lf
+# *.conf        text diff=yaml eol=lf
+# .clang-format text diff=yaml eol=lf
+
+# Documentation files
+*.md    text diff=markdown eol=lf
+
+# Visual Studio solution and project files (VS 2019)
+# *.sln       text diff=xml eol=crlf
+# *.vcxproj   text diff=xml eol=crlf
+# *.vcproj    text diff=xml eol=crlf
+# *.filters   text diff=xml eol=crlf
+# *.props     text diff=xml eol=crlf
+# *.vcxitems  text diff=xml eol=crlf
+
+###############################################################################
+# Set the merge driver for project and solution files
+#
+# Merging from the command prompt will add diff markers to the files if there
+# are conflicts (Merging from VS is not affected by the settings below, in VS
+# the diff markers are never inserted).
+# Diff markers may cause the following file extensions to fail to load in VS.
+# An alternative would be to treat these files as binary and thus will always conflict and
+# require user intervention with every merge.
+# To do so, just comment the entries below and uncomment the group further below
+###############################################################################
+
+#*.sln       merge=binary
+#*.vcxproj   merge=binary
+#*.vcproj    merge=binary
+#*.filters   merge=binary
+#*.props     merge=binary
+#*.vcxitems  merge=binary

@@ -1,0 +1,1246 @@
+#
+# https://clang.llvm.org/docs/ClangFormatStyleOptions.html
+#
+# NOTE: Last updated for clang-format version 23
+#
+# Check version:
+# ~/.vscode/extensions/ms-vscode.cpptools-1.35.6-linux-x64/LLVM/bin/clang-format --version
+#
+# Dump config:
+# ~/.vscode/extensions/ms-vscode.cpptools-1.35.6-linux-x64/LLVM/bin/clang-format -style=Microsoft -dump-config > Microsoft.yml
+#
+# Settings in this file are grouped into the following sections:
+# - General
+# - Includes
+# - Preprocessor
+# - Using directives
+# - Indentation
+# - Alignment
+# - Breaking
+# - Packing
+# - Wrapping
+# - Brace Wrapping
+# - Spacing
+# - Short statements
+# - Empty lines
+# - Comments
+# - Macros
+# - Trimming
+# - Templates
+# - Literals
+# - Compactness
+# - Unsorted settings
+# - Penalties
+# - Other languages
+# - Deprecated or renamed options
+#
+
+# The style used for all options not specifically set in the configuration
+BasedOnStyle: Microsoft
+
+#
+# General
+#
+
+# Language, this format style is targeted at
+# Cpp: Used for C, C++
+Language: Cpp
+
+# Parse and format C++ constructs compatible with this standard
+# c++20 is the current maximum standard that could be specified here
+# Latest: Parse and format using the latest supported language version
+Standard: Latest
+
+# Disables formatting completely
+DisableFormat: false
+
+# A regular expression that describes markers for turning formatting off for one line
+# OneLineFormatOffRegex: ""
+
+# A column limit of 0 means that there is no column limit
+# In this case, clang-format will respect the input's line breaking decisions within
+# statements unless they contradict other rules
+# HACK: Formatting behavior with non zero values causes undesired formatting
+# Several options don't exist to fine tune formatting
+ColumnLimit: 0
+# ColumnLimit: 87
+# ColumnLimit: 120
+
+# The way to use tab characters in the resulting file
+# NOTE: Using "Always" doesn't work as well with AlignTrailingComments, see comment there why
+# ForContinuationAndIndentation: Fill all leading whitespace with tabs, and use spaces for
+# alignment that appears within a line (e.g. consecutive assignments and declarations)
+UseTab: ForContinuationAndIndentation
+
+# The number of columns used for tab stops
+TabWidth: 4
+
+# Line ending style (\n or \r\n) to use
+# DeriveLF: Use \n unless the input has more lines ending in \r\n
+# TODO: No test case
+LineEnding: DeriveLF
+
+#
+# Includes
+#
+
+# Includes are sorted in an ASCIIbetical or case sensitive fashion
+# CaseSensitive: Includes are sorted in an ASCIIbetical or case sensitive fashion
+SortIncludes:
+  # If true, includes are sorted based on the other suboptions below
+  Enabled: true
+  # Whether or not includes are sorted in a case-insensitive fashion
+  IgnoreCase: false
+  # When sorting includes in each block,
+  # only take file extensions into account if two includes compare equal otherwise
+  IgnoreExtension: false
+  # Whether or not includes are sorted by natural ordering i.e., whether embedded runs
+  # of digits are compared as numbers rather than sequences of characters
+  Natural: true
+  # When true, sort includes so that files in a directory appear before subdirectories at each level, recursively
+  FilesBeforeFolders: true
+
+# multiple #include blocks can be sorted as one and divided based on category
+# Regroup: Merge multiple #include blocks together and sort as one,
+# then split into groups based on category priority, see IncludeCategories
+# TODO: No test case
+IncludeBlocks: Regroup
+
+# Regular expressions denoting the different #include categories used for ordering #includes
+# TODO: No test case
+IncludeCategories:
+  - Regex: '^"pch\.hpp'
+    # The main header for a source file automatically gets category 0
+    # Assign negative priorities if you have certain headers that always need to be first
+    Priority: -1
+    # Used while IncludeBlocks = Regroup to define the priority in which #includes should be ordered
+    # The value of Priority defines the order of #include blocks and also allows the grouping of
+    # #includes of different priority
+    # SortPriority is set to the value of Priority as default if it is not assigned
+    SortPriority: -1
+    # Each regular expression can be marked as case sensitive with the field CaseSensitive,
+    # per default it is not
+    CaseSensitive: true
+  - Regex: '^"fc_types\.h'
+    Priority: 1
+    SortPriority: 1
+    CaseSensitive: true
+  - Regex: '^".*\.h'
+    Priority: 2
+    SortPriority: 2
+  - Regex: '".*\.hpp'
+    Priority: 3
+    SortPriority: 3
+  - Regex: '^<.*\.h>'
+    Priority: 4
+    SortPriority: 4
+  - Regex: "^<.*>"
+    Priority: 5
+    SortPriority: 5
+
+# When guessing whether a #include is the "main" include, only the include directives that use the
+# specified character are considered
+# Quote: Main include uses quotes: #include "foo.hpp" (the default)
+# TODO: No test case
+MainIncludeChar: Quote
+
+# Specify a regular expression of suffixes that are allowed in the file-to-main-include mapping
+# TODO: Not used and no test case
+# IncludeIsMainRegex: ""
+
+# Specify a regular expression for files being formatted that are allowed to be considered "main"
+# in the file-to-main-include mapping
+# TODO: Not used and no test case
+# IncludeIsMainSourceRegex: ""
+
+#
+# Preprocessor
+#
+
+# The number of columns to use for indentation of preprocessor statements
+# When set to -1 (default) IndentWidth is used also for preprocessor statements
+PPIndentWidth: -1
+
+#
+# Using directives
+#
+
+# Controls if and how clang-format will sort using declarations
+# LexicographicNumeric: Split the strings by "::" and discard any initial empty strings.
+# The last element of each list is a non-namespace name, all others are namespace names.
+# Sort the lists of names lexicographically, where the sort order of individual names is that all
+# non-namespace names come before all namespace names,
+# and within those groups, names are in case-insensitive lexicographic order
+SortUsingDeclarations: LexicographicNumeric
+
+#
+# Indentation
+#
+
+# IndentExternBlockStyle is the type of indenting of extern blocks
+# Indent: Indents extern blocks
+IndentExternBlock: Indent
+
+# The number of columns to use for indentation
+IndentWidth: 4
+
+# The number of characters to use for indentation of constructor initializer lists as well as
+# inheritance lists
+ConstructorInitializerIndentWidth: 4
+
+# The number of columns to use to indent the contents of braced init lists
+# If unset, ContinuationIndentWidth is used
+BracedInitializerIndentWidth: 4
+
+# Indent width for line continuations
+ContinuationIndentWidth: 4
+
+# The preprocessor directive indenting style to use
+# BeforeHash: Indents directives before the hash
+IndentPPDirectives: BeforeHash
+
+# The indentation used for namespaces
+# All: Indent in all namespaces
+NamespaceIndentation: All
+
+# Specify whether access modifiers should have their own indentation level
+# When false, access modifiers are indented (or outdented) relative to the record members,
+# respecting the AccessModifierOffset
+# When true, access modifiers get their own indentation level
+# As a consequence, record members are always indented 2 levels below the record,
+# regardless of the access modifier presence
+IndentAccessModifiers: false
+
+# When false, goto labels are flushed left
+# BUG: YAML error, schema is out of date, use string: NoIndent
+IndentGotoLabels: NoIndent
+
+# Indent the requires clause in a template
+# This only applies when RequiresClausePosition is OwnLine, or WithFollowing
+IndentRequiresClause: false
+
+# The indentation used for requires expression bodies
+# OuterScope: Align requires expression body relative to the indentation level of the outer scope
+# the requires expression resides in
+RequiresExpressionIndentation: OuterScope
+
+# Indent if a function definition or declaration is wrapped after the type
+# NOTE: Not recommended without BreakAfterReturnType: ExceptShortType
+IndentWrappedFunctionNames: false
+
+# If true, clang-format will indent the body of an export { ... } block.
+# This doesn't affect the formatting of anything else related to exported declarations
+IndentExportBlock: true
+
+# Indent case label blocks one level from the case label
+# When true, the block gets indented as a scope block
+# When false, the block following the case label uses the same indentation level as for the case label,
+# treating the case label the same as an if-statement
+IndentCaseBlocks: false
+
+# Indent case labels one level from the switch statement
+# When false, use the same indentation level as for the switch statement
+IndentCaseLabels: true
+
+# The indentation style of lambda bodies
+# OuterScope: For statements within block scope, align lambda body relative to the indentation level
+# of the outer scope the lambda signature resides in
+LambdaBodyIndentation: OuterScope
+
+#
+# Alignment
+#
+
+# The extra indent or outdent of access modifiers, e.g. public:
+AccessModifierOffset: -4
+
+# If true, horizontally aligns arguments after an open bracket
+# DontAlign: Instead use ContinuationIndentWidth
+AlignAfterOpenBracket: DontAlign
+
+# When using initialization for an array of structs aligns the fields into columns
+# None: Don't align array initializer columns
+AlignArrayOfStructures: None
+
+# If true, analyze the formatted file for the most common alignment of & and *
+# Pointer and reference alignment styles are going to be updated according to the preferences found
+# in the file PointerAlignment is then used only as fallback
+# NOTE: Not set and no test case because this options depends on existing source tree
+DerivePointerAlignment: false
+
+# Pointer and reference alignment style
+# Left: Align pointer to the left
+# NOTE: Affects SpaceAroundPointerQualifiers
+PointerAlignment: Left
+
+# Reference alignment style (overrides PointerAlignment for references)
+# Left: Align reference to the left
+ReferenceAlignment: Left
+
+# Different ways to arrange specifiers and qualifiers (e.g. const/volatile)
+# WARN: Setting QualifierAlignment to something other than Leave, COULD lead to incorrect code
+# formatting due to incorrect decisions made due to clang-formats lack of complete semantic information
+# As such extra care should be taken to review code changes made by the use of this option
+# Custom: Change specifiers/qualifiers to be aligned based on QualifierOrder
+QualifierAlignment: Custom
+
+# The order in which the qualifiers appear
+# It must contain "type"
+# Items to the left of type will be placed to the left of the type and aligned in the order supplied
+# Items to the right of type will be placed to the right of the type and aligned in the order supplied
+# BUG: YAML error, schema out of date, not all values are accepted
+# Valid values:
+# const
+# inline
+# static
+# friend
+# constexpr
+# volatile
+# restrict
+# typedef
+# consteval
+# constinit
+# thread_local
+# extern
+# mutable
+# signed
+# unsigned
+# long
+# short
+# explicit
+# type
+QualifierOrder: ["inline", "static", "constexpr", "const", "volatile", "friend", "type"]
+
+# Options for aligning backslashes in escaped newlines
+# Left: Align escaped newlines as far left as possible
+AlignEscapedNewlines: Left
+
+# If true, horizontally align operands of binary and ternary expressions
+# Align: aligns operands of a single expression that needs to be split over multiple lines
+# NOTE: "Align" is affected by BreakBeforeBinaryOperators
+AlignOperands: Align
+
+# Control of trailing comments
+AlignTrailingComments:
+  # NOTE: If UseTab is set to "Always" it doesn't align full tab width's but inserts spaces at the
+  # end if not multiple of tab width, other UseTab options make it slightly better
+  # Always: Align trailing comments
+  Kind: Always
+  # How many empty lines to apply alignment
+  # NOTE: Affected by MaxEmptyLinesToKeep and won't work if higher than MaxEmptyLinesToKeep
+  OverEmptyLines: 1
+
+# Style of aligning consecutive assignments
+# NOTE: Affects SpaceBeforeAssignmentOperators
+AlignConsecutiveAssignments:
+  # Whether aligning is enabled
+  Enabled: false
+  # Whether to align across empty lines
+  AcrossEmptyLines: true
+  # Whether to align across comments
+  AcrossComments: false
+  # Whether compound assignments like += are aligned along with =
+  AlignCompound: true
+  # Whether enum assignments are aligned
+  EnumAssignments: true
+  # Whether short assignment operators are left-padded to the same length as long ones in order to
+  # put all assignment operators to the right of the left hand side
+  PadOperators: true
+
+# Style of aligning consecutive bit fields
+AlignConsecutiveBitFields:
+  # Whether aligning is enabled
+  Enabled: false
+  # Whether to align across empty lines
+  AcrossEmptyLines: true
+  # Whether to align across comments
+  AcrossComments: false
+
+# Style of aligning consecutive declarations
+AlignConsecutiveDeclarations:
+  # Whether aligning is enabled
+  Enabled: false
+  # Whether to align across empty lines
+  AcrossEmptyLines: true
+  # Whether to align across comments
+  AcrossComments: false
+  # Whether function declarations are aligned
+  AlignFunctionDeclarations: true
+  # Whether function pointers are aligned
+  AlignFunctionPointers: true
+
+# Style of aligning consecutive macro definitions
+AlignConsecutiveMacros:
+  # Whether aligning is enabled
+  Enabled: false
+  # Whether to align across empty lines
+  AcrossEmptyLines: true
+  # Whether to align across comments
+  AcrossComments: false
+
+# Style of aligning consecutive short case labels
+# NOTE: Only applies if AllowShortCaseExpressionOnASingleLine or AllowShortCaseLabelsOnASingleLine is true
+AlignConsecutiveShortCaseStatements:
+  # Whether aligning is enabled
+  Enabled: false
+  # Whether to align across empty lines
+  AcrossEmptyLines: true
+  # Whether to align across comments
+  AcrossComments: false
+  # Whether to align the case arrows when aligning short case expressions
+  # NOTE: Not used because not standard C++
+  # AlignCaseArrows: true
+  # Whether aligned case labels are aligned on the colon, or on the tokens after the colon
+  AlignCaseColons: true
+
+#
+# Breaking
+#
+
+# The function declaration return type breaking style to use
+# Automatic: Break after return type based on PenaltyReturnTypeOnItsOwnLine
+# ExceptShortType: Same as Automatic, except that there is no break after short return types
+BreakAfterReturnType: ExceptShortType
+
+# If true, clang-format will always break before function definition parameters
+BreakFunctionDefinitionParameters: false
+
+# Controls if there could be a line break before a noexcept specifier
+# Always: Line breaks are allowed
+# But note that because of the associated penalties clang-format often prefers not to break before the noexcept
+AllowBreakBeforeNoexceptSpecifier: Always
+
+# The inheritance list style to use
+# AfterColon: Break inheritance list after the colon and commas
+# ISSUE: Not working https://github.com/llvm/llvm-project/issues/61938
+BreakInheritanceList: AfterColon
+
+# The break constructor initializers style to use
+# AfterColon: Break constructor initializers after the colon and commas
+# NOTE: Depends on PackConstructorInitializers setting to be Never
+BreakConstructorInitializers: AfterColon
+
+# Break between adjacent string literals
+BreakAdjacentStringLiterals: true
+
+# The template declaration breaking style to use
+# Yes: Always break after template declaration
+# NOTE: For functions it requires ColumnLimit: 0
+BreakTemplateDeclarations: Yes
+
+# The concept declaration style to use
+# Always: Always break before concept, putting it in the line after the template declaration
+BreakBeforeConceptDeclarations: Always
+
+# The position of the requires clause
+# OwnLine: Always put the requires clause on its own line
+RequiresClausePosition: OwnLine
+
+# Force break after the left bracket of a braced initializer list
+# (when Cpp11BracedListStyle is true) when the list exceeds the column limit
+BreakAfterOpenBracketBracedList: false
+
+# Force break after the left parenthesis of a function (declaration, definition, call)
+# when the parameters exceed the column limit
+BreakAfterOpenBracketFunction: false
+
+# The function declaration/definition return type breaking style to use
+# Trailing return types (auto f() -> T) are not affected
+# NOTE: version 23
+# None: Do not force a break before the return type
+BreakBeforeReturnType: None
+
+# break before a template closing bracket (>) when there is a line break after the matching opening bracket (<)
+BreakBeforeTemplateCloser: false
+
+# If true clang-format will always break before function declaration parameters
+# NOTE: version 23
+BreakFunctionDeclarationParameters: false
+
+# Break after a group of C++11 attributes before variable or function
+# (including constructor/destructor) declaration/definition names or before control statements,
+# e.g. if, switch (including case and default labels), for, and while statements
+# Never: Never break after attributes
+BreakAfterAttributes: Never
+
+# Allow breaking before Q_Property keywords READ, WRITE, etc.
+# as if they were preceded by a comma (,)
+# This allows them to be formatted according to BinPackParameters
+# TODO: Not used and no test case because not standard C++
+# AllowBreakBeforeQtProperty: false
+
+# The way to wrap binary operators
+# None: Break after operators
+# All: Break before operators
+BreakBeforeBinaryOperators: None
+
+# If true, ternary operators will be placed after line breaks
+BreakBeforeTernaryOperators: false
+
+# The inline ASM colon style to use
+# Always: Always break before inline ASM colon
+BreakBeforeInlineASMColon: Always
+
+# Allow breaking string literals when formatting
+BreakStringLiterals: true
+
+# Always break before multiline string literals
+AlwaysBreakBeforeMultilineStrings: true
+
+# The break binary operations style to use
+# OnePerLine: Binary operations will either be all on the same line,
+# or each operation will have one line each
+BreakBinaryOperations: OnePerLine
+# BUG: YAML error, schema is out of date
+# The default break style for operators not covered by PerOperator
+# NOTE: version 23
+# Default: OnePerLine
+# Per-operator override rules
+# NOTE: version 23
+# PerOperator:
+#   - Operators: ['&&', '||']
+#     Style: OnePerLine
+#     MinChainLength: 3
+
+# Force break after the left parenthesis of an if control statement when the expression exceeds the column limit
+BreakAfterOpenBracketIf: false
+
+# Force break before the right parenthesis of an if control statement when the expression exceeds the column limit
+# The break before the closing parenthesis is only made if there is a break after the opening parenthesis
+BreakBeforeCloseBracketIf: false
+
+# Force break after the left parenthesis of a loop control statement when the expression exceeds the column limit
+BreakAfterOpenBracketLoop: false
+
+# Force break before the right parenthesis of a loop control statement when the expression exceeds the column limit
+# The break before the closing parenthesis is only made if there is a break after the opening parenthesis
+BreakBeforeCloseBracketLoop: false
+
+# Force break after the left parenthesis of a switch control statement when the expression exceeds the column limit
+BreakAfterOpenBracketSwitch: false
+
+# Force break before the right parenthesis of a switch control statement when the expression exceeds the column limit
+# The break before the closing parenthesis is only made if there is a break after the opening parenthesis
+BreakBeforeCloseBracketSwitch: false
+
+# Force break before the right bracket of a braced initializer list (when Cpp11BracedListStyle is true)
+# when the list exceeds the column limit
+# The break before the right bracket is only made if there is a break after the opening bracket
+BreakBeforeCloseBracketBracedList: false
+
+# Force break before the right parenthesis of a function (declaration, definition, call)
+# when the parameters exceed the column limit
+BreakBeforeCloseBracketFunction: false
+
+#
+# Packing
+#
+
+# The pack constructor initializers style to use
+# Never: Always put each constructor initializer on its own line
+# NOTE: Affects BreakConstructorInitializers
+PackConstructorInitializers: Never
+
+# If true it overrides BinPack of PackArguments if there are 20 or
+# more items in a braced initializer list
+BinPackLongBracedList: true
+
+# Options related to packing parameters of function declarations and definitions
+# NOTE: version 23
+PackParameters:
+  # Bin-pack parameters
+  BinPack: BinPack
+  # A parameter list with more parameters than the specified number will be formatted with one
+  # parameter per line
+  # This option must be used with BinPackArgumentsStyle: UseBreakAfter
+  # NOTE: version 23
+  # BreakAfter: 3
+
+# Options related to packing arguments of function calls
+# NOTE: version 23
+PackArguments:
+  # Bin-pack arguments
+  BinPack: BinPack
+  # An argument list with more arguments than the specified number will be formatted with one argument per line
+  # This option must be used with BinPackArgumentsStyle: UseBreakAfter
+  # NOTE: version 23
+  # BreakAfter: 3
+
+# If true, clang-format detects whether function calls and definitions are formatted with one parameter per line
+# NOTE: Not set because this options depends on existing source tree
+# TODO: No test case
+ExperimentalAutoDetectBinPacking: false
+
+#
+# Wrapping
+# Happens when line width limit is exceeded
+#
+
+# If a function call or braced initializer list doesn't fit on a line,
+# allow putting all arguments onto the next line, even if PackArguments is BinPack?
+AllowAllArgumentsOnNextLine: true
+
+# If the function declaration doesn't fit on a line, allow putting all parameters of
+# a function declaration onto the next line even if BinPack is OnePerLine
+AllowAllParametersOfDeclarationOnNextLine: true
+
+#
+# Brace Wrapping
+#
+
+# Control of individual brace wrapping cases
+# Allman: Always break before braces
+# Attach: Always attach braces to surrounding context
+# NOTE: Allman works to to deal with non working BraceWrapping's,
+# it also works for cases for which settings don't exist
+BreakBeforeBraces: Custom
+
+# If BreakBeforeBraces is set to Custom, use options below to specify how each
+# individual brace case should be handled, otherwise, this is ignored
+BraceWrapping:
+  # Wrap case labels
+  AfterCaseLabel: false
+  # Wrap class definitions
+  AfterClass: false
+  # Wrap control statements (if/for/while/switch/..)
+  # Never: Never wrap braces after a control statement
+  AfterControlStatement: Never
+  # Wrap enum definitions
+  AfterEnum: false
+  # Wrap function definitions
+  AfterFunction: false
+  # Wrap namespace definitions
+  AfterNamespace: false
+  # Wrap ObjC definitions (interfaces, implementations...)
+  # NOTE: Not used and no test case because not standard C++
+  # AfterObjCDeclaration: true
+  # Wrap requires expression body
+  # BUG: true does not work
+  AfterRequiresExpression: false
+  # Wrap struct definitions
+  AfterStruct: false
+  # Wrap union definitions
+  AfterUnion: false
+  # Wrap export blocks
+  # NOTE: Not used because not standard C++
+  # AfterExportBlock: true
+  # Wrap extern blocks
+  AfterExternBlock: false
+  # Wrap before catch
+  BeforeCatch: false
+  # Wrap before else
+  BeforeElse: false
+  # Wrap lambda block
+  BeforeLambdaBody: false
+  # Wrap before while
+  BeforeWhile: false
+  # Indent the wrapped braces themselves
+  IndentBraces: false
+  # If false, empty function body can be put on a single line
+  # NOTE: This option is used only if the opening brace of the function has already
+  # been wrapped, e.g. the AfterFunction brace wrapping mode is set,
+  # and the function could/should not be put on a single line
+  # (as per AllowShortFunctionsOnASingleLine and constructor formatting options)
+  SplitEmptyFunction: false
+  # If false, empty record (e.g. class, struct or union) body can be put on a single line
+  # NOTE: This option is used only if the opening brace of the record has already been
+  # wrapped, e.g. the AfterClass (for classes) brace wrapping mode is set
+  SplitEmptyRecord: false
+  # If false, empty namespace body can be put on a single line
+  # NOTE: This option is used only if the opening brace of the namespace has already
+  # been wrapped, e.g. the AfterNamespace brace wrapping mode is set
+  SplitEmptyNamespace: false
+
+#
+# Spacing
+#
+
+# Defines in which cases to put a space before opening parentheses
+SpaceBeforeParens: Custom
+
+# Control of individual space before parentheses (if SpaceBeforeParens is Custom)
+SpaceBeforeParensOptions:
+  # If true, put a space between function declaration name and opening parentheses
+  AfterFunctionDeclarationName: false
+  # If true, put a space between function definition name and opening parentheses
+  AfterFunctionDefinitionName: false
+  # If true, put space between if macros and opening parentheses
+  # TODO: No test case
+  AfterIfMacros: false
+  # If true, put space between foreach macros and opening parentheses
+  # TODO: No test case
+  AfterForeachMacros: false
+  # If true, put a space between alternative operator not and the opening parenthesis
+  # NOTE: Not used because not standard C++
+  # AfterNot: false
+  # If true, put space between requires keyword in a requires clause and opening parentheses,
+  # if there is one
+  AfterRequiresInClause: false
+  # If true, put space between requires keyword in a requires expression and opening parentheses
+  AfterRequiresInExpression: false
+  # If true, put a space before opening parentheses only if the parentheses are not empty
+  BeforeNonEmptyParentheses: false
+  # If true, put space between control statement keywords (for/if/while...) and opening parentheses
+  AfterControlStatements: true
+  # If true, put a space between operator overloading and opening parentheses
+  AfterOverloadedOperator: false
+  # If true, put a space between operator new/delete and opening parenthesis
+  AfterPlacementOperator: true
+
+# Defines in which cases spaces will be inserted after ( and before )
+SpacesInParens: Custom
+
+# Control of individual spaces in parentheses
+SpacesInParensOptions:
+  # Insert a space in empty parentheses, e.g. ()
+  InEmptyParentheses: false
+  # Override any of the following options to prevent addition of space when
+  # both opening and closing parentheses use multiple parentheses
+  # BUG: Not working
+  ExceptDoubleParentheses: true
+  # Put a space in parentheses only inside conditional statements (for/if/while/switch...)
+  InConditionalStatements: false
+  # Put a space in C style casts
+  InCStyleCasts: false
+  # Put a space in parentheses not covered by preceding options
+  Other: false
+
+# If true, spaces will be inserted after [ and before ]
+# Lambdas without arguments or unspecified size array declarations will not be affected
+SpacesInSquareBrackets: false
+
+# If true, a space will be inserted after the "template" keyword
+SpaceAfterTemplateKeyword: false
+
+# If false, spaces will be removed before assignment operators
+# NOTE: Affected by AlignConsecutiveAssignments
+SpaceBeforeAssignmentOperators: true
+
+# If true, a space is inserted after the logical not operator (!)
+SpaceAfterLogicalNot: false
+
+# Defines in which cases to put a space before or after pointer qualifiers
+# Before: Ensure that there is a space before pointer qualifiers
+# NOTE: Depends on PointerAlignment
+SpaceAroundPointerQualifiers: Before
+
+# If true, a space will be inserted before a C++11 braced list used to initialize an object
+# (after the preceding identifier or type)
+SpaceBeforeCpp11BracedList: false
+
+# If false, spaces will be removed before case colon
+SpaceBeforeCaseColon: false
+
+# If true, a space is inserted after C style casts
+SpaceAfterCStyleCast: true
+
+# The BitFieldColonSpacingStyle to use for bitfields
+# Both: Add one space on each side of the
+BitFieldColonSpacing: Both
+
+# If false, spaces will be removed before inheritance colon
+SpaceBeforeInheritanceColon: true
+
+# If false, spaces will be removed before constructor initializer colon
+SpaceBeforeCtorInitializerColon: true
+
+# How many spaces are allowed at the start of a line comment.
+# To disable the maximum set it to -1, apart from that the maximum takes precedence over the minimum
+# NOTE: This option has only effect if ReflowComments is set to true
+# NOTE: This option works only for single line comments not for comments that span multiple lines
+# ISSUE: Not working https://github.com/MaskRay/ccls/issues/930
+SpacesInLineCommentPrefix:
+  # The minimum number of spaces at the start of the comment
+  Minimum: 1
+  # The maximum number of spaces at the start of the comment
+  Maximum: 1
+
+# If true, a space will be inserted after the operator keyword
+SpaceAfterOperatorKeyword: false
+
+# If false, spaces will be removed before enum underlying type colon
+# NOTE: version 23
+SpaceBeforeEnumUnderlyingTypeColon: true
+
+# If false, spaces will be removed before range-based for loop colon
+SpaceBeforeRangeBasedForLoopColon: true
+
+# If true, spaces will be before [
+# Lambdas will not be affected, only the first [ will get a space added
+SpaceBeforeSquareBrackets: false
+
+# Specifies when to insert a space in empty braces
+# HACK: Affected by BraceWrapping which has bugs with Custom mode
+SpaceInEmptyBraces: Always
+
+# The number of spaces before trailing line comments (// - comments)
+# This does not affect trailing block comments (/* - comments) as those commonly have different
+# usage patterns and a number of special cases.
+SpacesBeforeTrailingComments: 1
+
+# The SpacesInAnglesStyle to use for template argument lists
+# Never: Remove spaces after < and before >
+SpacesInAngles: Never
+
+# The SpacesInBlockCommentsStyle to use for ordinary block comments. Documentation comments such as
+# /** ... */ and /*! ... */ and parameter comments ending with = before the closing */ are left unchanged
+# BUG: Not working
+SpacesInBlockComments: Always
+
+#
+# Short statements
+#
+
+# The maximal number of unwrapped lines that a short namespace spans. Defaults to 1
+# This determines the maximum length of short namespaces by counting unwrapped lines
+# (e.g. containing neither opening nor closing namespace brace) and makes "FixNamespaceComments"
+# omit adding end comments for those.
+ShortNamespaceLines: 1
+
+# Dependent on the value, int f() { return 0; } can be put on a single line
+# None: Never merge functions into a single line
+# Empty: Only merge empty functions
+AllowShortFunctionsOnASingleLine: Empty
+# BUG: YAML error, schema is out of date, nested configuration doesn't work
+# Empty: false
+# Inline: true
+# Other: false
+
+# Allow short compound requirement on a single line
+AllowShortCompoundRequirementOnASingleLine: true
+
+# If true, namespace a { class b; } can be put on a single line
+AllowShortNamespacesOnASingleLine: false
+
+# Dependent on the value, struct bar { int i; }; can be put on a single line
+# NOTE: version 23
+# Never: Never merge records into a single line
+# Empty: Only merge empty records
+AllowShortRecordOnASingleLine: Empty
+
+# Dependent on the value, auto lambda []() { return 0; } can be put on a single line
+# Empty: Only merge empty lambdas
+# None: Never merge lambdas into a single line
+# Empty: Only merge empty lambdas
+AllowShortLambdasOnASingleLine: Empty
+
+# Dependent on the value, while (true) { continue; } can be put on a single line
+# Empty: Only merge empty blocks
+# Never: Never merge blocks into a single line
+AllowShortBlocksOnASingleLine: Empty
+
+# If true, while (true) continue; can be put on a single line
+AllowShortLoopsOnASingleLine: false
+
+# Dependent on the value, if (a) return; can be put on a single line
+# AllIfsAndElse: Always put short ifs, else ifs and else statements on the same line
+# Never: Never put short ifs on the same line
+AllowShortIfStatementsOnASingleLine: AllIfsAndElse
+
+# Allow short enums on a single line
+AllowShortEnumsOnASingleLine: false
+
+# Whether to merge a short switch labeled rule into a single line
+AllowShortCaseExpressionOnASingleLine: false
+
+# Short case labels will be contracted to a single line
+AllowShortCaseLabelsOnASingleLine: false
+
+#
+# Empty lines
+#
+
+# The maximum number of consecutive empty lines to keep
+# HACK: Does not work for spaces after includes
+MaxEmptyLinesToKeep: 1
+
+# Defines in which cases to put empty line before access modifiers
+# Always: Always add empty line before access modifiers unless access modifier is at the start of
+# struct or class definition
+EmptyLineBeforeAccessModifier: Always
+
+# Defines when to put an empty line after access modifiers
+# Never: Remove all empty lines after access modifiers
+EmptyLineAfterAccessModifier: Never
+
+# Specifies the use of empty lines to separate definition blocks,
+# including classes, structs, enums, and functions
+# Always: Insert an empty line between definition blocks
+SeparateDefinitionBlocks: Always
+
+# Remove empty lines within unwrapped lines
+RemoveEmptyLinesInUnwrappedLines: true
+
+# Wrap namespace body with empty lines
+WrapNamespaceBodyWithEmptyLines: Never
+
+# Which empty lines are kept
+# See MaxEmptyLinesToKeep for how many consecutive empty lines are kept
+KeepEmptyLines:
+  # Keep empty lines at end of a block
+  AtEndOfBlock: false
+  # Keep empty lines at end of file
+  AtEndOfFile: false
+  # Keep empty lines at start of a block
+  AtStartOfBlock: false
+  # Keep empty lines at start of file
+  AtStartOfFile: false
+
+# Insert a newline at end of file if missing
+InsertNewlineAtEOF: true
+
+#
+# Comments
+#
+
+# If true, clang-format adds missing namespace end comments for namespaces and fixes invalid existing ones
+FixNamespaceComments: true
+
+# If true, clang-format will attempt to re-flow comments
+# That is it will touch a comment and reflow long comments into new lines, trying to obey the ColumnLimit
+ReflowComments: Always
+
+# A regular expression that describes comments with special meaning, which should not be split
+# into lines or otherwise changed
+# HACK: A regex to leave doxygen comments alone
+# TODO: No test case
+# CommentPragmas: '\*'
+
+#
+# Macros
+# TODO: Not used and no test cases
+#
+
+# A vector of macros which are used to open namespace blocks
+NamespaceMacros: []
+
+# Macros which are ignored in front of a statement, as if they were an attribute
+StatementAttributeLikeMacros: []
+
+# A vector of macros that should be interpreted as complete statements
+StatementMacros: [] # ["POP", "PUSH", "SUPPRESS", "DISABLE"]
+
+# A list of macros of the form <definition>=<expansion>
+Macros: []
+
+# A vector of macros which are whitespace-sensitive and should not be touched
+WhitespaceSensitiveMacros: []
+
+# A vector of macros that should be interpreted as foreach loops instead of as function calls
+ForEachMacros: []
+
+# A vector of macros that should be interpreted as conditionals instead of as function calls
+IfMacros: []
+
+# A regular expression matching macros that start a block
+MacroBlockBegin: ""
+
+# A regular expression matching macros that end a block
+MacroBlockEnd: ""
+
+# Do not format macro definition body
+SkipMacroDefinitionBody: false
+
+# A vector of strings that should be interpreted as attributes/qualifiers instead of identifiers
+AttributeMacros: []
+
+# A vector of macros that should be interpreted as type declarations instead of as function calls
+TypenameMacros: []
+
+# A vector of function-like macros whose invocations should be skipped by RemoveParentheses
+MacrosSkippedByRemoveParentheses: []
+
+#
+# Trimming
+# TODO: Not used and no test cases
+#
+
+# Remove redundant parentheses
+# WARN: Setting this option to any value other than Leave could lead to incorrect code formatting
+# due to clang-format's lack of complete semantic information
+# As such, extra care should be taken to review code changes made by this option
+RemoveParentheses: Leave
+
+# Remove optional braces of control statements (if, else, for, and while) in C++ according to the LLVM coding style
+# WARN: This option will be renamed and expanded to support other styles
+# WARN: Setting this option to true could lead to incorrect code formatting due to clang-format's
+# lack of complete semantic information
+# As such, extra care should be taken to review code changes made by this option
+RemoveBracesLLVM: false
+
+# Remove semicolons after the closing braces of functions and constructors/destructors
+# WARN: Setting this option to true could lead to incorrect code formatting due to clang-format's
+# lack of complete semantic information
+# As such, extra care should be taken to review code changes made by this option
+RemoveSemicolon: false
+
+#
+# Templates
+# TODO: Not used and no test cases exist
+#
+
+# A vector of non-keyword identifiers that should be interpreted as template names
+TemplateNames: []
+
+# A vector of non-keyword identifiers that should be interpreted as type names
+TypeNames: []
+
+# A vector of non-keyword identifiers that should be interpreted as variable template names
+VariableTemplates: []
+
+#
+# Compactness
+#
+
+# If false, each namespace is declared on a new line
+CompactNamespaces: false
+
+# Keep the break keyword and the following case label on the same line
+CompactCaseLabels: false
+
+#
+# Literals
+#
+
+# Format integer literal separators
+IntegerLiteralSeparator:
+  # Format separators in binary literals
+  Binary: 4
+  # Format separators in binary literals with a minimum number of digits
+  BinaryMinDigitsInsert: 4
+  # Remove separators in binary literals with a maximum number of digits
+  BinaryMaxDigitsRemove: 4
+  # Format separators in decimal literals
+  Decimal: 3
+  # Format separators in decimal literals with a minimum number of digits
+  DecimalMinDigitsInsert: 3
+  # Remove separators in decimal literals with a maximum number of digits
+  DecimalMaxDigitsRemove: 4
+  # Format separators in hexadecimal literals
+  Hex: 2
+  # Format separators in hexadecimal literals with a minimum number of digits
+  HexMinDigitsInsert: 2
+  # Remove separators in hexadecimal literals with a maximum number of digits
+  HexMaxDigitsRemove: 4
+
+# Capitalization style for numeric literals
+NumericLiteralCase:
+  # Format floating point exponent separator letter case
+  ExponentLetter: Lower
+  # Format hexadecimal digit case
+  HexDigit: Upper
+  # Format integer prefix case
+  Prefix: Lower
+  # Format suffix case
+  # This option excludes case-sensitive reserved suffixes, such as min in C++
+  Suffix: Upper
+
+#
+# Unsorted settings
+#
+
+# If true, format braced lists as best suited for C++11 braced lists
+# BUG: YAML error, schema is out of date, use string: Block
+Cpp11BracedListStyle: Block
+
+# Insert braces after control statements (if, else, for, do, and while) in C++ unless the control
+# statements are inside macro definitions or the braces would enclose preprocessor directives
+# WARN: Setting this option to true could lead to incorrect code formatting due to clang-format's
+# lack of complete semantic information.
+# As such, extra care should be taken to review code changes made by this option
+InsertBraces: false
+
+# Defines hints for detecting supported languages code blocks in raw strings
+# TODO: Not used and no test case
+RawStringFormats: []
+# BUG: YAML error, schema out of date, should look like this:
+# - Language: Cpp
+#     Delimiters:
+#       - cc
+#       - cpp
+
+# Insert a comma (if missing) or remove the comma at the end of an enum enumerator list
+# WARN: Setting this option to any value other than Leave could lead to incorrect code formatting
+# due to clang-format's lack of complete semantic information.
+# As such, extra care should be taken to review code changes made by this option
+# TODO: No test case
+EnumTrailingComma: Leave
+
+# Keep the form feed character if it's immediately preceded and followed by a newline
+# TODO: Not used and no test case
+# KeepFormFeed: false
+
+#
+# Penalties
+# HACK: No test cases for penalties exist
+# https://stackoverflow.com/questions/26635370/in-clang-format-what-do-the-penalties-do
+#
+
+# Penalty for putting the return type of a function onto its own line
+PenaltyReturnTypeOnItsOwnLine: 5
+
+# The penalty for breaking a function call after call(
+PenaltyBreakBeforeFirstCallParameter: 5
+
+# The penalty for breaking after (
+PenaltyBreakOpenParenthesis: 5
+
+# The penalty for breaking after ::
+PenaltyBreakScopeResolution: 100
+
+# The penalty for breaking around an assignment operator
+PenaltyBreakAssignment: 5
+
+# The penalty for breaking before the first <<
+PenaltyBreakFirstLessLess: 100
+
+# The penalty for each line break introduced inside a string literal
+PenaltyBreakString: 100
+
+# The penalty for breaking after template declaration
+PenaltyBreakTemplateDeclaration: 5
+
+# The penalty for each character outside of the column limit
+PenaltyExcessCharacter: 100
+
+# Penalty for each character of whitespace indentation
+# (counted relative to leading non-whitespace column)
+PenaltyIndentedWhitespace: 5
+
+# The penalty for each line break introduced inside a comment
+PenaltyBreakComment: 100
+
+# The penalty for breaking before a member access operator (., ->)
+PenaltyBreakBeforeMemberAccess: 100
+
+#
+# Other languages
+# Options unrelated to C++
+#
+
+# Style of aligning consecutive TableGen DAGArg operator colons
+# AlignConsecutiveTableGenBreakingDAGArgColons:
+
+# The styles of the line break inside the DAGArg in TableGen
+# TableGenBreakInsideDAGArg:
+
+# Works only when TableGenBreakInsideDAGArg is not DontBreak
+# TableGenBreakingDAGArgOperators:
+
+# Style of aligning consecutive TableGen cond operator colons
+# AlignConsecutiveTableGenCondOperatorColons:
+
+# Style of aligning consecutive TableGen definition colons
+# AlignConsecutiveTableGenDefinitionColons:
+
+# If true, spaces are inserted inside container literals
+# (e.g. ObjC and Javascript array and dict literals)
+# SpacesInContainerLiterals:
+
+# Break after each annotation on a field in Java files
+# BreakAfterJavaFieldAnnotations:
+
+# If true, clang-format will always break after a Json array
+# BreakArrays:
+
+# If set to TCS_Wrapped will insert trailing commas in container literals
+# (arrays and objects) that wrap across multiple lines
+# InsertTrailingCommas:
+
+# A vector of prefixes ordered by the desired groups for Java imports
+# JavaImportGroups:
+
+# The JavaScriptQuoteStyle to use for JavaScript strings
+# JavaScriptQuotes:
+
+# Whether to wrap JavaScript import/export statements
+# JavaScriptWrapImports:
+
+# Controls bin-packing Objective-C protocol conformance list items into as few lines as possible
+# when they go over ColumnLimit
+# ObjCBinPackProtocolList:
+
+# The number of characters to use for indentation of ObjC blocks
+# ObjCBlockIndentWidth:
+
+# Break parameters list into lines when there is nested block parameters in a function call.
+# ObjCBreakBeforeNestedBlockParam:
+
+# The order in which ObjC property attributes should appear
+# WARN: Using this option could lead to incorrect code formatting due to clang-format's lack of
+# complete semantic information
+# As such, extra care should be taken to review code changes made by this option
+# ObjCPropertyAttributeOrder:
+
+# Add a space after @property in Objective-C
+# ObjCSpaceAfterProperty:
+
+# Add a space in front of an Objective-C protocol list,
+# e.g. use Foo <Protocol> instead of Foo<Protocol>
+# ObjCSpaceBeforeProtocolList:
+
+# Add or remove a space between the '-'/'+' and the return type in Objective-C method declarations
+# NOTE: version 23
+# ObjCSpaceAfterMethodDeclarationPrefix:
+
+# When sorting Java imports, by default static imports are placed before non-static imports
+# SortJavaStaticImport:
+
+# For Verilog, put each port on its own line in module instantiations
+# VerilogBreakBetweenInstancePorts:
+
+# If true, a space will be added before a JSON colon
+# SpaceBeforeJsonColon
+
+#
+# Deprecated or renamed options
+#
+
+# This option is deprecated. See NextLine of PackConstructorInitializers
+# AllowAllConstructorInitializersOnNextLine:
+
+# This option is deprecated and is retained for backwards compatibility
+# AlwaysBreakAfterDefinitionReturnType:
+
+# This option is renamed to BreakAfterReturnType
+# AlwaysBreakAfterReturnType:
+
+# This option is renamed to BreakTemplateDeclarations
+# AlwaysBreakTemplateDeclarations:
+
+# This option is deprecated. See CurrentLine of PackConstructorInitializers
+# ConstructorInitializerAllOnOneLineOrOnePerLine:
+
+# This option is deprecated. See DeriveLF and DeriveCRLF of LineEnding
+# DeriveLineEnding:
+
+# This option is deprecated. See InEmptyParentheses of SpacesInParensOptions.
+# SpaceInEmptyParentheses:
+
+# This option is deprecated. See InCStyleCasts of SpacesInParensOptions
+# SpacesInCStyleCastParentheses:
+
+# This option is deprecated. See InConditionalStatements of SpacesInParensOptions
+# SpacesInConditionalStatement:
+
+# This option is deprecated. The previous behavior is preserved by using SpacesInParens with Custom
+# and by setting all SpacesInParensOptions to true except for InCStyleCasts and InEmptyParentheses
+# SpacesInParentheses:
+
+# This option is deprecated. See LF and CRLF of LineEnding
+# UseCRLF:
+
+# This option is deprecated. See BinPack of PackArguments
+# BinPackArguments: false
+
+# This option is deprecated. See BinPack of PackParameters
+# BinPackParameters: BinPack
+
+# This option is deprecated. See AtEndOfFile of KeepEmptyLines
+# KeepEmptyLinesAtEOF: false
+
+# This option is deprecated. See AtStartOfBlock of KeepEmptyLines
+# KeepEmptyLinesAtTheStartOfBlocks: false
+
+# This option is deprecated. See Block of SpaceInEmptyBraces
+# SpaceInEmptyBlock: true

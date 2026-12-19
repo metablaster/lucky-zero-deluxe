@@ -1,0 +1,152 @@
+
+# https://git-scm.com/docs/gitignore
+
+#
+# Visual Studio specific files and directories
+# NOTE: The "i" prefix in front of a file stands for "incremental"
+# https://learn.microsoft.com/en-us/cpp/build/reference/file-types-created-for-visual-cpp-projects
+#
+
+# Precompiled headers (compiler - VS 2019)
+*.pch
+*.ipch
+*.pchast
+
+# Compiled Object files (compiler - VS 2019)
+*.obj
+*.iobj
+
+# Compiled static libraries (libtool - VS 2019)
+*.lib
+*.exp
+
+# Compiled dynamic libraries (linker - VS 2019)
+*.dll
+
+# Linked executables (linker - VS 2019)
+*.exe
+*.dll
+
+# Visual Studio debug files/symbols and program database
+*.idb
+*.ipdb
+*.pdb
+
+# Visual Studio database files (VS 2019)
+# Also VSCode browse database file
+*.db
+*.db-shm
+*.db-wal
+*.db-lock
+
+# Visual Studio database files (probably older VS)
+*.sdf
+*.opensdf
+*.opendb
+
+# Solution and project files (VS 2019)
+*.suo
+*.user
+
+# Visual Studio code analysis files
+*.lastcodeanalysissucceeded
+*.nativecodeanalysis.sarif
+*.nativecodeanalysis.xml
+
+# Log files (VS 2019)
+*.log
+*.tlog
+*.lastbuildstate
+*.txt
+!CMakeLists.txt
+
+# Visual Studio incremental linker files (VS 2019)
+*.ilk
+
+# Compiled resource files (VS 2019)
+*.res
+
+# Compiled resource files (probably older VS)
+*.aps
+
+# Visual Studio browse files
+*.sbr
+*.bsc
+
+# Visual Studio upgrade files
+*.htm
+*.html
+
+# Visual Studio manifest files
+*.manifest
+
+# Visual Studio hidden solution directory (VS 2019)
+.vs/
+
+#
+# Assembler listing files
+#
+*.list
+*.lis
+*.lst
+
+#
+# Linux specific files and directories
+#
+
+# Precompiled headers (compiler)
+*.gch
+*.pch
+
+# Compiled object files (compiler)
+*.lo
+*.o
+
+# Compiled static libraries (libtool)
+*.la
+*.lai
+
+# Compiled static libraries (ar)
+*.a
+
+# GNU make file prerequisites (make)
+*.d
+
+# Compiled dynamic libraries (linker)
+*.so
+
+# Linked executables (linker)
+*.out
+
+# database files (VS 2019)
+*.db
+*.db-shm
+*.db-wal
+
+#
+# Mac specific files and directories
+# TODO: What other file extensions are specific to Mac?
+#
+
+# Compiled dynamic libraries (linker)
+*.dylib
+
+# Compiled executables (linker)
+*.app
+
+#
+# Project specific files and directories
+#
+
+/**/imgui.ini
+*.spv
+
+# Build directory
+/build
+
+# Intermediate directories
+/intermediate
+/**/intermediate
+
+# Intellisense directory
+/intellisense
