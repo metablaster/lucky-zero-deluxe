@@ -138,6 +138,9 @@
 # Project specific files and directories
 #
 
+# Pipeline cache
+*.bin
+
 # ImGui config file
 /**/imgui.ini
 

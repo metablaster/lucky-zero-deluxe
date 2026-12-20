@@ -15,6 +15,8 @@
 
 #include "AllocatedBuffer.hpp" // Main header
 
+#include "exception.hpp"       // vkException
+
 namespace roulette {
 	AllocatedBuffer::AllocatedBuffer(VmaAllocator allocator, VkDeviceSize size,
 		VkBufferUsageFlags usage, VmaMemoryUsage memoryUsage,
@@ -32,11 +34,14 @@ namespace roulette {
 		allocInfo.flags = flags;
 
 		VmaAllocationInfo info{ };
-		if (vmaCreateBuffer(_allocator, &bufferInfo, &allocInfo,
-				&_buffer, &_allocation, &info) != VK_SUCCESS) {
-			throw std::runtime_error("failed to create buffer");
+		const VkResult result = vmaCreateBuffer(
+			_allocator, &bufferInfo, &allocInfo, &_buffer, &_allocation, &info);
+		if (result != VK_SUCCESS) {
+			throw vkException("failed to create buffer", result);
 		}
-		_mapped = info.pMappedData; // non-null only if VMA_ALLOCATION_CREATE_MAPPED_BIT was set
+
+		// non-null only if VMA_ALLOCATION_CREATE_MAPPED_BIT was set
+		_mapped = info.pMappedData;
 	}
 
 	AllocatedBuffer::~AllocatedBuffer() {
@@ -59,6 +64,7 @@ namespace roulette {
 			_size = std::exchange(other._size, 0);
 			_mapped = std::exchange(other._mapped, nullptr);
 		}
+
 		return *this;
 	}
 
@@ -66,15 +72,18 @@ namespace roulette {
 		if (!_mapped) {
 			throw std::runtime_error("AllocatedBuffer::write called on unmapped buffer");
 		}
+
 		if (offset + bytes > _size) {
 			throw std::out_of_range("AllocatedBuffer::write exceeds buffer size");
 		}
+
 		std::memcpy(static_cast<char*>(_mapped) + offset, data, bytes);
 	}
 
 	void AllocatedBuffer::destroy() {
 		if (_buffer != VK_NULL_HANDLE) {
 			vmaDestroyBuffer(_allocator, _buffer, _allocation);
+
 			_buffer = VK_NULL_HANDLE;
 			_allocation = VK_NULL_HANDLE;
 			_mapped = nullptr;

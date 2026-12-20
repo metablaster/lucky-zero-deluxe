@@ -14,10 +14,10 @@
 #ifndef PIPELINE_HPP
 #define PIPELINE_HPP
 
-#include <vulkan/vulkan.h>
+#include <vulkan/vulkan.h> // Vulkan API's
 
-#include <string> // std::string
-#include <vector> // std::vector
+#include <string>          // std::string
+#include <vector>          // std::vector
 
 namespace roulette {
 	struct PipelineConfig {
@@ -33,15 +33,21 @@ namespace roulette {
 	public:
 		Pipeline(VkDevice device, VkRenderPass render_pass,
 			VkPipelineCache cache, const PipelineConfig& config);
+
 		~Pipeline();
 
-		// Non-copyable: the class owns a VkPipeline handle.
+		/**
+		 * @brief Copy constructor disabled
+		 */
 		Pipeline(const Pipeline&) = delete;
+
+		/**
+		 * @brief Copy assignment disabled
+		 */
 		Pipeline& operator=(const Pipeline&) = delete;
 
 		void bind(VkCommandBuffer cmd) const;
 
-		// Pipeline.h (add inside class Pipeline, in the public section)
 		VkPipeline GetHandle() const {
 			return _pipeline;
 		}
@@ -50,7 +56,16 @@ namespace roulette {
 			return _layout;
 		}
 
+		static std::vector<char> ReadSpirvFile(const std::string& path);
+
+		static VkShaderModule CreateShaderModule(VkDevice device, const std::vector<char>& code);
+
 	private:
+		/**
+		 * @brief Release all resources
+		 */
+		void destroy();
+
 		VkDevice _device;
 		VkPipeline _pipeline = VK_NULL_HANDLE;
 		VkPipelineLayout _layout = VK_NULL_HANDLE;

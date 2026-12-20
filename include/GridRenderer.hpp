@@ -18,9 +18,9 @@
 #include "RouletteGridLayout.hpp" // RouletteGridLayout
 #include "vk_mem_alloc.h"         // VmaAllocator
 
-#include <vulkan/vulkan.h>
+#include <vulkan/vulkan.h>        // Vulkan API's
 
-#include <cstddef> // std::size_t
+#include <cstddef>                // std::size_t
 
 namespace roulette {
 	class Pipeline;
@@ -36,6 +36,7 @@ namespace roulette {
 			size_t max_cells);
 
 		void UpdateInstances(const RouletteGridLayout& layout);
+
 		void record(VkCommandBuffer cmd, VkExtent2D extent) const;
 
 		size_t GetInstanceCount() const {

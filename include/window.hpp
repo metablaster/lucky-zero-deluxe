@@ -14,43 +14,39 @@
 #ifndef WINDOW_HPP
 #define WINDOW_HPP
 
-#include "ImageRender.hpp"
-#include "dynamic.hpp" // ROULETTE_EXPORT
-#include "texture.hpp"
+#include "FrameRenderer.hpp" // FrameRenderer
+#include "ImageRender.hpp"   // ImageRenderer
+#include "Swapchain.hpp"     // Swapchain
+#include "VulkanContext.hpp" // VulkanContext
+#include "texture.hpp"       // Texture
 
-#define GLFW_INCLUDE_VULKAN
-#include <GLFW/glfw3.h> // GLFWwindow
+#include <vulkan/vulkan.h>   // Vulkan API's
 
-#include <cstdint>      // unit32_t
-#include <optional>     // std::optional
-#include <string>       // std::string
-#include <vector>       // std::vector
+#include <optional>          // std::optional
+#include <string>            // std::string
 
-struct ImDrawData;
+struct GLFWwindow;
 
 namespace roulette {
 	/**
-	 * @class Window
-	 * @brief Sample window class using GLFW, Vulkan and ImGui
+	 * @brief Owns the GLFW window and the UI, and runs the main loop
 	 *
-	 * @details Owns the GLFW window, the Vulkan instance, device, swapchain and render pass,
-	 * the textured image renderer, and the ImGui controls drawn on top of the image.
-	 * Resources are created in the order declared below and released in Cleanup().
+	 * Vulkan device setup is delegated to VulkanContext, swapchain management to
+	 * Swapchain and per-frame rendering to FrameRenderer. Window handles input,
+	 * ImGui and the event loop
 	 */
-	class ROULETTE_EXPORT Window {
+	class Window {
 	public:
 		/**
-		 * @brief Window constructor
-		 *
-		 * @param width Window width
-		 * @param height Window height
+		 * @brief Creates the window and all Vulkan and UI state
+		 * @param width Initial client width in pixels
+		 * @param height Initial client height in pixels
 		 * @param title Window title
+		 * @throw std::runtime_error or vkException on failure
 		 */
 		Window(int width, int height, const std::string& title);
 
-		/**
-		 * @brief Window destructor
-		 */
+		/** @brief Releases all resources in dependency order */
 		~Window();
 
 		/**
@@ -64,28 +60,54 @@ namespace roulette {
 		Window& operator=(const Window&) = delete;
 
 		/**
-		 * @brief Show and run window once constructed
+		 * @brief Runs the main loop until the window is closed
+		 * @throw vkException on unrecoverable Vulkan failure
 		 */
 		void Run();
 
 	private:
-		/* Variables in order of construction */
-		GLFWwindow* _window = nullptr;                 //< GLFW window handle
-		VkInstance _instance = VK_NULL_HANDLE;         //< Vulkan instance
-		VkSurfaceKHR _surface = VK_NULL_HANDLE;        //< Surface Vulkan renders to
-		VkDevice _device = VK_NULL_HANDLE;             //< Logical device
-		VkQueue _queue = VK_NULL_HANDLE;               //< Graphics queue, no cleanup needed
-		VkSwapchainKHR _swapchain = VK_NULL_HANDLE;    //< Swapchain presenting frames
-		std::vector<VkImageView> _views;               //< Swapchain image views
-		VkRenderPass _render_pass = VK_NULL_HANDLE;    //< Render pass for the swapchain frames
+		/** @brief Creates the ImGui context and Vulkan backend */
+		void InitImGui();
+
+		/** @brief Builds the ImGui frame for this render */
+		void RenderUI();
+
+		/** @brief Applies mouse drag to the image */
+		void UpdateImageDrag();
+
+		/**
+		 * @brief Records UI and image draw commands, called by FrameRenderer inside the render pass
+		 * @param cmd Command buffer in recording state
+		 * @param extent Swapchain extent
+		 */
+		void RecordFrame(VkCommandBuffer cmd, VkExtent2D extent);
+
+		/** @brief Marks the swapchain as needing recreation */
+		void OnResize();
+
+		/**
+		 * @brief Recreates the swapchain and dependent frame resources
+		 * @return false if the window was closed while waiting
+		 */
+		bool RecreateSwapchain();
+
+		/** @brief GLFW error callback. */
+		static void glfwErrorCallback(int code, const char* description);
+
+		/** @brief Releases all resources, safe to call more than once */
+		void destroy();
+
+		/** @brief Destroys the ImGui backend and descriptor pool */
+		void ShutdownImGui();
+
+		// Declared in construction order, destroy() resets them in reverse
+		GLFWwindow* _window = nullptr;                 //< Window the swapchain presents to
+		std::optional<VulkanContext> _context;         //< Owning context
+		std::optional<Swapchain> _swapchain;           //< Swapchain, destroy after image views and framebuffers
+		std::optional<FrameRenderer> _frame_renderer;
 		std::optional<Texture> _texture;               //< Decoded PNG uploaded to the GPU
 		std::optional<ImageRenderer> _image_renderer;  //< Draws _texture as a quad
-		std::vector<VkFramebuffer> _frame_buffers;     //< One framebuffer per swapchain image
-		VkCommandPool _pool = VK_NULL_HANDLE;          //< Command pool for command buffers
-		std::vector<VkCommandBuffer> _cmd_buffers;     //< Per-frame command buffers, no cleanup needed
-		VkSemaphore _image_available = VK_NULL_HANDLE; //< Signaled when a swapchain image is acquired
-		VkFence _in_flight = VK_NULL_HANDLE;           //< Fence for the frame in flight
-		std::vector<VkSemaphore> _render_finished;     //< Signaled when rendering finishes, one per image
+
 		VkDescriptorPool _imgui_pool = VK_NULL_HANDLE; //< Descriptor pool for ImGui
 		bool _imgui_initialized = false;               //< Whether ImGui was initialized
 		bool _framebuffer_resized = false;             //< Whether the window was resized
@@ -93,140 +115,6 @@ namespace roulette {
 		bool _dragging = false;
 		double _last_cursor_x = 0.0;
 		double _last_cursor_y = 0.0;
-
-		/* Shared variables for Create* functions below, no cleanup needed */
-		VkPhysicalDevice _phy_device = VK_NULL_HANDLE; //< Selected physical device
-		uint32_t _queue_family_index = 0;              //< Queue family used for graphics
-		VkSurfaceFormatKHR _surface_format{ };         //< Chosen surface format
-		VkExtent2D _extent{ };                         //< Current swapchain extent
-		uint32_t _swap_images_count = 0;               //< Number of swapchain images
-
-		/* Creation of graphics resources */
-
-		/**
-		 * @brief Create the Vulkan instance
-		 *
-		 * @param program_name Name of the program reported to Vulkan
-		 */
-		void CreateInstance(const std::string& program_name);
-
-		/**
-		 * @brief Create the surface the window renders to
-		 */
-		void CreateWindowSurface();
-
-		/**
-		 * @brief Select a physical device and create the logical device and queue
-		 */
-		void CreateLogicalDevice();
-
-		/**
-		 * @brief Create the swapchain and its image views
-		 *
-		 * @param old_swapchain Previous swapchain to replace, or VK_NULL_HANDLE
-		 */
-		void CreateSwapchain(VkSwapchainKHR old_swapchain = VK_NULL_HANDLE);
-
-		/**
-		 * @brief Create the render pass used for the swapchain frames
-		 */
-		void CreateRenderPass();
-
-		/**
-		 * @brief Create one framebuffer per swapchain image
-		 */
-		void CreateFrameBuffers();
-
-		/**
-		 * @brief Allocate the command pool and per-frame command buffers
-		 */
-		void AllocateCommandBuffers();
-
-		/**
-		 * @brief Record the draw commands for one frame
-		 *
-		 * @param index Swapchain image index to record into
-		 * @param draw_data ImGui draw data for this frame
-		 */
-		void RecordCommandBuffer(uint32_t index, ImDrawData* draw_data);
-
-		/**
-		 * @brief Create the image available semaphore and in flight fence
-		 */
-		void CreateSemaphores();
-
-		/**
-		 * @brief Create one render finished semaphore per swapchain image
-		 */
-		void CreateRenderFinishedSemaphores();
-
-		/**
-		 * @brief Initialize ImGui for GLFW and Vulkan
-		 */
-		void InitImGui();
-
-		/**
-		 * @brief Render ImGui elements
-		 */
-		void RenderUI();
-
-		/**
-		 * @brief Updates image dragging based on the current mouse state.
-		 *
-		 * Called once per frame. A drag starts only when the left mouse button
-		 * is pressed over the image and ImGui is not capturing the mouse. While
-		 * the button is held, the cursor movement since the previous frame is
-		 * converted to NDC and applied to the image offset. The drag ends when
-		 * the button is released.
-		 *
-		 * The cursor position is always recorded, even when no drag is active,
-		 * so the first frame of a drag does not produce a jump.
-		 *
-		 * @note Uses the window size from glfwGetWindowSize() rather than the
-		 *       swapchain extent, so the pixel-to-NDC conversion matches the
-		 *       cursor coordinates GLFW reports. Returns early if the window
-		 *       has zero width or height (for example, when minimized).
-		 *
-		 * @pre _image_renderer must be valid.
-		 */
-		void UpdateImageDrag();
-
-		/**
-		 * @brief Wait until framebuffer width/height is non zero
-		 *
-		 * @return false if the window was closed while waiting for framebuffer size
-		 */
-		bool WaitForFramebuffer();
-
-		/**
-		 * @brief Callback for when window is resized
-		 */
-		void OnResize();
-
-		/**
-		 * @brief Recreate swapchain
-		 *
-		 * @return false if the window was closed while waiting for framebuffer size
-		 */
-		bool RecreateSwapchain();
-
-		/**
-		 * @brief Called when GLFW error occurs
-		 *
-		 * @param code Error code
-		 * @param description Description of the error
-		 */
-		static void glfwErrorCallback(int code, const char* description);
-
-		/**
-		 * @brief Release all resources
-		 */
-		void Cleanup();
-
-		/**
-		 * @brief Release ImGui resources
-		 */
-		void ShutdownImGui();
 	};
 } // namespace roulette
 

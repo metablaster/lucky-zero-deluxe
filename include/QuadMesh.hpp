@@ -14,12 +14,12 @@
 #ifndef QUAD_MESH_HPP
 #define QUAD_MESH_HPP
 
-#include "AllocatedBuffer.hpp"
-#include "vk_mem_alloc.h" // VmaAllocator
+#include "AllocatedBuffer.hpp" // AllocatedBuffer
+#include "vk_mem_alloc.h"      // VmaAllocator
 
-#include <vulkan/vulkan.h>
+#include <vulkan/vulkan.h>     // Vulkan API's
 
-#include <cstdint> // uint32_t
+#include <cstdint>             // uint32_t
 
 namespace roulette {
 	// Per-vertex data for the unit quad. Instance data (position, size, color, flags)
@@ -35,19 +35,25 @@ namespace roulette {
 	public:
 		explicit QuadMesh(VmaAllocator allocator);
 
-		// Non-copyable: the mesh owns GPU buffers.
+		/**
+		 * @brief Copy constructor disabled
+		 */
 		QuadMesh(const QuadMesh&) = delete;
+
+		/**
+		 * @brief Copy assignment disabled
+		 */
 		QuadMesh& operator=(const QuadMesh&) = delete;
 
-		VkBuffer GetVertexBuffer() const {
+		inline VkBuffer GetVertexBuffer() const {
 			return _vertex_buffer.GetBuffer();
 		}
 
-		VkBuffer GetIndexBuffer() const {
+		inline VkBuffer GetIndexBuffer() const {
 			return _index_buffer.GetBuffer();
 		}
 
-		uint32_t GetIndexCount() const {
+		inline uint32_t GetIndexCount() const {
 			return _index_count;
 		}
 

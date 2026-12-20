@@ -50,41 +50,46 @@ namespace roulette {
 
 	class NumberCell {
 	public:
+		NumberCell() = delete;
+
 		NumberCell(int number, CellColor color, Rect bounds);
 
-		int number() const {
+		~NumberCell() = default;
+
+		inline int number() const {
 			return _number;
 		}
 
-		CellColor GetColor() const {
+		inline CellColor GetColor() const {
 			return _color;
 		}
 
-		const Rect& GetBounds() const {
+		inline const Rect& GetBounds() const {
 			return _bounds;
 		}
 
-		void SetBounds(const Rect& bounds) {
+		inline void SetBounds(const Rect& bounds) {
 			_bounds = bounds;
 		}
 
-		void SetHovered(bool hovered) {
+		inline void SetHovered(bool hovered) {
 			_hovered = hovered;
 		}
 
-		void SetWinning(bool winning) {
+		inline void SetWinning(bool winning) {
 			_winning = winning;
 		}
 
-		bool IsHovered() const {
+		inline bool IsHovered() const {
 			return _hovered;
 		}
 
-		bool IsWinning() const {
+		inline bool IsWinning() const {
 			return _winning;
 		}
 
 		bool HitTest(float mouse_x, float mouse_y) const;
+
 		CellInstance ToInstance() const;
 
 	private:

@@ -11,116 +11,174 @@
  * @brief Swapchain class definition
  */
 
-#include "pch.hpp"       // Precompiled header
+#include "pch.hpp"           // Precompiled header
 
-#include "Swapchain.hpp" // Main header
+#include "Swapchain.hpp"     // Main header
 
-#include "VulkanContext.hpp"
+#include "VulkanContext.hpp" // VulkanContext
+#include "exception.hpp"     // vkException
 
 namespace roulette {
+	/* Helper method for CreateSwapchain() */
+	static VkCompositeAlphaFlagBitsKHR ChooseCompositeAlpha(VkCompositeAlphaFlagsKHR supported) {
+		constexpr VkCompositeAlphaFlagBitsKHR preferred[] = {
+			VK_COMPOSITE_ALPHA_OPAQUE_BIT_KHR,
+			VK_COMPOSITE_ALPHA_PRE_MULTIPLIED_BIT_KHR,
+			VK_COMPOSITE_ALPHA_POST_MULTIPLIED_BIT_KHR,
+			VK_COMPOSITE_ALPHA_INHERIT_BIT_KHR,
+		};
+
+		for (VkCompositeAlphaFlagBitsKHR flag : preferred) {
+			if (supported & flag) {
+				return flag;
+			}
+		}
+
+		// The spec requires at least one bit to be set, so this should not be reached
+		throw std::runtime_error("Surface reports no supported composite alpha mode");
+	}
+
 	Swapchain::Swapchain(VulkanContext& context, GLFWwindow* window) :
 		_context(context),
 		_window(window) {
-		createSwapchain(VK_NULL_HANDLE);
-		createImageViews();
-		createRenderPass();
-		createFramebuffers();
+		try {
+			CreateSwapchain(VK_NULL_HANDLE);
+			CreateImageViews();
+			CreateRenderPass();
+			CreateFramebuffers();
+		} catch (const vkException& ex) {
+			destroy();
+			throw ex;
+		} catch (const std::runtime_error& ex) {
+			destroy();
+			throw ex;
+		}
 	}
 
 	Swapchain::~Swapchain() {
-		VkDevice device = _context.device();
-		vkDeviceWaitIdle(device);
-
-		destroyFramebuffersAndViews();
-
-		if (_render_ass != VK_NULL_HANDLE) {
-			vkDestroyRenderPass(device, _render_ass, nullptr);
-		}
-		if (_swapchain != VK_NULL_HANDLE) {
-			vkDestroySwapchainKHR(device, _swapchain, nullptr);
-		}
+		destroy();
 	}
 
-	void Swapchain::recreate() {
-		// Pause while minimized, since a zero-sized swapchain is invalid.
-		int width = 0;
-		int height = 0;
+	bool Swapchain::recreate() {
+		// Pause while minimized, since a zero-sized swapchain is invalid
+		if (!WaitForFramebuffer()) {
+			return false; // window was closed, not an error
+		}
+
+		VkResult result = vkDeviceWaitIdle(_context.GetDevice());
+		if (result != VK_SUCCESS) {
+			throw vkException("Failed to wait for device idle", result);
+		}
+
+		// just a copy of the handle value
+		VkSwapchainKHR old_swapchain = _swapchain;
+
+		DestroyFramebuffersAndViews();
+		_swapchain = VK_NULL_HANDLE;
+
+		// Create the new swapchain, telling the driver it may reuse resources from the old one
+		// queries caps/extent, creates swapchain and image views
+		CreateSwapchain(old_swapchain);
+		CreateImageViews();
+		CreateFramebuffers();
+
+		// The new swapchain no longer needs the old one, so it can be released
+		if (old_swapchain != VK_NULL_HANDLE) {
+			vkDestroySwapchainKHR(_context.GetDevice(), old_swapchain, nullptr);
+		}
+
+		return true;
+	}
+
+	VkResult Swapchain::acquire(VkSemaphore image_available, uint32_t& image_index) const {
+		return vkAcquireNextImageKHR(_context.GetDevice(), _swapchain, UINT64_MAX,
+			image_available, VK_NULL_HANDLE, &image_index);
+	}
+
+	VkResult Swapchain::present(VkQueue present_queue, uint32_t image_index, VkSemaphore render_finished) const {
+		VkPresentInfoKHR info{ };
+		info.sType = VK_STRUCTURE_TYPE_PRESENT_INFO_KHR;
+		info.waitSemaphoreCount = 1;
+		info.pWaitSemaphores = &render_finished;
+		info.swapchainCount = 1;
+		info.pSwapchains = &_swapchain;
+		info.pImageIndices = &image_index;
+
+		return vkQueuePresentKHR(present_queue, &info);
+	}
+
+	bool Swapchain::WaitForFramebuffer() {
+		int width = 0, height = 0;
 		glfwGetFramebufferSize(_window, &width, &height);
+
 		while (width == 0 || height == 0) {
+			if (glfwWindowShouldClose(_window)) {
+				return false;
+			}
+
 			glfwWaitEvents();
 			glfwGetFramebufferSize(_window, &width, &height);
 		}
 
-		vkDeviceWaitIdle(_context.device());
-
-		VkSwapchainKHR oldSwapchain = _swapchain;
-		destroyFramebuffersAndViews();
-		_swapchain = VK_NULL_HANDLE;
-
-		createSwapchain(oldSwapchain);
-		createImageViews();
-		createFramebuffers();
-
-		// The new swapchain no longer needs the old one, so it can be released.
-		vkDestroySwapchainKHR(_context.device(), oldSwapchain, nullptr);
+		return true;
 	}
 
-	VkResult Swapchain::acquire(VkSemaphore imageAvailable, uint32_t& imageIndex) const {
-		return vkAcquireNextImageKHR(_context.device(), _swapchain, UINT64_MAX,
-			imageAvailable, VK_NULL_HANDLE, &imageIndex);
-	}
-
-	VkResult Swapchain::present(VkQueue presentQueue, uint32_t imageIndex, VkSemaphore renderFinished) const {
-		VkPresentInfoKHR info{ };
-		info.sType = VK_STRUCTURE_TYPE_PRESENT_INFO_KHR;
-		info.waitSemaphoreCount = 1;
-		info.pWaitSemaphores = &renderFinished;
-		info.swapchainCount = 1;
-		info.pSwapchains = &_swapchain;
-		info.pImageIndices = &imageIndex;
-
-		return vkQueuePresentKHR(presentQueue, &info);
-	}
-
-	void Swapchain::createSwapchain(VkSwapchainKHR oldSwapchain) {
-		VkPhysicalDevice physicalDevice = _context.physicalDevice();
-		VkSurfaceKHR surface = _context.surface();
+	void Swapchain::CreateSwapchain(VkSwapchainKHR old_swapchain) {
+		VkPhysicalDevice physical_device = _context.GetPhysicalDevice();
+		VkSurfaceKHR surface = _context.GetSurface();
 
 		VkSurfaceCapabilitiesKHR caps{ };
-		vkGetPhysicalDeviceSurfaceCapabilitiesKHR(physicalDevice, surface, &caps);
+		VkResult result = vkGetPhysicalDeviceSurfaceCapabilitiesKHR(physical_device, surface, &caps);
+		if (result != VK_SUCCESS) {
+			throw vkException("Failed to get physical device surface capabilities", result);
+		}
 
-		uint32_t formatCount = 0;
-		vkGetPhysicalDeviceSurfaceFormatsKHR(physicalDevice, surface, &formatCount, nullptr);
-		std::vector<VkSurfaceFormatKHR> formats(formatCount);
-		vkGetPhysicalDeviceSurfaceFormatsKHR(physicalDevice, surface, &formatCount, formats.data());
+		uint32_t format_count = 0;
+		result = vkGetPhysicalDeviceSurfaceFormatsKHR(physical_device, surface, &format_count, nullptr);
+		if (result != VK_SUCCESS) {
+			throw vkException("Failed to get count of physical device surface formats", result);
+		}
 
-		uint32_t modeCount = 0;
-		vkGetPhysicalDeviceSurfacePresentModesKHR(physicalDevice, surface, &modeCount, nullptr);
-		std::vector<VkPresentModeKHR> modes(modeCount);
-		vkGetPhysicalDeviceSurfacePresentModesKHR(physicalDevice, surface, &modeCount, modes.data());
+		std::vector<VkSurfaceFormatKHR> formats(format_count);
+		result = vkGetPhysicalDeviceSurfaceFormatsKHR(physical_device, surface, &format_count, formats.data());
+		if (result != VK_SUCCESS) {
+			throw vkException("Failed to get physical device surface formats", result);
+		}
 
-		_surface_format = chooseSurfaceFormat(formats);
-		_present_mode = choosePresentMode(modes);
-		_extent = chooseExtent(caps, _window);
+		uint32_t mode_count = 0;
+		result = vkGetPhysicalDeviceSurfacePresentModesKHR(physical_device, surface, &mode_count, nullptr);
+		if (result != VK_SUCCESS) {
+			throw vkException("Failed to get count of physical device surface present modes", result);
+		}
+
+		std::vector<VkPresentModeKHR> modes(mode_count);
+		result = vkGetPhysicalDeviceSurfacePresentModesKHR(physical_device, surface, &mode_count, modes.data());
+		if (result != VK_SUCCESS) {
+			throw vkException("Failed to get physical device surface present modes", result);
+		}
+
+		_surface_format = ChooseSurfaceFormat(formats);
+		_present_mode = ChoosePresentMode(modes);
+		_extent = ChooseExtent(caps, _window);
 
 		// Request one more image than the minimum to avoid waiting on the driver,
 		// clamped to the maximum if the surface has one (0 means no limit).
-		uint32_t imageCount = caps.minImageCount + 1;
-		if (caps.maxImageCount > 0 && imageCount > caps.maxImageCount) {
-			imageCount = caps.maxImageCount;
+		uint32_t image_count = caps.minImageCount + 1;
+		if (caps.maxImageCount > 0 && image_count > caps.maxImageCount) {
+			image_count = caps.maxImageCount;
 		}
 
 		VkSwapchainCreateInfoKHR info{ };
 		info.sType = VK_STRUCTURE_TYPE_SWAPCHAIN_CREATE_INFO_KHR;
 		info.surface = surface;
-		info.minImageCount = imageCount;
+		info.minImageCount = image_count;
 		info.imageFormat = _surface_format.format;
 		info.imageColorSpace = _surface_format.colorSpace;
 		info.imageExtent = _extent;
 		info.imageArrayLayers = 1;
 		info.imageUsage = VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT;
 
-		uint32_t families[] = { _context.graphicsFamily(), _context.presentFamily() };
+		uint32_t families[] = { _context.GetGraphicsFamily(), _context.GetPresentFamily() };
 		if (families[0] != families[1]) {
 			info.imageSharingMode = VK_SHARING_MODE_CONCURRENT;
 			info.queueFamilyIndexCount = 2;
@@ -130,63 +188,76 @@ namespace roulette {
 		}
 
 		info.preTransform = caps.currentTransform;
-		info.compositeAlpha = VK_COMPOSITE_ALPHA_OPAQUE_BIT_KHR;
+		info.compositeAlpha = ChooseCompositeAlpha(caps.supportedCompositeAlpha);
 		info.presentMode = _present_mode;
 		info.clipped = VK_TRUE;
-		info.oldSwapchain = oldSwapchain;
+		info.oldSwapchain = old_swapchain;
 
-		if (vkCreateSwapchainKHR(_context.device(), &info, nullptr, &_swapchain) != VK_SUCCESS) {
-			throw std::runtime_error("failed to create swapchain");
+		result = vkCreateSwapchainKHR(_context.GetDevice(), &info, nullptr, &_swapchain);
+		if (result != VK_SUCCESS) {
+			throw vkException("Failed to create swap chain", result);
 		}
 
-		uint32_t count = 0;
-		vkGetSwapchainImagesKHR(_context.device(), _swapchain, &count, nullptr);
-		_images.resize(count);
-		vkGetSwapchainImagesKHR(_context.device(), _swapchain, &count, _images.data());
+		uint32_t swap_img_count = 0;
+		result = vkGetSwapchainImagesKHR(_context.GetDevice(), _swapchain, &swap_img_count, nullptr);
+		if (result != VK_SUCCESS) {
+			throw vkException("Failed to get swapchain image count", result);
+		}
+
+		_images.resize(swap_img_count);
+		result = vkGetSwapchainImagesKHR(_context.GetDevice(), _swapchain, &swap_img_count, _images.data());
+		if (result != VK_SUCCESS) {
+			throw vkException("Failed to enumerate swapchain images", result);
+		}
 	}
 
-	void Swapchain::createImageViews() {
+	void Swapchain::CreateImageViews() {
 		_image_views.resize(_images.size());
 
-		for (size_t i = 0; i < _images.size(); ++i) {
+		for (size_t index = 0; index < _images.size(); ++index) {
 			VkImageViewCreateInfo info{ };
 			info.sType = VK_STRUCTURE_TYPE_IMAGE_VIEW_CREATE_INFO;
-			info.image = _images[i];
+			info.image = _images[index];
 			info.viewType = VK_IMAGE_VIEW_TYPE_2D;
 			info.format = _surface_format.format;
-			info.components = { VK_COMPONENT_SWIZZLE_IDENTITY, VK_COMPONENT_SWIZZLE_IDENTITY,
-				VK_COMPONENT_SWIZZLE_IDENTITY, VK_COMPONENT_SWIZZLE_IDENTITY };
+			info.components = {
+				VK_COMPONENT_SWIZZLE_IDENTITY,
+				VK_COMPONENT_SWIZZLE_IDENTITY,
+				VK_COMPONENT_SWIZZLE_IDENTITY,
+				VK_COMPONENT_SWIZZLE_IDENTITY
+			};
 			info.subresourceRange.aspectMask = VK_IMAGE_ASPECT_COLOR_BIT;
 			info.subresourceRange.baseMipLevel = 0;
 			info.subresourceRange.levelCount = 1;
 			info.subresourceRange.baseArrayLayer = 0;
 			info.subresourceRange.layerCount = 1;
 
-			if (vkCreateImageView(_context.device(), &info, nullptr, &_image_views[i]) != VK_SUCCESS) {
-				throw std::runtime_error("failed to create swapchain image view");
+			const VkResult result = vkCreateImageView(_context.GetDevice(), &info, nullptr, &_image_views[index]);
+			if (result != VK_SUCCESS) {
+				throw vkException("Failed to create swapchain image view", result);
 			}
 		}
 	}
 
-	void Swapchain::createRenderPass() {
-		VkAttachmentDescription color{ };
-		color.format = _surface_format.format;
-		color.samples = VK_SAMPLE_COUNT_1_BIT;
-		color.loadOp = VK_ATTACHMENT_LOAD_OP_CLEAR;
-		color.storeOp = VK_ATTACHMENT_STORE_OP_STORE;
-		color.stencilLoadOp = VK_ATTACHMENT_LOAD_OP_DONT_CARE;
-		color.stencilStoreOp = VK_ATTACHMENT_STORE_OP_DONT_CARE;
-		color.initialLayout = VK_IMAGE_LAYOUT_UNDEFINED;
-		color.finalLayout = VK_IMAGE_LAYOUT_PRESENT_SRC_KHR;
+	void Swapchain::CreateRenderPass() {
+		VkAttachmentDescription attachment{ };
+		attachment.format = _surface_format.format;
+		attachment.samples = VK_SAMPLE_COUNT_1_BIT;
+		attachment.loadOp = VK_ATTACHMENT_LOAD_OP_CLEAR;
+		attachment.storeOp = VK_ATTACHMENT_STORE_OP_STORE;
+		attachment.stencilLoadOp = VK_ATTACHMENT_LOAD_OP_DONT_CARE;
+		attachment.stencilStoreOp = VK_ATTACHMENT_STORE_OP_DONT_CARE;
+		attachment.initialLayout = VK_IMAGE_LAYOUT_UNDEFINED;
+		attachment.finalLayout = VK_IMAGE_LAYOUT_PRESENT_SRC_KHR;
 
-		VkAttachmentReference colorRef{ };
-		colorRef.attachment = 0;
-		colorRef.layout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL;
+		VkAttachmentReference ref{ };
+		ref.attachment = 0;
+		ref.layout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL;
 
 		VkSubpassDescription subpass{ };
 		subpass.pipelineBindPoint = VK_PIPELINE_BIND_POINT_GRAPHICS;
 		subpass.colorAttachmentCount = 1;
-		subpass.pColorAttachments = &colorRef;
+		subpass.pColorAttachments = &ref;
 
 		// Wait for the presentation engine to release the image before writing to it.
 		VkSubpassDependency dependency{ };
@@ -200,40 +271,42 @@ namespace roulette {
 		VkRenderPassCreateInfo info{ };
 		info.sType = VK_STRUCTURE_TYPE_RENDER_PASS_CREATE_INFO;
 		info.attachmentCount = 1;
-		info.pAttachments = &color;
+		info.pAttachments = &attachment;
 		info.subpassCount = 1;
 		info.pSubpasses = &subpass;
 		info.dependencyCount = 1;
 		info.pDependencies = &dependency;
 
-		if (vkCreateRenderPass(_context.device(), &info, nullptr, &_render_ass) != VK_SUCCESS) {
-			throw std::runtime_error("failed to create render pass");
+		const VkResult result = vkCreateRenderPass(_context.GetDevice(), &info, nullptr, &_render_pass);
+		if (result != VK_SUCCESS) {
+			throw vkException("Failed to create render pass", result);
 		}
 	}
 
-	void Swapchain::createFramebuffers() {
+	void Swapchain::CreateFramebuffers() {
 		_framebuffers.resize(_image_views.size());
 
-		for (size_t i = 0; i < _image_views.size(); ++i) {
-			VkImageView attachments[] = { _image_views[i] };
+		for (size_t index = 0; index < _image_views.size(); ++index) {
+			VkImageView attachments[] = { _image_views[index] };
 
 			VkFramebufferCreateInfo info{ };
 			info.sType = VK_STRUCTURE_TYPE_FRAMEBUFFER_CREATE_INFO;
-			info.renderPass = _render_ass;
+			info.renderPass = _render_pass;
 			info.attachmentCount = 1;
 			info.pAttachments = attachments;
 			info.width = _extent.width;
 			info.height = _extent.height;
 			info.layers = 1;
 
-			if (vkCreateFramebuffer(_context.device(), &info, nullptr, &_framebuffers[i]) != VK_SUCCESS) {
-				throw std::runtime_error("failed to create framebuffer");
+			const VkResult result = vkCreateFramebuffer(_context.GetDevice(), &info, nullptr, &_framebuffers[index]);
+			if (result != VK_SUCCESS) {
+				throw vkException("Failed to create frame buffer", result);
 			}
 		}
 	}
 
-	void Swapchain::destroyFramebuffersAndViews() {
-		VkDevice device = _context.device();
+	void Swapchain::DestroyFramebuffersAndViews() {
+		VkDevice device = _context.GetDevice();
 
 		for (VkFramebuffer fb : _framebuffers) {
 			vkDestroyFramebuffer(device, fb, nullptr);
@@ -247,26 +320,36 @@ namespace roulette {
 		_images.clear();
 	}
 
-	VkSurfaceFormatKHR Swapchain::chooseSurfaceFormat(const std::vector<VkSurfaceFormatKHR>& formats) {
-		for (const auto& f : formats) {
-			if (f.format == VK_FORMAT_B8G8R8A8_SRGB && f.colorSpace == VK_COLOR_SPACE_SRGB_NONLINEAR_KHR) {
-				return f;
+	VkSurfaceFormatKHR Swapchain::ChooseSurfaceFormat(const std::vector<VkSurfaceFormatKHR>& formats) {
+		if (formats.empty()) {
+			throw std::runtime_error("No surface formats available");
+		}
+
+		for (const auto& fmt : formats) {
+			if (fmt.format == VK_FORMAT_B8G8R8A8_SRGB && fmt.colorSpace == VK_COLOR_SPACE_SRGB_NONLINEAR_KHR) {
+				return fmt;
 			}
 		}
+
 		return formats.front();
 	}
 
-	VkPresentModeKHR Swapchain::choosePresentMode(const std::vector<VkPresentModeKHR>& modes) {
+	VkPresentModeKHR Swapchain::ChoosePresentMode(const std::vector<VkPresentModeKHR>& modes) {
+		if (modes.empty()) {
+			throw std::runtime_error("No present modes available");
+		}
+
 		for (VkPresentModeKHR mode : modes) {
 			if (mode == VK_PRESENT_MODE_MAILBOX_KHR) {
 				return mode;
 			}
 		}
+
 		return VK_PRESENT_MODE_FIFO_KHR;
 	}
 
-	VkExtent2D Swapchain::chooseExtent(const VkSurfaceCapabilitiesKHR& caps, GLFWwindow* window) {
-		// A width of UINT32_MAX means the surface lets us pick the size.
+	VkExtent2D Swapchain::ChooseExtent(const VkSurfaceCapabilitiesKHR& caps, GLFWwindow* window) {
+		// A width of UINT32_MAX means the surface lets us pick the size
 		if (caps.currentExtent.width != std::numeric_limits<uint32_t>::max()) {
 			return caps.currentExtent;
 		}
@@ -280,6 +363,27 @@ namespace roulette {
 			caps.minImageExtent.width, caps.maxImageExtent.width);
 		extent.height = std::clamp(static_cast<uint32_t>(height),
 			caps.minImageExtent.height, caps.maxImageExtent.height);
+
 		return extent;
+	}
+
+	void Swapchain::destroy() {
+		VkDevice device = _context.GetDevice();
+		const VkResult result = vkDeviceWaitIdle(device);
+		if (result != VK_SUCCESS) {
+			std::cerr << "Failed to wait for device idle " << string_VkResult(result) << std::endl;
+		}
+
+		DestroyFramebuffersAndViews();
+
+		if (_render_pass != VK_NULL_HANDLE) {
+			vkDestroyRenderPass(device, _render_pass, nullptr);
+			_render_pass = VK_NULL_HANDLE;
+		}
+
+		if (_swapchain != VK_NULL_HANDLE) {
+			vkDestroySwapchainKHR(device, _swapchain, nullptr);
+			_swapchain = VK_NULL_HANDLE;
+		}
 	}
 } // namespace roulette

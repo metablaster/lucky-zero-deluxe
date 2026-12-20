@@ -18,17 +18,6 @@
 #include "exception.hpp"   // vkException
 
 namespace roulette {
-	static std::vector<char> ReadSpirvFile(const std::string& path) {
-		std::ifstream file(path, std::ios::ate | std::ios::binary);
-		if (!file) {
-			throw std::runtime_error("Failed to open shader file " + path);
-		}
-		std::vector<char> code(static_cast<size_t>(file.tellg()));
-		file.seekg(0);
-		file.read(code.data(), static_cast<std::streamsize>(code.size()));
-		return code;
-	}
-
 	ImageRenderer::ImageRenderer(VkRenderPass render_pass, const Texture& texture) :
 		_device(texture.device()),
 		_texture(texture) {
@@ -43,9 +32,10 @@ namespace roulette {
 		dslci.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_LAYOUT_CREATE_INFO;
 		dslci.bindingCount = 1;
 		dslci.pBindings = &binding;
+
 		VkResult result = vkCreateDescriptorSetLayout(_device, &dslci, nullptr, &_set_layout);
 		if (result != VK_SUCCESS) {
-			// Cleanup();
+			destroy();
 			throw vkException("Failed to create descriptor set layout", result);
 		}
 
@@ -61,9 +51,10 @@ namespace roulette {
 		plci.pSetLayouts = &_set_layout;
 		plci.pushConstantRangeCount = 1;
 		plci.pPushConstantRanges = &pcr;
+
 		result = vkCreatePipelineLayout(_device, &plci, nullptr, &_pipeline_layout);
 		if (result != VK_SUCCESS) {
-			// Cleanup();
+			destroy();
 			throw vkException("Failed to create pipeline layout", result);
 		}
 
@@ -74,9 +65,10 @@ namespace roulette {
 		dpci.maxSets = 1;
 		dpci.poolSizeCount = 1;
 		dpci.pPoolSizes = &pool_size;
+
 		result = vkCreateDescriptorPool(_device, &dpci, nullptr, &_pool);
 		if (result != VK_SUCCESS) {
-			// Cleanup();
+			destroy();
 			throw vkException("Failed to create texture descriptor pool", result);
 		}
 
@@ -85,9 +77,10 @@ namespace roulette {
 		dsai.descriptorPool = _pool;
 		dsai.descriptorSetCount = 1;
 		dsai.pSetLayouts = &_set_layout;
+
 		result = vkAllocateDescriptorSets(_device, &dsai, &_set);
 		if (result != VK_SUCCESS) {
-			// Cleanup();
+			destroy();
 			throw vkException("Failed to allocate descriptor set", result);
 		}
 
@@ -106,17 +99,18 @@ namespace roulette {
 		vkUpdateDescriptorSets(_device, 1, &write, 0, nullptr);
 
 		// Shaders, compiled to SPIR-V beforehand (see the notes below)
-		const auto vert_code = ReadSpirvFile("shaders/texture.vert.spv");
-		const auto frag_code = ReadSpirvFile("shaders/texture.frag.spv");
+		const auto vert_code = Pipeline::ReadSpirvFile("shaders/texture.vert.spv");
+		const auto frag_code = Pipeline::ReadSpirvFile("shaders/texture.frag.spv");
 
 		VkShaderModuleCreateInfo smci{ };
 		smci.sType = VK_STRUCTURE_TYPE_SHADER_MODULE_CREATE_INFO;
 		smci.codeSize = vert_code.size();
 		smci.pCode = reinterpret_cast<const uint32_t*>(vert_code.data());
 		VkShaderModule vert_module = VK_NULL_HANDLE;
+
 		result = vkCreateShaderModule(_device, &smci, nullptr, &vert_module);
 		if (result != VK_SUCCESS) {
-			// Cleanup();
+			destroy();
 			throw vkException("Failed to create vertex shader module", result);
 		}
 
@@ -126,7 +120,7 @@ namespace roulette {
 		result = vkCreateShaderModule(_device, &smci, nullptr, &frag_module);
 		if (result != VK_SUCCESS) {
 			vkDestroyShaderModule(_device, vert_module, nullptr);
-			// Cleanup();
+			destroy();
 			throw vkException("Failed to create fragment shader module", result);
 		}
 
@@ -207,24 +201,13 @@ namespace roulette {
 		vkDestroyShaderModule(_device, vert_module, nullptr);
 
 		if (result != VK_SUCCESS) {
-			// Cleanup();
+			destroy();
 			throw vkException("Failed to create texture graphics pipeline", result);
 		}
 	}
 
 	ImageRenderer::~ImageRenderer() {
-		if (_pipeline != VK_NULL_HANDLE)
-			vkDestroyPipeline(_device, _pipeline, nullptr);
-
-		if (_pipeline_layout != VK_NULL_HANDLE)
-			vkDestroyPipelineLayout(_device, _pipeline_layout, nullptr);
-
-		if (_set_layout != VK_NULL_HANDLE)
-			vkDestroyDescriptorSetLayout(_device, _set_layout, nullptr);
-
-		// Freeing the pool also frees _set, so _set needs no separate call.
-		if (_pool != VK_NULL_HANDLE)
-			vkDestroyDescriptorPool(_device, _pool, nullptr);
+		destroy();
 	}
 
 	void ImageRenderer::Record(VkCommandBuffer cmd, VkExtent2D extent) {
@@ -283,5 +266,28 @@ namespace roulette {
 
 	bool ImageRenderer::Contains(float x_ndc, float y_ndc) const {
 		return std::abs(x_ndc - _offset_x) <= _ndc_width * 0.5F && std::abs(y_ndc - _offset_y) <= _ndc_height * 0.5F;
+	}
+
+	void ImageRenderer::destroy() {
+		if (_pipeline != VK_NULL_HANDLE) {
+			vkDestroyPipeline(_device, _pipeline, nullptr);
+			_pipeline = VK_NULL_HANDLE;
+		}
+
+		if (_pipeline_layout != VK_NULL_HANDLE) {
+			vkDestroyPipelineLayout(_device, _pipeline_layout, nullptr);
+			_pipeline_layout = VK_NULL_HANDLE;
+		}
+
+		if (_set_layout != VK_NULL_HANDLE) {
+			vkDestroyDescriptorSetLayout(_device, _set_layout, nullptr);
+			_set_layout = VK_NULL_HANDLE;
+		}
+
+		// Freeing the pool also frees _set, so _set needs no separate call.
+		if (_pool != VK_NULL_HANDLE) {
+			vkDestroyDescriptorPool(_device, _pool, nullptr);
+			_pool = VK_NULL_HANDLE;
+		}
 	}
 } // namespace roulette

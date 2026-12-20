@@ -14,36 +14,46 @@
 #ifndef ALLOCATED_BUFFER_HPP
 #define ALLOCATED_BUFFER_HPP
 
-#include "vk_mem_alloc.h" // VmaAllocator
+#include "vk_mem_alloc.h"  // VmaAllocator
 
-#include <vulkan/vulkan.h>
+#include <vulkan/vulkan.h> // Vulkan API's
 
-#include <cstddef> // size_t
+#include <cstddef>         // size_t
 
 namespace roulette {
 	class AllocatedBuffer {
 	public:
 		AllocatedBuffer() = default;
+
 		AllocatedBuffer(VmaAllocator allocator, VkDeviceSize size,
 			VkBufferUsageFlags usage, VmaMemoryUsage memoryUsage,
 			VmaAllocationCreateFlags flags = 0);
+
 		~AllocatedBuffer();
 
+		/**
+		 * @brief Copy constructor disabled
+		 */
 		AllocatedBuffer(const AllocatedBuffer&) = delete;
+
+		/**
+		 * @brief Copy assignment disabled
+		 */
 		AllocatedBuffer& operator=(const AllocatedBuffer&) = delete;
 
 		AllocatedBuffer(AllocatedBuffer&& other) noexcept;
+
 		AllocatedBuffer& operator=(AllocatedBuffer&& other) noexcept;
 
-		VkBuffer GetBuffer() const {
+		inline VkBuffer GetBuffer() const {
 			return _buffer;
 		}
 
-		VkDeviceSize GetSize() const {
+		inline VkDeviceSize GetSize() const {
 			return _size;
 		}
 
-		void* GetMapped() const {
+		inline void* GetMapped() const {
 			return _mapped;
 		}
 
@@ -51,6 +61,9 @@ namespace roulette {
 		void write(const void* data, size_t bytes, size_t offset = 0) const;
 
 	private:
+		/**
+		 * @brief Release all resources
+		 */
 		void destroy();
 
 		VmaAllocator _allocator = VK_NULL_HANDLE;

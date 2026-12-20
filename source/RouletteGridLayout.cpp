@@ -11,18 +11,18 @@
  * @brief RouletteGridLayout class definition
  */
 
-#include "pch.hpp" // Precompiled header
+#include "pch.hpp"                // Precompiled header
 
 #include "RouletteGridLayout.hpp" // Main header
 
 namespace roulette {
-	constexpr int kColumns = 12; // number columns, excluding the zero column
-	constexpr int kRows = 3;
+	constexpr int column_count = 12; // number columns, excluding the zero column
+	constexpr int row_count = 3;
 
 	// Row 0 (top):    3, 6, ..., 36
 	// Row 1 (middle): 2, 5, ..., 35
 	// Row 2 (bottom): 1, 4, ..., 34
-	int rowOf(int n) {
+	int RowOf(int n) {
 		switch (n % 3) {
 			case 0:
 				return 0;
@@ -33,13 +33,67 @@ namespace roulette {
 		}
 	}
 
-	int columnOf(int n) {
+	int ColumnOf(int n) {
 		return (n - 1) / 3; // 0-based number column
 	}
 
 	RouletteGridLayout::RouletteGridLayout(LayoutConfig config) :
 		_config(config) {
 		BuildCells();
+	}
+
+	void RouletteGridLayout::rebuild(float window_width, float window_height) {
+		// 13 columns total: one zero column plus 12 number columns.
+		const int totalColumns = column_count + 1;
+		const float usable_width = window_width - 2.0F * _config.margin_x;
+		const float usable_height = window_height - 2.0F * _config.margin_y;
+
+		const float cell_width = (usable_width - _config.gap * (totalColumns - 1)) / totalColumns;
+		const float cell_height = (usable_height - _config.gap * (row_count - 1)) / row_count;
+
+		auto ColumnX = [&](int col) {
+			return _config.margin_x + col * (cell_width + _config.gap);
+		};
+		auto RowY = [&](int row) {
+			return _config.margin_y + row * (cell_height + _config.gap);
+		};
+
+		for (auto& cell : _cells) {
+			const int n = cell.number();
+			if (n >= 1) {
+				cell.SetBounds(Rect{
+					ColumnX(ColumnOf(n) + 1),
+					RowY(RowOf(n)),
+					cell_width,
+					cell_height });
+			} else if (n == 0) {
+				if (_config.american_zero) {
+					// Top half of the zero column.
+					const float halfH = (usable_height - _config.gap) / 2.0F;
+					cell.SetBounds(Rect{ ColumnX(0), _config.margin_y, cell_width, halfH });
+				} else {
+					// Single zero spans all three rows.
+					cell.SetBounds(Rect{ ColumnX(0), _config.margin_y, cell_width, usable_height });
+				}
+			} else { // n == -1, the "00" cell
+				const float halfH = (usable_height - _config.gap) / 2.0F;
+				cell.SetBounds(Rect{
+					ColumnX(0),
+					_config.margin_y + halfH + _config.gap,
+					cell_width,
+					halfH });
+			}
+		}
+	}
+
+	std::optional<size_t> RouletteGridLayout::CellAt(float mouse_x, float mouse_y) const {
+		for (size_t i = 0; i < _cells.size(); ++i) {
+			if (_cells[i].HitTest(mouse_x, mouse_y)) {
+				return i;
+			}
+		}
+
+		return std::nullopt;
 	}
 
 	bool RouletteGridLayout::IsRed(int n) {
@@ -81,58 +135,5 @@ namespace roulette {
 		} else {
 			_cells.emplace_back(0, CellColor::Green, Rect{ });
 		}
-	}
-
-	void RouletteGridLayout::rebuild(float window_width, float window_height) {
-		// 13 columns total: one zero column plus 12 number columns.
-		const int totalColumns = kColumns + 1;
-		const float usableW = window_width - 2.0F * _config.margin_x;
-		const float usableH = window_height - 2.0F * _config.margin_y;
-
-		const float cellW = (usableW - _config.gap * (totalColumns - 1)) / totalColumns;
-		const float cellH = (usableH - _config.gap * (kRows - 1)) / kRows;
-
-		auto columnX = [&](int col) {
-			return _config.margin_x + col * (cellW + _config.gap);
-		};
-		auto rowY = [&](int row) {
-			return _config.margin_y + row * (cellH + _config.gap);
-		};
-
-		for (auto& cell : _cells) {
-			const int n = cell.number();
-			if (n >= 1) {
-				cell.SetBounds(Rect{
-					columnX(columnOf(n) + 1),
-					rowY(rowOf(n)),
-					cellW,
-					cellH });
-			} else if (n == 0) {
-				if (_config.american_zero) {
-					// Top half of the zero column.
-					const float halfH = (usableH - _config.gap) / 2.0F;
-					cell.SetBounds(Rect{ columnX(0), _config.margin_y, cellW, halfH });
-				} else {
-					// Single zero spans all three rows.
-					cell.SetBounds(Rect{ columnX(0), _config.margin_y, cellW, usableH });
-				}
-			} else { // n == -1, the "00" cell
-				const float halfH = (usableH - _config.gap) / 2.0F;
-				cell.SetBounds(Rect{
-					columnX(0),
-					_config.margin_y + halfH + _config.gap,
-					cellW,
-					halfH });
-			}
-		}
-	}
-
-	std::optional<size_t> RouletteGridLayout::CellAt(float mouse_x, float mouse_y) const {
-		for (size_t i = 0; i < _cells.size(); ++i) {
-			if (_cells[i].HitTest(mouse_x, mouse_y)) {
-				return i;
-			}
-		}
-		return std::nullopt;
 	}
 } // namespace roulette

@@ -14,8 +14,6 @@
 #ifndef EXCEPTION_HPP
 #define EXCEPTION_HPP
 
-#include "dynamic.hpp" // ROULETTE_EXPORT
-
 #include <string>      // std::string
 
 namespace roulette {
@@ -23,7 +21,7 @@ namespace roulette {
 	 * @class vkException
 	 * @brief Custom exception class for VkResult
 	 */
-	class ROULETTE_EXPORT vkException {
+	class vkException {
 	private:
 		std::string _message;
 

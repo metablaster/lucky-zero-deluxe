@@ -48,7 +48,7 @@ namespace roulette {
 		_max_cells_(max_cells) { }
 
 	void GridRenderer::UpdateInstances(const RouletteGridLayout& layout) {
-		const auto& cells = layout.cells();
+		const auto& cells = layout.GetCells();
 		if (cells.size() > _max_cells_) {
 			throw std::runtime_error("layout has more cells than the instance buffer can hold");
 		}
@@ -89,9 +89,9 @@ namespace roulette {
 		vkCmdPushConstants(cmd, _pipeline_layout, VK_SHADER_STAGE_VERTEX_BIT,
 			0, sizeof(projection), projection);
 
-		VkBuffer vertexBuffers[] = { _quad_mesh.GetVertexBuffer(), _instance_buffer.GetBuffer() };
+		VkBuffer vertex_buffers[] = { _quad_mesh.GetVertexBuffer(), _instance_buffer.GetBuffer() };
 		VkDeviceSize offsets[] = { 0, 0 };
-		vkCmdBindVertexBuffers(cmd, 0, 2, vertexBuffers, offsets);
+		vkCmdBindVertexBuffers(cmd, 0, 2, vertex_buffers, offsets);
 		vkCmdBindIndexBuffer(cmd, _quad_mesh.GetIndexBuffer(), 0, VK_INDEX_TYPE_UINT16);
 
 		vkCmdDrawIndexed(cmd, _quad_mesh.GetIndexCount(),

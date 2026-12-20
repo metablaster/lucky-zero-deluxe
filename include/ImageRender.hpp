@@ -14,32 +14,33 @@
 #ifndef IMAGE_RENDER_HPP
 #define IMAGE_RENDER_HPP
 
-#include "dynamic.hpp" // ROULETTE_EXPORT
-#include "texture.hpp"
+#include "pipeline.hpp"    // Pipeline
+#include "texture.hpp"     // Texture
 
-#include <vulkan/vulkan.h>
+#include <vulkan/vulkan.h> // Vulkan API's
 
 namespace roulette {
 	/**
 	 * @class ImageRenderer
 	 * @brief Image rendering class including drag support and hittest
 	 */
-	class ROULETTE_EXPORT ImageRenderer {
+	class ImageRenderer {
 	public:
 		/**
-		 * @brief Creates the pipeline and descriptor resources needed to draw a texture.
+		 * @brief Creates the pipeline and descriptor resources needed to draw a texture
 		 *
 		 * Builds the pipeline layout (_pipeline_layout), the descriptor set layout
 		 * (_set_layout), and the descriptor set that binds the texture's sampler
-		 * and image view at set 0, binding 0. The graphics pipeline is created
-		 * against the given render pass.
+		 * and image view at set 0, binding 0.
+		 * The graphics pipeline is created against the given render pass
 		 *
 		 * The renderer keeps a reference to @p texture, not a copy. The texture
 		 * must outlive this object, so the ImageRenderer must be destroyed before
 		 * the Texture.
 		 *
-		 * @param render_pass The render pass the pipeline will be used with.
-		 * @param texture     The texture to draw. Must remain valid for the lifetime of this object.
+		 * @param render_pass The render pass the pipeline will be used with
+		 * @param texture     The texture to draw. Must remain valid for the lifetime of this object
+		 * @throw vkException on failure
 		 */
 		ImageRenderer(VkRenderPass render_pass, const Texture& texture);
 
@@ -59,57 +60,58 @@ namespace roulette {
 		ImageRenderer& operator=(const ImageRenderer&) = delete;
 
 		/**
-		 * @brief Records the draw commands that render the image into a command buffer.
+		 * @brief Records the draw commands that render the image into a command buffer
 		 *
 		 * Computes the quad's size in NDC from the texture's pixel dimensions and the
 		 * current swapchain extent, so the image keeps its true aspect ratio when the
-		 * window is resized. The quad is centered on the origin and then shifted by
-		 * the current drag offset. The resulting corners are sent to the vertex shader
-		 * as a push constant. The offset is clamped here, so it stays valid after a
-		 * resize.
+		 * window is resized
+		 * The quad is centered on the origin and then shifted by the current drag offset
+		 * The resulting corners are sent to the vertex shader as a push constant
+		 * The offset is clamped here, so it stays valid after a resize
 		 *
 		 * The command buffer must be in the recording state and must be inside an
-		 * active render pass that uses the render pass this renderer was created with.
+		 * active render pass that uses the render pass this renderer was created with
 		 *
 		 * @param cmd    Command buffer to record into. Must be in the recording state
-		 *               and inside a render pass compatible with this renderer.
+		 *               and inside a render pass compatible with this renderer
 		 * @param extent Current swapchain extent in pixels. Used to convert the
-		 *               texture size in pixels into NDC units.
+		 *               texture size in pixels into NDC units
 		 *
-		 * @pre The Texture passed to the constructor must still be alive.
+		 * @pre The Texture passed to the constructor must still be alive
 		 * @see AddOffset()
 		 */
 		void Record(VkCommandBuffer cmd, VkExtent2D extent);
 
 		/**
-		 * @brief Moves the image by a delta in normalized device coordinates (NDC).
+		 * @brief Moves the image by a delta in normalized device coordinates (NDC)
 		 *
 		 * The offset accumulates across calls and is clamped so the image stays
-		 * within the NDC range [-1, 1] on both axes. The limits are computed in
-		 * Record() from the current image and window size, so the clamp adapts
-		 * when the window is resized.
+		 * within the NDC range [-1, 1] on both axes
+		 * The limits are computed in Record() from the current image and window size,
+		 * so the clamp adapts when the window is resized.
 		 *
 		 * @param dx_ndc Horizontal change in NDC units. Positive values move the
-		 *               image right. One full window width is 2.0 NDC units.
+		 *               image right. One full window width is 2.0 NDC units
 		 * @param dy_ndc Vertical change in NDC units. Positive values move the
-		 *               image down, since Vulkan's y axis points down.
+		 *               image down, since Vulkan's y axis points down
 		 *
 		 * @note Convert a pixel delta with 2.0F * delta_px / window_size before
-		 *       calling this function.
+		 *       calling this function
 		 * @see Record()
 		 */
 		void AddOffset(float dx_ndc, float dy_ndc);
 
 		/**
-		 * @brief Tests whether a point in NDC lies within the image bounds.
+		 * @brief Tests whether a point in NDC lies within the image bounds
 		 *
 		 * The image is centered at the current offset (_offset_x, _offset_y) and
-		 * spans _ndc_w by _ndc_h. Edges are inclusive. The test uses the bounding
-		 * rectangle, so transparent pixels still count as hits.
+		 * spans _ndc_w by _ndc_h
+		 * Edges are inclusive. The test uses the bounding rectangle,
+		 * so transparent pixels still count as hits
 		 *
-		 * @param x_ndc Horizontal position in NDC, in the range [-1, 1].
-		 * @param y_ndc Vertical position in NDC, in the range [-1, 1], with y pointing down.
-		 * @return true if the point lies inside or on the edge of the image, false otherwise.
+		 * @param x_ndc Horizontal position in NDC, in the range [-1, 1]
+		 * @param y_ndc Vertical position in NDC, in the range [-1, 1], with y pointing down
+		 * @return true if the point lies inside or on the edge of the image, false otherwise
 		 *
 		 * @note _ndc_w and _ndc_h are only valid after Record() has run for the
 		 *       current frame, so call this after the first recording.
@@ -117,6 +119,11 @@ namespace roulette {
 		bool Contains(float x_ndc, float y_ndc) const;
 
 	private:
+		/**
+		 * @brief Release all resources
+		 */
+		void destroy();
+
 		float _offset_x = 0.0F;                             //< Horizontal image offset in NDC, applied to the quad corners
 		float _offset_y = 0.0F;                             //< Vertical image offset in NDC, applied to the quad corners
 		float _max_offset_x = 0.0F;                         //< Largest allowed horizontal offset, keeping the image inside [-1, 1]
@@ -124,13 +131,13 @@ namespace roulette {
 		float _ndc_width = 0.0F;                            //< Image width in NDC, set in Record() and used by Contains()
 		float _ndc_height = 0.0F;                           //< Image height in NDC, set in Record() and used by Contains()
 
-		VkDevice _device;                                   //< Logical device used to create and destroy Vulkan objects.
-		const Texture& _texture;                            //< Texture drawn by this renderer. Must outlive the renderer.
-		VkDescriptorSetLayout _set_layout = VK_NULL_HANDLE; //< Layout for set 0, binding 0 (combined image sampler).
-		VkDescriptorPool _pool = VK_NULL_HANDLE;            //< Pool the descriptor set is allocated from.
+		VkDevice _device;                                   //< Logical device used to create and destroy Vulkan objects
+		const Texture& _texture;                            //< Texture drawn by this renderer. Must outlive the renderer
+		VkDescriptorSetLayout _set_layout = VK_NULL_HANDLE; //< Layout for set 0, binding 0 (combined image sampler)
+		VkDescriptorPool _pool = VK_NULL_HANDLE;            //< Pool the descriptor set is allocated from
 		VkDescriptorSet _set = VK_NULL_HANDLE;              //< Descriptor set that binds the texture's sampler and view.
-		VkPipelineLayout _pipeline_layout = VK_NULL_HANDLE; //< Pipeline layout holding the set layout and the rect push constant.
-		VkPipeline _pipeline = VK_NULL_HANDLE;              //< Graphics pipeline that draws the textured quad.
+		VkPipelineLayout _pipeline_layout = VK_NULL_HANDLE; //< Pipeline layout holding the set layout and the rect push constant
+		VkPipeline _pipeline = VK_NULL_HANDLE;              //< Graphics pipeline that draws the textured quad
 	};
 } // namespace roulette
 

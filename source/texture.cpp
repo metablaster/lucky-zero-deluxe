@@ -20,24 +20,32 @@
 namespace roulette {
 	Texture::Texture(VkPhysicalDevice phy_device, VkDevice device, VkCommandPool pool, VkQueue queue, const std::string& path) :
 		_device(device) {
-		int w = 0, h = 0, channels = 0;
+		int width = 0, height = 0, channels = 0;
+
 		// Force 4 channels so the data matches VK_FORMAT_R8G8B8A8_SRGB
-		stbi_uc* pixels = stbi_load(path.c_str(), &w, &h, &channels, STBI_rgb_alpha);
+		stbi_uc* pixels = stbi_load(path.c_str(), &width, &height, &channels, STBI_rgb_alpha);
 		if (pixels == nullptr) {
-			// Cleanup();
+			destroy();
 			throw std::runtime_error("Failed to load image " + path + ": " + stbi_failure_reason());
 		}
-		_width = static_cast<uint32_t>(w);
-		_height = static_cast<uint32_t>(h);
-		const VkDeviceSize size = static_cast<VkDeviceSize>(w) * h * 4;
+
+		_width = static_cast<uint32_t>(width);
+		_height = static_cast<uint32_t>(height);
+		const VkDeviceSize size = static_cast<VkDeviceSize>(width) * height * 4;
 
 		// Staging buffer in host-visible memory
 		VkBuffer staging = VK_NULL_HANDLE;
 		VkDeviceMemory staging_mem = VK_NULL_HANDLE;
 		CreateBuffer(phy_device, size, VK_BUFFER_USAGE_TRANSFER_SRC_BIT,
 			VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT, staging, staging_mem);
+
 		void* data = nullptr;
-		vkMapMemory(_device, staging_mem, 0, size, 0, &data);
+		VkResult result = vkMapMemory(_device, staging_mem, 0, size, 0, &data);
+		if (result != VK_SUCCESS) {
+			destroy();
+			throw vkException("Failed to create texture image", result);
+		}
+
 		memcpy(data, pixels, static_cast<size_t>(size));
 		vkUnmapMemory(_device, staging_mem);
 		stbi_image_free(pixels);
@@ -55,23 +63,27 @@ namespace roulette {
 		ici.usage = VK_IMAGE_USAGE_TRANSFER_DST_BIT | VK_IMAGE_USAGE_SAMPLED_BIT;
 		ici.sharingMode = VK_SHARING_MODE_EXCLUSIVE;
 		ici.initialLayout = VK_IMAGE_LAYOUT_UNDEFINED;
-		VkResult result = vkCreateImage(_device, &ici, nullptr, &_image);
+
+		result = vkCreateImage(_device, &ici, nullptr, &_image);
 		if (result != VK_SUCCESS) {
-			// Cleanup();
+			destroy();
 			throw vkException("Failed to create texture image", result);
 		}
 
 		VkMemoryRequirements req{ };
 		vkGetImageMemoryRequirements(_device, _image, &req);
+
 		VkMemoryAllocateInfo mai{ };
 		mai.sType = VK_STRUCTURE_TYPE_MEMORY_ALLOCATE_INFO;
 		mai.allocationSize = req.size;
 		mai.memoryTypeIndex = FindMemoryType(phy_device, req.memoryTypeBits, VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT);
+
 		result = vkAllocateMemory(_device, &mai, nullptr, &_memory);
 		if (result != VK_SUCCESS) {
-			// Cleanup();
+			destroy();
 			throw vkException("Failed to allocate texture memory", result);
 		}
+
 		vkBindImageMemory(_device, _image, _memory, 0);
 
 		// Copy staging buffer into the image using a one-time command buffer
@@ -117,6 +129,7 @@ namespace roulette {
 			0, 0, nullptr, 0, nullptr, 1, &barrier);
 
 		vkEndCommandBuffer(cmd);
+
 		VkSubmitInfo si{ };
 		si.sType = VK_STRUCTURE_TYPE_SUBMIT_INFO;
 		si.commandBufferCount = 1;
@@ -135,9 +148,10 @@ namespace roulette {
 		ivci.viewType = VK_IMAGE_VIEW_TYPE_2D;
 		ivci.format = VK_FORMAT_R8G8B8A8_SRGB;
 		ivci.subresourceRange = { VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, 0, 1 };
+
 		result = vkCreateImageView(_device, &ivci, nullptr, &_view);
 		if (result != VK_SUCCESS) {
-			// Cleanup();
+			destroy();
 			throw vkException("Failed to create texture image view", result);
 		}
 
@@ -150,37 +164,30 @@ namespace roulette {
 		sci.addressModeV = VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE;
 		sci.addressModeW = VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE;
 		sci.maxLod = 0.0F;
+
 		result = vkCreateSampler(_device, &sci, nullptr, &_sampler);
 		if (result != VK_SUCCESS) {
-			// Cleanup();
+			destroy();
 			throw vkException("Failed to create sampler", result);
 		}
 	}
 
 	Texture::~Texture() {
-		if (_sampler != VK_NULL_HANDLE)
-			vkDestroySampler(_device, _sampler, nullptr);
-
-		if (_view != VK_NULL_HANDLE)
-			vkDestroyImageView(_device, _view, nullptr);
-
-		if (_image != VK_NULL_HANDLE)
-			vkDestroyImage(_device, _image, nullptr);
-
-		if (_memory != VK_NULL_HANDLE)
-			vkFreeMemory(_device, _memory, nullptr);
+		destroy();
 	}
 
-	void Texture::CreateBuffer(VkPhysicalDevice phy_device, VkDeviceSize size, VkBufferUsageFlags usage,
+	void Texture::CreateBuffer(
+		VkPhysicalDevice phy_device, VkDeviceSize size, VkBufferUsageFlags usage,
 		VkMemoryPropertyFlags props, VkBuffer& buffer, VkDeviceMemory& memory) {
 		VkBufferCreateInfo bci{ };
 		bci.sType = VK_STRUCTURE_TYPE_BUFFER_CREATE_INFO;
 		bci.size = size;
 		bci.usage = usage;
 		bci.sharingMode = VK_SHARING_MODE_EXCLUSIVE;
+
 		VkResult result = vkCreateBuffer(_device, &bci, nullptr, &buffer);
 		if (result != VK_SUCCESS) {
-			// Cleanup();
+			destroy();
 			throw vkException("Failed to create buffer", result);
 		}
 
@@ -191,23 +198,53 @@ namespace roulette {
 		mai.sType = VK_STRUCTURE_TYPE_MEMORY_ALLOCATE_INFO;
 		mai.allocationSize = req.size;
 		mai.memoryTypeIndex = FindMemoryType(phy_device, req.memoryTypeBits, props);
+
 		result = vkAllocateMemory(_device, &mai, nullptr, &memory);
 		if (result != VK_SUCCESS) {
-			// Cleanup();
+			destroy();
 			throw vkException("Failed to allocate buffer memory", result);
 		}
-		vkBindBufferMemory(_device, buffer, memory, 0);
+
+		result = vkBindBufferMemory(_device, buffer, memory, 0);
+		if (result != VK_SUCCESS) {
+			destroy();
+			throw vkException("Failed to allocate buffer memory", result);
+		}
 	}
 
 	uint32_t Texture::FindMemoryType(VkPhysicalDevice phy_device, uint32_t type_filter, VkMemoryPropertyFlags props) {
 		VkPhysicalDeviceMemoryProperties mem{ };
 		vkGetPhysicalDeviceMemoryProperties(phy_device, &mem);
-		for (uint32_t i = 0; i < mem.memoryTypeCount; ++i) {
-			if ((type_filter & (1U << i)) && (mem.memoryTypes[i].propertyFlags & props) == props) {
-				return i;
+
+		for (uint32_t index = 0; index < mem.memoryTypeCount; ++index) {
+			if ((type_filter & (1U << index)) && (mem.memoryTypes[index].propertyFlags & props) == props) {
+				return index;
 			}
 		}
-		// Cleanup();
+
+		destroy();
 		throw std::runtime_error("No suitable memory type found");
+	}
+
+	void Texture::destroy() {
+		if (_sampler != VK_NULL_HANDLE) {
+			vkDestroySampler(_device, _sampler, nullptr);
+			_sampler = VK_NULL_HANDLE;
+		}
+
+		if (_view != VK_NULL_HANDLE) {
+			vkDestroyImageView(_device, _view, nullptr);
+			_view = VK_NULL_HANDLE;
+		}
+
+		if (_image != VK_NULL_HANDLE) {
+			vkDestroyImage(_device, _image, nullptr);
+			_image = VK_NULL_HANDLE;
+		}
+
+		if (_memory != VK_NULL_HANDLE) {
+			vkFreeMemory(_device, _memory, nullptr);
+			_memory = VK_NULL_HANDLE;
+		}
 	}
 } // namespace roulette

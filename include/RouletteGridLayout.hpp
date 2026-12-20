@@ -16,8 +16,8 @@
 
 #include "NumberCell.hpp" // NumberCell
 
-#include <optional> // std::optional
-#include <vector>   // std::vector
+#include <optional>       // std::optional
+#include <vector>         // std::vector
 
 namespace roulette {
 	struct LayoutConfig {
@@ -34,7 +34,7 @@ namespace roulette {
 		// Recomputes every cell rectangle for the given window size.
 		void rebuild(float window_width, float window_height);
 
-		const std::vector<NumberCell>& cells() const {
+		inline const std::vector<NumberCell>& GetCells() const {
 			return _cells;
 		}
 

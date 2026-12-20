@@ -1,0 +1,24 @@
+/*
+ * roulette - a roulette game
+ * This file is part of roulette, see https://github.com/metablaster/roulette
+ * Released under the GPLv2, see https://github.com/metablaster/roulette/blob/master/LICENSE.md
+ *
+ * Copyright (C) 2026 metablaster zebal@protonmail.ch
+ */
+
+/**
+ * @file version.hpp
+ * @brief Project version
+ */
+
+#ifndef VERSION_HPP
+#define VERSION_HPP
+
+namespace roulette {
+	inline static constexpr unsigned MAJOR = 0;
+	inline static constexpr unsigned MINOR = 1;
+	inline static constexpr unsigned REVISION = 0;
+	inline static constexpr unsigned PATCH = 0;
+} // namespace roulette
+
+#endif // VERSION_HPP

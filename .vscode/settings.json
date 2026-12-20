@@ -213,7 +213,8 @@
 		"text_encoding": "cpp",
 		"source_location": "cpp",
 		"unordered_set": "cpp",
-		"expected": "cpp"
+		"expected": "cpp",
+		"shared_mutex": "cpp"
 	},
 	"files.autoSave": "afterDelay",
 	"files.autoSaveDelay": 500,

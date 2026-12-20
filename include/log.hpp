@@ -14,8 +14,6 @@
 #ifndef LOG_HPP
 #define LOG_HPP
 
-#include "dynamic.hpp"     // ROULETTE_EXPORT
-
 #include <fstream>         // std::ofstream
 #include <source_location> // std::source_location
 #include <string>          // std::string_view
@@ -25,7 +23,7 @@ namespace roulette {
 	 * @class Log
 	 * @brief Logging class
 	 */
-	class ROULETTE_EXPORT Log {
+	class Log {
 	private:
 		/**
 		 * @brief file handle

@@ -9,6 +9,16 @@
 					"label": ""
 				}
 			]
+		},
+		{
+			"path": "source/Swapchain.cpp",
+			"bookmarks": [
+				{
+					"line": 93,
+					"column": 58,
+					"label": ""
+				}
+			]
 		}
 	]
 }
