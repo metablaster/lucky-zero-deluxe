@@ -30,7 +30,10 @@
 #include <unistd.h>                           // log.cpp (getpwuid), software.cpp (access)
 #include <vulkan/vk_enum_string_helper.h>     // exception.cpp
 
-// #define STB_IMAGE_IMPLEMENTATION
+// #define VMA_IMPLEMENTATION (defined in pch.cpp)
+#include "vk_mem_alloc.h" // VmaAllocator
+
+// #define STB_IMAGE_IMPLEMENTATION (linking to stb lib)
 #include <stb/stb_image.h> // window.cpp
 
 #include <algorithm>       // window.cpp (std::clamp)
@@ -45,10 +48,17 @@
 #include <fstream>         // log.cpp, window.cpp (ReadFile)
 #include <iomanip>         // log.cpp
 #include <iostream>        // log.cpp
+#include <iterator>        // VulkanContext.cpp (std::istreambuf_iterator)
+#include <limits>          // Swapchain.cpp (std::numeric_limits)
+#include <optional>        // VulkanContext.cpp (std::optional)
+#include <set>             // VulkanContext.cpp (std::set)
 #include <source_location> // log.cpp
 #include <sstream>         // log.cpp
+#include <stdexcept>       // pipeline.cpp
 #include <string>          // log.cpp
 #include <utility>         // window.hpp (std::optional)
+#include <vector>          // GridRenderer.cpp (std::vector)
+
 #pragma GCC diagnostic pop
 
 #endif // PCH_HPP

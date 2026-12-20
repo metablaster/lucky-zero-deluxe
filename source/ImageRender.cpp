@@ -12,10 +12,10 @@
  * @brief ImageRender class definition
  */
 
-#include "pch.hpp"
+#include "pch.hpp"         // Precompiled header
 
-#include "ImageRender.hpp"
-#include "exception.hpp"
+#include "ImageRender.hpp" // Main header
+#include "exception.hpp"   // vkException
 
 namespace roulette {
 	static std::vector<char> ReadSpirvFile(const std::string& path) {

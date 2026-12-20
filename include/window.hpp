@@ -22,6 +22,7 @@
 #include <GLFW/glfw3.h> // GLFWwindow
 
 #include <cstdint>      // unit32_t
+#include <optional>     // std::optional
 #include <string>       // std::string
 #include <vector>       // std::vector
 

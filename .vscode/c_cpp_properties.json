@@ -55,6 +55,12 @@
 		"nasmWindowsX64Flags": "-f Win64",
 		"nasmWindowsX86Flags": "-f Win32",
 		//
+		// Shader compiler
+		//
+		"glslc-linux": "/usr/bin/glslc",
+		"glslc-windows": "C:\\VulkanSDK\\<version>\\Bin\\glslc.exe",
+		"glslcOptions": "",
+		//
 		// g++ toolchain
 		//
 		"g++Compiler": "/usr/bin/g++",
@@ -66,6 +72,7 @@
 		// echo | gcc -xc++ -E -v -
 		// To confirm g++ uses precompiled header add '-H' and watch for ! prior pch
 		// NOTE: Using '-S' and -c in same time to output multiple files not possible with g++
+		// NOTE: Enabling modules prevents creating precompiled header
 		"g++FixedFlags": "'-std=c++23' '-fdiagnostics-color=always' '-pedantic-errors' '-Wall' '-Wextra'", // '-fmodules-ts'
 		"g++DebugFlags": "'-ggdb'",
 		"g++ReleaseFlags": "'-g0'",
@@ -224,6 +231,9 @@
 				"platform": "${platformX64}",
 				// Assembler
 				"assembler": "${nasmLinux}",
+				// Shader compiler
+				"shaderCompiler": "${glslc-linux}",
+				"shaderCompilerOptions": "${glslcOptions}",
 				// Linux NASM flags
 				"assemblerVariantFlags": "${nasmLinuxDebugFlags}",
 				"assemblerPlatformFlags": "${nasmLinuxX64Flags}",
@@ -318,6 +328,9 @@
 				"platform": "${platformX64}",
 				// Assembler
 				"assembler": "${nasmLinux}",
+				// Shader compiler
+				"shaderCompiler": "${glslc-linux}",
+				"shaderCompilerOptions": "${glslcOptions}",
 				// Linux NASM flags
 				"assemblerVariantFlags": "${nasmLinuxReleaseFlags}",
 				"assemblerPlatformFlags": "${nasmLinuxX64Flags}",
@@ -404,6 +417,9 @@
 				"platform": "${platformX64}",
 				// Assembler
 				"assembler": "${nasmWindows}",
+				// Shader compiler
+				"shaderCompiler": "${glslc-windows}",
+				"shaderCompilerOptions": "${glslcOptions}",
 				// Windows NASM flags
 				"assemblerVariantFlags": "${nasmWindowsDebugFlags}",
 				"assemblerPlatformFlags": "${nasmWindowsX64Flags}",
@@ -484,6 +500,9 @@
 				"platform": "${platformX64}",
 				// Assembler
 				"assembler": "${nasmWindows}",
+				// Shader compiler
+				"shaderCompiler": "${glslc-windows}",
+				"shaderCompilerOptions": "${glslcOptions}",
 				// Windows NASM flags
 				"assemblerVariantFlags": "${nasmWindowsReleaseFlags}",
 				"assemblerPlatformFlags": "${nasmWindowsX64Flags}",

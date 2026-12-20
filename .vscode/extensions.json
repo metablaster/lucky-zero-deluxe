@@ -21,6 +21,8 @@
 		"streetsidesoftware.code-spell-checker",
 		// Doxygen Documentation Generator
 		"cschlosser.doxdocgen",
+		// GLSL Syntax for VS Code
+		"GeForceLegend.vscode-glsl",
 		// Hightlight Bad Chars
 		"wengerk.highlight-bad-chars",
 		// Markdown All in One

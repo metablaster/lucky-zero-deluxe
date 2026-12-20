@@ -329,6 +329,33 @@
 			}
 		},
 		//
+		// Shader compiler tasks
+		//
+		{
+			"label": "shader: compile file",
+			"detail": "Compile currently opened shader file",
+			"command": "${input:shaderCompiler}",
+			"args": [
+				// Options
+				"${input:shaderCompilerOptions}",
+				// Inputs
+				"${file}",
+				// Outputs
+				"-o",
+				"${file}.spv"
+			],
+			"presentation": {
+				"showReuseMessage": true,
+			},
+			"runOptions": {
+				"instanceLimit": 1,
+				"reevaluateOnRerun": true,
+				"runOn": "default"
+			},
+			"dependsOrder": "sequence",
+			"dependsOn": []
+		},
+		//
 		// Compiler tasks
 		//
 		{
@@ -1043,6 +1070,12 @@
 			"args": "assembler"
 		},
 		{
+			"id": "shaderCompiler",
+			"type": "command",
+			"command": "cpptools.activeConfigCustomVariable",
+			"args": "shaderCompiler"
+		},
+		{
 			"id": "compiler",
 			"type": "command",
 			"command": "cpptools.activeConfigCustomVariable",
@@ -1086,6 +1119,15 @@
 			"type": "command",
 			"command": "cpptools.activeConfigCustomVariable",
 			"args": "assemblerShPlatformFlags"
+		},
+		//
+		// Shader compiler options
+		//
+		{
+			"id": "shaderCompilerOptions",
+			"type": "command",
+			"command": "cpptools.activeConfigCustomVariable",
+			"args": "shaderCompilerOptions"
 		},
 		//
 		// Compiler flags

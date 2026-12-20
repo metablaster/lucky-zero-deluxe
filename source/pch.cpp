@@ -13,4 +13,6 @@
  * When you are using pre-compiled headers, this source file is necessary for compilation to succeed.
  */
 
-#include "pch.hpp" // Main header
+#define VMA_IMPLEMENTATION // Include limplementation for libvulkan-memory-allocator-dev
+
+#include "pch.hpp"         // Main header

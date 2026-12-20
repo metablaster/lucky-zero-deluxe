@@ -1,0 +1,100 @@
+/*
+ * roulette - a roulette game
+ * This file is part of roulette, see https://github.com/metablaster/roulette
+ * Released under the GPLv2, see https://github.com/metablaster/roulette/blob/master/LICENSE.md
+ *
+ * Copyright (C) 2026 metablaster zebal@protonmail.ch
+ */
+
+/**
+ * @file GridRenderer.cpp
+ * @brief GridRenderer class definition
+ */
+
+#include "pch.hpp"          // Precompiled header
+
+#include "GridRenderer.hpp" // Main header
+
+#include "QuadMesh.hpp"     // QuadMesh
+#include "pipeline.hpp"     // Pipeline
+
+namespace roulette {
+	namespace {
+		// Column-major orthographic projection with (0,0) at the top-left.
+		void MakeOrtho(float out[16], float width, float height) {
+			std::memset(out, 0, 16 * sizeof(float));
+			out[0] = 2.0F / width;
+			out[5] = -2.0F / height;
+			out[10] = 1.0F;
+			out[12] = -1.0F;
+			out[13] = 1.0F;
+			out[15] = 1.0F;
+		}
+	} // namespace
+
+	GridRenderer::GridRenderer(VmaAllocator allocator,
+		VkPipelineLayout pipeline_layout,
+		const Pipeline& pipeline,
+		const QuadMesh& quad_mesh,
+		size_t max_cells) :
+		_pipeline_layout(pipeline_layout),
+		_pipeline(pipeline),
+		_quad_mesh(quad_mesh),
+		_instance_buffer(allocator,
+			max_cells * sizeof(CellInstance),
+			VK_BUFFER_USAGE_VERTEX_BUFFER_BIT,
+			VMA_MEMORY_USAGE_CPU_TO_GPU,
+			VMA_ALLOCATION_CREATE_MAPPED_BIT),
+		_max_cells_(max_cells) { }
+
+	void GridRenderer::UpdateInstances(const RouletteGridLayout& layout) {
+		const auto& cells = layout.cells();
+		if (cells.size() > _max_cells_) {
+			throw std::runtime_error("layout has more cells than the instance buffer can hold");
+		}
+
+		std::vector<CellInstance> instances;
+		instances.reserve(cells.size());
+		for (const auto& cell : cells) {
+			instances.push_back(cell.ToInstance());
+		}
+
+		_instance_count = instances.size();
+		if (_instance_count > 0) {
+			_instance_buffer.write(instances.data(), instances.size() * sizeof(CellInstance));
+		}
+	}
+
+	void GridRenderer::record(VkCommandBuffer cmd, VkExtent2D extent) const {
+		if (_instance_count == 0) {
+			return;
+		}
+
+		vkCmdBindPipeline(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, _pipeline.GetHandle());
+
+		VkViewport viewport{ };
+		viewport.width = static_cast<float>(extent.width);
+		viewport.height = static_cast<float>(extent.height);
+		viewport.maxDepth = 1.0F;
+		vkCmdSetViewport(cmd, 0, 1, &viewport);
+
+		VkRect2D scissor{ };
+		scissor.extent = extent;
+		vkCmdSetScissor(cmd, 0, 1, &scissor);
+
+		float projection[16];
+		MakeOrtho(projection,
+			static_cast<float>(extent.width),
+			static_cast<float>(extent.height));
+		vkCmdPushConstants(cmd, _pipeline_layout, VK_SHADER_STAGE_VERTEX_BIT,
+			0, sizeof(projection), projection);
+
+		VkBuffer vertexBuffers[] = { _quad_mesh.GetVertexBuffer(), _instance_buffer.GetBuffer() };
+		VkDeviceSize offsets[] = { 0, 0 };
+		vkCmdBindVertexBuffers(cmd, 0, 2, vertexBuffers, offsets);
+		vkCmdBindIndexBuffer(cmd, _quad_mesh.GetIndexBuffer(), 0, VK_INDEX_TYPE_UINT16);
+
+		vkCmdDrawIndexed(cmd, _quad_mesh.GetIndexCount(),
+			static_cast<uint32_t>(_instance_count), 0, 0, 0);
+	}
+} // namespace roulette

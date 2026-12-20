@@ -138,14 +138,16 @@
 # Project specific files and directories
 #
 
+# ImGui config file
 /**/imgui.ini
+
+# SPIR-V compiled shaders
 *.spv
 
 # Build directory
 /build
 
 # Intermediate directories
-/intermediate
 /**/intermediate
 
 # Intellisense directory

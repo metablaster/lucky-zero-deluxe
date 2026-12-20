@@ -16,10 +16,9 @@
 
 #include "dynamic.hpp" // ROULETTE_EXPORT
 
-#define GLFW_INCLUDE_VULKAN
-#include <GLFW/glfw3.h> // GLFWwindow
+#include <vulkan/vulkan.h>
 
-#include <string>
+#include <string> // std::string
 
 namespace roulette {
 	/**

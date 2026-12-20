@@ -1,4 +1,3 @@
-#include "texture.hpp"
 /*
  * roulette - a roulette game
  * This file is part of roulette, see https://github.com/metablaster/roulette
@@ -12,10 +11,11 @@
  * @brief Texture class definition
  */
 
-#include "pch.hpp"
+#include "pch.hpp"     // Precompiled header
 
-#include "exception.hpp"
-#include "texture.hpp"
+#include "texture.hpp" // Main header
+
+#include "exception.hpp" // vkException
 
 namespace roulette {
 	Texture::Texture(VkPhysicalDevice phy_device, VkDevice device, VkCommandPool pool, VkQueue queue, const std::string& path) :
