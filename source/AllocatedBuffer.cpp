@@ -19,29 +19,42 @@
 
 namespace roulette {
 	AllocatedBuffer::AllocatedBuffer(VmaAllocator allocator, VkDeviceSize size,
-		VkBufferUsageFlags usage, VmaMemoryUsage memoryUsage,
-		VmaAllocationCreateFlags flags) :
+		VkBufferUsageFlags usage, bool host_visible, VmaAllocationCreateFlags flags) :
 		_allocator(allocator),
 		_size(size) {
-		VkBufferCreateInfo bufferInfo{ };
-		bufferInfo.sType = VK_STRUCTURE_TYPE_BUFFER_CREATE_INFO;
-		bufferInfo.size = size;
-		bufferInfo.usage = usage;
-		bufferInfo.sharingMode = VK_SHARING_MODE_EXCLUSIVE;
-
-		VmaAllocationCreateInfo allocInfo{ };
-		allocInfo.usage = memoryUsage;
-		allocInfo.flags = flags;
-
-		VmaAllocationInfo info{ };
-		const VkResult result = vmaCreateBuffer(
-			_allocator, &bufferInfo, &allocInfo, &_buffer, &_allocation, &info);
-		if (result != VK_SUCCESS) {
-			throw vkException("failed to create buffer", result);
+		if (size == 0) {
+			throw std::invalid_argument("AllocatedBuffer size must be greater than zero");
 		}
 
-		// non-null only if VMA_ALLOCATION_CREATE_MAPPED_BIT was set
-		_mapped = info.pMappedData;
+		VkBufferCreateInfo buffer_info{ };
+		buffer_info.sType = VK_STRUCTURE_TYPE_BUFFER_CREATE_INFO;
+		buffer_info.size = size;
+		buffer_info.usage = usage;
+		buffer_info.sharingMode = VK_SHARING_MODE_EXCLUSIVE;
+
+		VmaAllocationCreateInfo alloc_create_info{ };
+		alloc_create_info.usage = VMA_MEMORY_USAGE_AUTO;
+		alloc_create_info.flags = flags;
+
+		if (host_visible) {
+			alloc_create_info.flags |= VMA_ALLOCATION_CREATE_HOST_ACCESS_SEQUENTIAL_WRITE_BIT | VMA_ALLOCATION_CREATE_MAPPED_BIT;
+		}
+
+		VmaAllocationInfo alloc_info{ };
+		const VkResult result = vmaCreateBuffer(_allocator, &buffer_info, &alloc_create_info, &_buffer, &_allocation, &alloc_info);
+		if (result != VK_SUCCESS) {
+			throw vkException("Failed to create buffer", result);
+		}
+
+		VkMemoryPropertyFlags props;
+		vmaGetAllocationMemoryProperties(allocator, _allocation, &props);
+		bool is_host_visible = (props & VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT) != 0;
+		if (is_host_visible != host_visible) {
+			throw std::invalid_argument("Host visibility mismatch");
+		}
+
+		// Non-null only when VMA_ALLOCATION_CREATE_MAPPED_BIT was honoured
+		_mapped = alloc_info.pMappedData;
 	}
 
 	AllocatedBuffer::~AllocatedBuffer() {
@@ -53,7 +66,8 @@ namespace roulette {
 		_buffer(std::exchange(other._buffer, VK_NULL_HANDLE)),
 		_allocation(std::exchange(other._allocation, VK_NULL_HANDLE)),
 		_size(std::exchange(other._size, 0)),
-		_mapped(std::exchange(other._mapped, nullptr)) { }
+		_mapped(std::exchange(other._mapped, nullptr)) {
+	}
 
 	AllocatedBuffer& AllocatedBuffer::operator=(AllocatedBuffer&& other) noexcept {
 		if (this != &other) {
@@ -68,20 +82,32 @@ namespace roulette {
 		return *this;
 	}
 
-	void AllocatedBuffer::write(const void* data, size_t bytes, size_t offset) const {
-		if (!_mapped) {
-			throw std::runtime_error("AllocatedBuffer::write called on unmapped buffer");
+	void AllocatedBuffer::write(const void* data, VkDeviceSize bytes, VkDeviceSize offset) {
+		if (_mapped == nullptr) {
+			throw std::logic_error("AllocatedBuffer::Write called on a buffer that is not mapped");
+		}
+		if (bytes == 0) {
+			return;
+		}
+		if (data == nullptr) {
+			throw std::invalid_argument("AllocatedBuffer::Write received a null data pointer");
+		}
+		// Written as subtractions to avoid overflow in offset + bytes.
+		if (offset > _size || bytes > _size - offset) {
+			throw std::out_of_range("AllocatedBuffer::Write range exceeds buffer size");
 		}
 
-		if (offset + bytes > _size) {
-			throw std::out_of_range("AllocatedBuffer::write exceeds buffer size");
-		}
+		std::memcpy(static_cast<char*>(_mapped) + offset, data, static_cast<size_t>(bytes));
 
-		std::memcpy(static_cast<char*>(_mapped) + offset, data, bytes);
+		// Flushing is a no-op for HOST_COHERENT memory, so it is always safe to call
+		VkResult result = vmaFlushAllocation(_allocator, _allocation, offset, bytes);
+		if (result != VK_SUCCESS) {
+			throw vkException("Failed to flush buffer allocation", result);
+		}
 	}
 
-	void AllocatedBuffer::destroy() {
-		if (_buffer != VK_NULL_HANDLE) {
+	void AllocatedBuffer::destroy() noexcept {
+		if (_allocator != VK_NULL_HANDLE && _buffer != VK_NULL_HANDLE) {
 			vmaDestroyBuffer(_allocator, _buffer, _allocation);
 
 			_buffer = VK_NULL_HANDLE;

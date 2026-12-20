@@ -14,7 +14,7 @@
 #ifndef EXCEPTION_HPP
 #define EXCEPTION_HPP
 
-#include <string>      // std::string
+#include <string> // std::string
 
 namespace roulette {
 	/**
@@ -23,7 +23,7 @@ namespace roulette {
 	 */
 	class vkException {
 	private:
-		std::string _message;
+		std::string _message; ///< Exception message
 
 	public:
 		/* Destructor */
@@ -48,7 +48,9 @@ namespace roulette {
 		vkException& operator=(vkException&&) = default;
 
 		/* Get the error string */
-		const std::string& message() const;
+		[[nodiscard]] inline const std::string& message() const {
+			return _message;
+		}
 	};
 } // namespace roulette
 

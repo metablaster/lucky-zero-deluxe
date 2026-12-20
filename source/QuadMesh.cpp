@@ -36,13 +36,11 @@ namespace roulette {
 		_vertex_buffer(allocator,
 			sizeof(kVertices),
 			VK_BUFFER_USAGE_VERTEX_BUFFER_BIT,
-			VMA_MEMORY_USAGE_CPU_TO_GPU,
-			VMA_ALLOCATION_CREATE_MAPPED_BIT),
+			true),
 		_index_buffer(allocator,
 			sizeof(kIndices),
-			VK_BUFFER_USAGE_INDEX_BUFFER_BIT,
-			VMA_MEMORY_USAGE_CPU_TO_GPU,
-			VMA_ALLOCATION_CREATE_MAPPED_BIT),
+			VK_BUFFER_USAGE_VERTEX_BUFFER_BIT,
+			true),
 		_index_count(static_cast<uint32_t>(sizeof(kIndices) / sizeof(kIndices[0]))) {
 		_vertex_buffer.write(kVertices, sizeof(kVertices));
 		_index_buffer.write(kIndices, sizeof(kIndices));

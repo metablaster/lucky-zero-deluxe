@@ -11,9 +11,9 @@
  * @brief Window class definition
  */
 
- #include "pch.hpp"       // Precompiled header
+#include "pch.hpp"       // Precompiled header
 
-#include "window.hpp"   // Main header
+#include "window.hpp"    // Main header
 
 #include "exception.hpp" // vkException
 
@@ -55,12 +55,12 @@ namespace roulette {
 			_image_renderer.emplace(_swapchain->GetRenderPass(), _context->GetPipelineCache(), *_texture);
 
 			InitImGui();
-		} catch (const vkException& ex) {
+		} catch (const vkException&) {
 			destroy();
-			throw ex;
-		} catch (const std::runtime_error& ex) {
+			throw;
+		} catch (const std::runtime_error&) {
 			destroy();
-			throw ex;
+			throw;
 		}
 	}
 
@@ -87,12 +87,12 @@ namespace roulette {
 					}
 				}
 			}
-		} catch (const vkException& ex) {
+		} catch (const vkException&) {
 			destroy();
-			throw ex;
-		} catch (const std::runtime_error& ex) {
+			throw;
+		} catch (const std::runtime_error&) {
 			destroy();
-			throw ex;
+			throw;
 		}
 	}
 
@@ -115,6 +115,7 @@ namespace roulette {
 		}
 
 		_swapchain->recreate();
+		ImGui_ImplVulkan_SetMinImageCount(_swapchain->GetImageCount());
 		_frame_renderer->recreate();
 		return true;
 	}
@@ -207,7 +208,8 @@ namespace roulette {
 	}
 
 	void Window::glfwErrorCallback(int code, const char* description) {
-		throw std::runtime_error("GLFW error " + std::to_string(code) + ": " + description);
+		// Can't throw exception in C callback
+		std::cerr << "GLFW error " << code << ": " << description << std::endl;
 	}
 
 	void Window::UpdateImageDrag() {
@@ -219,6 +221,8 @@ namespace roulette {
 		int height = 0;
 		glfwGetWindowSize(_window, &width, &height);
 		if (width == 0 || height == 0) {
+			_last_cursor_x = cx;
+			_last_cursor_y = cy;
 			return;
 		}
 

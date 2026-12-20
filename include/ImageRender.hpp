@@ -119,7 +119,7 @@ namespace roulette {
 		 * @note _ndc_w and _ndc_h are only valid after Record() has run for the
 		 *       current frame, so call this after the first recording.
 		 */
-		bool Contains(float x_ndc, float y_ndc) const;
+		[[nodiscard]] bool Contains(float x_ndc, float y_ndc) const;
 
 	private:
 		/**
@@ -127,20 +127,20 @@ namespace roulette {
 		 */
 		void destroy();
 
-		float _offset_x = 0.0F;                             //< Horizontal image offset in NDC, applied to the quad corners
-		float _offset_y = 0.0F;                             //< Vertical image offset in NDC, applied to the quad corners
-		float _max_offset_x = 0.0F;                         //< Largest allowed horizontal offset, keeping the image inside [-1, 1]
-		float _max_offset_y = 0.0F;                         //< Largest allowed vertical offset, keeping the image inside [-1, 1]
-		float _ndc_width = 0.0F;                            //< Image width in NDC, set in Record() and used by Contains()
-		float _ndc_height = 0.0F;                           //< Image height in NDC, set in Record() and used by Contains()
+		float _offset_x = 0.0F;                             ///< Horizontal image offset in NDC, applied to the quad corners
+		float _offset_y = 0.0F;                             ///< Vertical image offset in NDC, applied to the quad corners
+		float _max_offset_x = 0.0F;                         ///< Largest allowed horizontal offset, keeping the image inside [-1, 1]
+		float _max_offset_y = 0.0F;                         ///< Largest allowed vertical offset, keeping the image inside [-1, 1]
+		float _ndc_width = 0.0F;                            ///< Image width in NDC, set in Record() and used by Contains()
+		float _ndc_height = 0.0F;                           ///< Image height in NDC, set in Record() and used by Contains()
 
-		VkDevice _device;                                   //< Logical device used to create and destroy Vulkan objects
-		const Texture& _texture;                            //< Texture drawn by this renderer. Must outlive the renderer
-		VkDescriptorSetLayout _set_layout = VK_NULL_HANDLE; //< Layout for set 0, binding 0 (combined image sampler)
-		VkDescriptorPool _pool = VK_NULL_HANDLE;            //< Pool the descriptor set is allocated from
-		VkDescriptorSet _set = VK_NULL_HANDLE;              //< Descriptor set that binds the texture's sampler and view.
-		VkPipelineLayout _pipeline_layout = VK_NULL_HANDLE; //< Pipeline layout holding the set layout and the rect push constant
-		std::unique_ptr<Pipeline> _pipeline;                //< Graphics pipeline that draws the textured quad
+		VkDevice _device;                                   ///< Logical device used to create and destroy Vulkan objects
+		const Texture& _texture;                            ///< Texture drawn by this renderer. Must outlive the renderer
+		VkDescriptorSetLayout _set_layout = VK_NULL_HANDLE; ///< Layout for set 0, binding 0 (combined image sampler)
+		VkDescriptorPool _pool = VK_NULL_HANDLE;            ///< Pool the descriptor set is allocated from
+		VkDescriptorSet _set = VK_NULL_HANDLE;              ///< Descriptor set that binds the texture's sampler and view.
+		VkPipelineLayout _pipeline_layout = VK_NULL_HANDLE; ///< Pipeline layout holding the set layout and the rect push constant
+		std::unique_ptr<Pipeline> _pipeline;                ///< Graphics pipeline that draws the textured quad
 	};
 } // namespace roulette
 

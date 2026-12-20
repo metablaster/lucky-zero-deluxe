@@ -19,8 +19,4 @@ namespace roulette {
 	vkException::vkException(const std::string& message, const VkResult& result) {
 		_message = std::string(message) + " " + string_VkResult(result);
 	}
-
-	const std::string& vkException::message() const {
-		return _message;
-	}
 } // namespace roulette

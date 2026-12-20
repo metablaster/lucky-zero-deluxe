@@ -100,15 +100,15 @@ namespace roulette {
 		 *
 		 * @return false if the window was closed while waiting for framebuffer size
 		 */
-		bool WaitForFramebuffer();
+		[[nodiscard]] bool WaitForFramebuffer();
 
 		/** @return The swapchain handle */
-		inline VkSwapchainKHR GetHandle() const {
+		[[nodiscard]] inline VkSwapchainKHR GetHandle() const noexcept {
 			return _swapchain;
 		}
 
 		/** @return The render pass that draws into swapchain images */
-		inline VkRenderPass GetRenderPass() const {
+		[[nodiscard]] inline VkRenderPass GetRenderPass() const noexcept {
 			return _render_pass;
 		}
 
@@ -117,22 +117,22 @@ namespace roulette {
 		 * @param imageIndex Index returned by acquire()
 		 * @return The framebuffer handle
 		 */
-		inline VkFramebuffer GetFramebuffer(uint32_t imageIndex) const {
+		[[nodiscard]] inline VkFramebuffer GetFramebuffer(uint32_t imageIndex) const noexcept {
 			return _framebuffers[imageIndex];
 		}
 
 		/** @return The chosen swapchain extent in pixels */
-		inline VkExtent2D GetExtent() const {
+		[[nodiscard]] inline VkExtent2D GetExtent() const noexcept {
 			return _extent;
 		}
 
 		/** @return The chosen swapchain image format */
-		inline VkFormat GetImageFormat() const {
+		[[nodiscard]] inline VkFormat GetImageFormat() const noexcept {
 			return _surface_format.format;
 		}
 
 		/** @return The number of swapchain images */
-		inline uint32_t GetImageCount() const {
+		[[nodiscard]] inline uint32_t GetImageCount() const noexcept {
 			return static_cast<uint32_t>(_images.size());
 		}
 
@@ -182,18 +182,18 @@ namespace roulette {
 		 */
 		void destroy();
 
-		VulkanContext& _context;                                   //< Owning context, not owned by Swapchain
-		GLFWwindow* _window;                                       //< Window the swapchain presents to, not owned
+		VulkanContext& _context;                                   ///< Owning context, not owned by Swapchain
+		GLFWwindow* _window;                                       ///< Window the swapchain presents to, not owned
 
-		VkSwapchainKHR _swapchain = VK_NULL_HANDLE;                //< Swapchain, destroy after image views and framebuffers
-		VkRenderPass _render_pass = VK_NULL_HANDLE;                //< Render pass used by framebuffers, destroy before device
-		VkSurfaceFormatKHR _surface_format{ };                     //< Chosen color format and color space
-		VkPresentModeKHR _present_mode = VK_PRESENT_MODE_FIFO_KHR; //< Chosen present mode, FIFO is always available
-		VkExtent2D _extent{ };                                     //< Current swapchain resolution in pixels
+		VkSwapchainKHR _swapchain = VK_NULL_HANDLE;                ///< Swapchain, destroy after image views and framebuffers
+		VkRenderPass _render_pass = VK_NULL_HANDLE;                ///< Render pass used by framebuffers, destroy before device
+		VkSurfaceFormatKHR _surface_format{ };                     ///< Chosen color format and color space
+		VkPresentModeKHR _present_mode = VK_PRESENT_MODE_FIFO_KHR; ///< Chosen present mode, FIFO is always available
+		VkExtent2D _extent{ };                                     ///< Current swapchain resolution in pixels
 
-		std::vector<VkImage> _images;                              //< Swapchain images, owned by the swapchain, no cleanup needed
-		std::vector<VkImageView> _image_views;                     //< One view per swapchain image, destroy before swapchain
-		std::vector<VkFramebuffer> _framebuffers;                  //< One framebuffer per image view, destroy before render pass
+		std::vector<VkImage> _images;                              ///< Swapchain images, owned by the swapchain, no cleanup needed
+		std::vector<VkImageView> _image_views;                     ///< One view per swapchain image, destroy before swapchain
+		std::vector<VkFramebuffer> _framebuffers;                  ///< One framebuffer per image view, destroy before render pass
 	};
 } // namespace roulette
 

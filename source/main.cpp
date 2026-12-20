@@ -34,13 +34,22 @@ int main(/* int argc, char* argv[] */) {
 			throw std::runtime_error("Failed to init GLFW");
 		}
 
-		window = new Window(300, 200, "Vulkan");
+		constexpr int width = 500;
+		constexpr int height = 300;
+
+		window = new Window(width, height, "Vulkan");
 		window->Run();
 		status = EXIT_SUCCESS;
-	} catch (const std::runtime_error& re) {
-		std::cerr << re.what() << std::endl;
 	} catch (const vkException& ex) {
 		std::cerr << ex.message() << std::endl;
+	} catch (const std::runtime_error& ex) {
+		std::cerr << ex.what() << std::endl;
+	} catch (const std::invalid_argument& ex) {
+		std::cerr << ex.what() << std::endl;
+	} catch (const std::out_of_range& ex) {
+		std::cerr << ex.what() << std::endl;
+	} catch (const std::logic_error& ex) {
+		std::cerr << ex.what() << std::endl;
 	}
 
 	delete window;

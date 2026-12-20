@@ -21,11 +21,11 @@ namespace roulette {
 		_color(color),
 		_bounds(bounds) { }
 
-	bool NumberCell::HitTest(float mouse_x, float mouse_y) const {
+	bool NumberCell::HitTest(float mouse_x, float mouse_y) const noexcept {
 		return _bounds.contains(mouse_x, mouse_y);
 	}
 
-	CellInstance NumberCell::ToInstance() const {
+	CellInstance NumberCell::ToInstance() const noexcept {
 		CellInstance inst{ };
 		inst.position[0] = _bounds.x;
 		inst.position[1] = _bounds.y;

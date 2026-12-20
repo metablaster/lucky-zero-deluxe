@@ -45,15 +45,15 @@ namespace roulette {
 		 */
 		QuadMesh& operator=(const QuadMesh&) = delete;
 
-		inline VkBuffer GetVertexBuffer() const {
+		[[nodiscard]] inline VkBuffer GetVertexBuffer() const noexcept {
 			return _vertex_buffer.GetBuffer();
 		}
 
-		inline VkBuffer GetIndexBuffer() const {
+		[[nodiscard]] inline VkBuffer GetIndexBuffer() const noexcept {
 			return _index_buffer.GetBuffer();
 		}
 
-		inline uint32_t GetIndexCount() const {
+		[[nodiscard]] inline uint32_t GetIndexCount() const noexcept {
 			return _index_count;
 		}
 

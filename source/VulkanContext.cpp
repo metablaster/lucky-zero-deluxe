@@ -144,11 +144,10 @@ namespace roulette {
 		std::vector<char> ReadFileIfExists(const char* path) {
 			std::ifstream file(path, std::ios::binary);
 
-			if (file.is_open()) {
-				return std::vector<char>(std::istreambuf_iterator<char>(file), { });
+			if (file.fail()) {
+				return { };
 			}
-
-			return { };
+			return std::vector<char>(std::istreambuf_iterator<char>(file), { });
 		}
 	} // namespace
 
@@ -161,12 +160,12 @@ namespace roulette {
 			CreateAllocator();
 			CreateCommandPool();
 			CreatePipelineCache();
-		} catch (const vkException& ex) {
+		} catch (const vkException&) {
 			destroy();
-			throw ex;
-		} catch (const std::runtime_error& ex) {
+			throw;
+		} catch (const std::runtime_error&) {
 			destroy();
-			throw ex;
+			throw;
 		}
 	}
 
@@ -385,7 +384,7 @@ namespace roulette {
 
 		{
 			std::ofstream file(temp_path, std::ios::binary | std::ios::trunc);
-			if (!file.is_open()) {
+			if (file.fail()) {
 				std::cerr << "Failed to open " << temp_path << " for writing" << std::endl;
 				return;
 			}

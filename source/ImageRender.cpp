@@ -19,7 +19,7 @@
 
 namespace roulette {
 	ImageRenderer::ImageRenderer(VkRenderPass render_pass, VkPipelineCache pipeline_cache, const Texture& texture) :
-		_device(texture.device()),
+		_device(texture.GetDevice()),
 		_texture(texture) {
 		// Descriptor set layout: one combined image sampler for the fragment shader
 		VkDescriptorSetLayoutBinding binding{ };
@@ -85,8 +85,8 @@ namespace roulette {
 		}
 
 		VkDescriptorImageInfo dii{ };
-		dii.sampler = _texture.sampler();
-		dii.imageView = _texture.view();
+		dii.sampler = _texture.GetSampler();
+		dii.imageView = _texture.GetView();
 		dii.imageLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
 
 		VkWriteDescriptorSet write{ };
@@ -120,8 +120,8 @@ namespace roulette {
 	void ImageRenderer::Record(VkCommandBuffer cmd, VkExtent2D extent) {
 		// Texture size in pixels, scaled to NDC (-1..1 spans the full window).
 		// Quad is centered on the origin.
-		const float width = 2.0F * static_cast<float>(_texture.width()) / static_cast<float>(extent.width);
-		const float height = 2.0F * static_cast<float>(_texture.height()) / static_cast<float>(extent.height);
+		const float width = 2.0F * static_cast<float>(_texture.GetWidth()) / static_cast<float>(extent.width);
+		const float height = 2.0F * static_cast<float>(_texture.GetHeight()) / static_cast<float>(extent.height);
 		_ndc_width = width;
 		_ndc_height = height;
 

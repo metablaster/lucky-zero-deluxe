@@ -50,7 +50,7 @@ namespace roulette {
 #endif // ROULETTE_NDEBUG
 		file.open(log_path, std::ios::binary);
 
-		if (!file.is_open()) {
+		if (file.fail()) {
 			std::cerr << "Failed to open log file " << log_path << std::endl;
 		}
 	}

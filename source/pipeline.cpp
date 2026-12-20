@@ -18,24 +18,40 @@
 #include "exception.hpp" // vkException
 
 namespace roulette {
-	std::vector<char> Pipeline::ReadSpirvFile(const std::string& path) {
+	std::vector<uint32_t> Pipeline::ReadSpirvFile(const std::string& path) {
+		// SPIR-V is stored in std::vector<char> and reinterpreted as uint32_t
+		// works in practice, but it relies on the allocator's alignment and is
+		// undefined behavior under strict aliasing rules
+		// Using std::vector<uint32_t> avoids both problems and removes the cast
 		std::ifstream file(path, std::ios::ate | std::ios::binary);
-		if (!file.is_open()) {
+		if (file.fail()) {
 			throw std::runtime_error("Failed to open shader file " + path);
 		}
 
-		std::vector<char> code(static_cast<size_t>(file.tellg()));
+		auto size = file.tellg();
+		if (size == -1) {
+			throw std::runtime_error("Failed to get current read position of shader file  " + path);
+		}
+		if (size % sizeof(uint32_t) != 0) {
+			throw std::runtime_error("Invalid SPIR-V shader file, size must be a multiple of 4 " + path);
+		}
+
+		std::vector<uint32_t> code(static_cast<size_t>(size) / sizeof(uint32_t));
 		file.seekg(0);
-		file.read(code.data(), static_cast<std::streamsize>(code.size()));
+		file.read(reinterpret_cast<char*>(code.data()), size);
+		if (file.fail() || file.gcount() != size) {
+			throw std::runtime_error("Failed to read shader file: " + path);
+		}
+
 		file.close();
 
 		return code;
 	}
 
-	VkShaderModule Pipeline::CreateShaderModule(VkDevice device, const std::vector<char>& code) {
+	VkShaderModule Pipeline::CreateShaderModule(VkDevice device, const std::vector<uint32_t>& code) {
 		VkShaderModuleCreateInfo info{ };
 		info.sType = VK_STRUCTURE_TYPE_SHADER_MODULE_CREATE_INFO;
-		info.codeSize = code.size();
+		info.codeSize = code.size() * sizeof(uint32_t); // Bytes, not words
 		info.pCode = reinterpret_cast<const uint32_t*>(code.data());
 
 		VkShaderModule module = VK_NULL_HANDLE;
@@ -51,14 +67,19 @@ namespace roulette {
 		VkPipelineCache cache, const PipelineConfig& config) :
 		_device(device),
 		_layout(config.layout) {
-		std::vector<char> vert_code{ };
-		std::vector<char> frag_code{ };
+		if (_layout == VK_NULL_HANDLE) {
+			// destroy(); not needed
+			throw std::invalid_argument("Pipeline layout must not be VK_NULL_HANDLE");
+		}
+
+		std::vector<uint32_t> vert_code{ };
+		std::vector<uint32_t> frag_code{ };
 		try {
 			// Shaders, compiled to SPIR-V beforehand (see the notes below)
 			vert_code = Pipeline::ReadSpirvFile(config.vertex_shader);
 			frag_code = Pipeline::ReadSpirvFile(config.fragment_shader);
-		} catch (const std::runtime_error& ex) {
-			destroy();
+		} catch (...) {
+			// destroy(); not needed
 			throw;
 		}
 
@@ -68,7 +89,7 @@ namespace roulette {
 			// Shader modules are only needed while the pipeline is being created
 			vert_module = CreateShaderModule(device, vert_code);
 			frag_module = CreateShaderModule(device, frag_code);
-		} catch (const vkException& ex) {
+		} catch (...) {
 			vkDestroyShaderModule(device, vert_module, nullptr);
 			vkDestroyShaderModule(device, frag_module, nullptr);
 			destroy();
@@ -107,7 +128,7 @@ namespace roulette {
 		rasterizer.sType = VK_STRUCTURE_TYPE_PIPELINE_RASTERIZATION_STATE_CREATE_INFO;
 		rasterizer.polygonMode = VK_POLYGON_MODE_FILL;
 		rasterizer.cullMode = config.cull_mode;
-		rasterizer.frontFace = VK_FRONT_FACE_COUNTER_CLOCKWISE;
+		rasterizer.frontFace = config.font_face;
 		rasterizer.lineWidth = 1.0F;
 
 		VkPipelineMultisampleStateCreateInfo multisampling{ };
@@ -161,8 +182,8 @@ namespace roulette {
 		vkDestroyShaderModule(device, frag_module, nullptr);
 
 		if (result != VK_SUCCESS) {
-			destroy();
-			throw vkException("failed to create graphics pipeline", result);
+			// destroy(); not needed
+			throw vkException("Failed to create graphics pipeline", result);
 		}
 	}
 

@@ -60,23 +60,48 @@ namespace roulette {
 		 */
 		Texture& operator=(const Texture&) = delete;
 
-		inline VkImageView view() const {
+		/**
+		 * @brief Returns the image view handle
+		 *
+		 * @return The VkImageView used for sampling or attachment
+		 */
+		[[nodiscard]] inline VkImageView GetView() const noexcept {
 			return _view;
 		}
 
-		inline VkSampler sampler() const {
+		/**
+		 * @brief Returns the sampler handle
+		 *
+		 * @return The VkSampler associated with this texture
+		 */
+		[[nodiscard]] inline VkSampler GetSampler() const noexcept {
 			return _sampler;
 		}
 
-		inline uint32_t width() const {
+		/**
+		 * @brief Returns the image width
+		 *
+		 * @return uint32_t The width in pixels
+		 */
+		[[nodiscard]] inline uint32_t GetWidth() const noexcept {
 			return _width;
 		}
 
-		inline uint32_t height() const {
+		/**
+		 * @brief Returns the image height
+		 *
+		 * @return uint32_t The height in pixels
+		 */
+		[[nodiscard]] inline uint32_t GetHeight() const noexcept {
 			return _height;
 		}
 
-		inline VkDevice device() const {
+		/**
+		 * @brief Returns the logical device that owns this texture
+		 *
+		 * @return The VkDevice handle
+		 */
+		[[nodiscard]] inline VkDevice GetDevice() const noexcept {
 			return _device;
 		}
 
@@ -131,12 +156,12 @@ namespace roulette {
 		 */
 		void destroy();
 
-		VkDevice _device;                        //< Logical device used to create and destroy the image, view, sampler, and memory
-		VkImage _image = VK_NULL_HANDLE;         //< GPU image holding the decoded PNG pixels
-		VkDeviceMemory _memory = VK_NULL_HANDLE; //< Device memory bound to _image
-		VkImageView _view = VK_NULL_HANDLE;      //< View of _image used by the descriptor set
-		VkSampler _sampler = VK_NULL_HANDLE;     //< Sampler used by the fragment shader to read _image
-		uint32_t _width = 0, _height = 0;        //< Image dimensions in pixels, used to compute the quad's aspect ratio
+		VkDevice _device;                        ///< Logical device used to create and destroy the image, view, sampler, and memory
+		VkImage _image = VK_NULL_HANDLE;         ///< GPU image holding the decoded PNG pixels
+		VkDeviceMemory _memory = VK_NULL_HANDLE; ///< Device memory bound to _image
+		VkImageView _view = VK_NULL_HANDLE;      ///< View of _image used by the descriptor set
+		VkSampler _sampler = VK_NULL_HANDLE;     ///< Sampler used by the fragment shader to read _image
+		uint32_t _width = 0, _height = 0;        ///< Image dimensions in pixels, used to compute the quad's aspect ratio
 	};
 } // namespace roulette
 

@@ -46,12 +46,12 @@ namespace roulette {
 			CreateImageViews();
 			CreateRenderPass();
 			CreateFramebuffers();
-		} catch (const vkException& ex) {
+		} catch (const vkException&) {
 			destroy();
-			throw ex;
-		} catch (const std::runtime_error& ex) {
+			throw;
+		} catch (const std::runtime_error&) {
 			destroy();
-			throw ex;
+			throw;
 		}
 	}
 

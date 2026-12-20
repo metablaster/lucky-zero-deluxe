@@ -101,20 +101,20 @@ namespace roulette {
 		void ShutdownImGui();
 
 		// Declared in construction order, destroy() resets them in reverse
-		GLFWwindow* _window = nullptr;                 //< Window the swapchain presents to
-		std::optional<VulkanContext> _context;         //< Owning context
-		std::optional<Swapchain> _swapchain;           //< Swapchain, destroy after image views and framebuffers
-		std::optional<FrameRenderer> _frame_renderer;
-		std::optional<Texture> _texture;               //< Decoded PNG uploaded to the GPU
-		std::optional<ImageRenderer> _image_renderer;  //< Draws _texture as a quad
+		GLFWwindow* _window = nullptr;                 ///< Window the swapchain presents to
+		std::optional<VulkanContext> _context;         ///< Owning context
+		std::optional<Swapchain> _swapchain;           ///< Swapchain, destroy after image views and framebuffers
+		std::optional<FrameRenderer> _frame_renderer;  ///< Drives per-frame acquire, record, submit and present, destroy before the swapchain
+		std::optional<Texture> _texture;               ///< Decoded PNG uploaded to the GPU
+		std::optional<ImageRenderer> _image_renderer;  ///< Draws _texture as a quad
 
-		VkDescriptorPool _imgui_pool = VK_NULL_HANDLE; //< Descriptor pool for ImGui
-		bool _imgui_initialized = false;               //< Whether ImGui was initialized
-		bool _framebuffer_resized = false;             //< Whether the window was resized
+		VkDescriptorPool _imgui_pool = VK_NULL_HANDLE; ///< Descriptor pool for ImGui
+		bool _imgui_initialized = false;               ///< Whether ImGui was initialized
+		bool _framebuffer_resized = false;             ///< Whether the window was resized
 
-		bool _dragging = false;
-		double _last_cursor_x = 0.0;
-		double _last_cursor_y = 0.0;
+		bool _dragging = false;                        ///< Whether the left mouse button is currently dragging the image
+		double _last_cursor_x = 0.0;                   ///< Cursor X position from the previous frame, in window coordinates
+		double _last_cursor_y = 0.0;                   ///< Cursor Y position from the previous frame, in window coordinates
 	};
 } // namespace roulette
 

@@ -66,57 +66,57 @@ namespace roulette {
 		VulkanContext& operator=(const VulkanContext&) = delete;
 
 		/** @return The Vulkan instance handle */
-		inline VkInstance GetInstance() const {
+		[[nodiscard]] inline VkInstance GetInstance() const noexcept {
 			return _instance;
 		}
 
 		/** @return The surface used for presentation */
-		inline VkSurfaceKHR GetSurface() const {
+		[[nodiscard]] inline VkSurfaceKHR GetSurface() const noexcept {
 			return _surface;
 		}
 
 		/** @return The selected physical device */
-		inline VkPhysicalDevice GetPhysicalDevice() const {
+		[[nodiscard]] inline VkPhysicalDevice GetPhysicalDevice() const noexcept {
 			return _physical_device;
 		}
 
 		/** @return The logical device */
-		inline VkDevice GetDevice() const {
+		[[nodiscard]] inline VkDevice GetDevice() const noexcept {
 			return _device;
 		}
 
 		/** @return The queue used for graphics submission */
-		inline VkQueue GetGraphicsQueue() const {
+		[[nodiscard]] inline VkQueue GetGraphicsQueue() const noexcept {
 			return _graphics_queue;
 		}
 
 		/** @return The queue used for presentation, may be the same as the graphics queue */
-		inline VkQueue GetPresentQueue() const {
+		[[nodiscard]] inline VkQueue GetPresentQueue() const noexcept {
 			return _present_queue;
 		}
 
 		/** @return Queue family index of the graphics queue */
-		inline uint32_t GetGraphicsFamily() const {
+		[[nodiscard]] inline uint32_t GetGraphicsFamily() const noexcept {
 			return _graphics_queue_family;
 		}
 
 		/** @return Queue family index of the present queue */
-		inline uint32_t GetPresentFamily() const {
+		[[nodiscard]] inline uint32_t GetPresentFamily() const noexcept {
 			return _present_queue_family;
 		}
 
 		/** @return The VMA allocator used for all GPU buffers and images */
-		inline VmaAllocator GetAllocator() const {
+		[[nodiscard]] inline VmaAllocator GetAllocator() const noexcept {
 			return _allocator;
 		}
 
 		/** @return The command pool for the graphics queue family */
-		inline VkCommandPool GetCommandPool() const {
+		[[nodiscard]] inline VkCommandPool GetCommandPool() const noexcept {
 			return _command_pool;
 		}
 
 		/** @return The pipeline cache shared by all pipelines in the application */
-		inline VkPipelineCache GetPipelineCache() const {
+		[[nodiscard]] inline VkPipelineCache GetPipelineCache() const noexcept {
 			return _pipeline_cache;
 		}
 
@@ -150,18 +150,18 @@ namespace roulette {
 		 */
 		void destroy();
 
-		VkInstance _instance = VK_NULL_HANDLE;                      //< Vulkan instance
-		VkDebugUtilsMessengerEXT _debug_messenger = VK_NULL_HANDLE; //< Debug messenger, destroy before instance
-		VkSurfaceKHR _surface = VK_NULL_HANDLE;                     //< Surface Vulkan renders to
-		VkPhysicalDevice _physical_device = VK_NULL_HANDLE;         //< Physical device, not destroyed directly
-		VkDevice _device = VK_NULL_HANDLE;                          //< Logical device
-		VkQueue _graphics_queue = VK_NULL_HANDLE;                   //< Graphics queue, no cleanup needed
-		VkQueue _present_queue = VK_NULL_HANDLE;                    //< Presentation queue, no cleanup needed
-		uint32_t _graphics_queue_family = 0;                        //< Queue family index used for graphics
-		uint32_t _present_queue_family = 0;                         //< Queue family index used for presentation
-		VmaAllocator _allocator = VK_NULL_HANDLE;                   //< VMA allocator, destroy before device
-		VkCommandPool _command_pool = VK_NULL_HANDLE;               //< Command pool for command buffers, destroy before device
-		VkPipelineCache _pipeline_cache = VK_NULL_HANDLE;           //< Pipeline cache, destroy before device
+		VkInstance _instance = VK_NULL_HANDLE;                      ///< Vulkan instance
+		VkDebugUtilsMessengerEXT _debug_messenger = VK_NULL_HANDLE; ///< Debug messenger, destroy before instance
+		VkSurfaceKHR _surface = VK_NULL_HANDLE;                     ///< Surface Vulkan renders to
+		VkPhysicalDevice _physical_device = VK_NULL_HANDLE;         ///< Physical device, not destroyed directly
+		VkDevice _device = VK_NULL_HANDLE;                          ///< Logical device
+		VkQueue _graphics_queue = VK_NULL_HANDLE;                   ///< Graphics queue, no cleanup needed
+		VkQueue _present_queue = VK_NULL_HANDLE;                    ///< Presentation queue, no cleanup needed
+		uint32_t _graphics_queue_family = 0;                        ///< Queue family index used for graphics
+		uint32_t _present_queue_family = 0;                         ///< Queue family index used for presentation
+		VmaAllocator _allocator = VK_NULL_HANDLE;                   ///< VMA allocator, destroy before device
+		VkCommandPool _command_pool = VK_NULL_HANDLE;               ///< Command pool for command buffers, destroy before device
+		VkPipelineCache _pipeline_cache = VK_NULL_HANDLE;           ///< Pipeline cache, destroy before device
 	};
 } // namespace roulette
 
