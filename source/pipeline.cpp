@@ -18,51 +18,6 @@
 #include "exception.hpp" // vkException
 
 namespace roulette {
-	std::vector<uint32_t> Pipeline::ReadSpirvFile(const std::string& path) {
-		// SPIR-V is stored in std::vector<char> and reinterpreted as uint32_t
-		// works in practice, but it relies on the allocator's alignment and is
-		// undefined behavior under strict aliasing rules
-		// Using std::vector<uint32_t> avoids both problems and removes the cast
-		std::ifstream file(path, std::ios::ate | std::ios::binary);
-		if (file.fail()) {
-			throw std::runtime_error("Failed to open shader file " + path);
-		}
-
-		auto size = file.tellg();
-		if (size == -1) {
-			throw std::runtime_error("Failed to get current read position of shader file  " + path);
-		}
-		if (size % sizeof(uint32_t) != 0) {
-			throw std::runtime_error("Invalid SPIR-V shader file, size must be a multiple of 4 " + path);
-		}
-
-		std::vector<uint32_t> code(static_cast<size_t>(size) / sizeof(uint32_t));
-		file.seekg(0);
-		file.read(reinterpret_cast<char*>(code.data()), size);
-		if (file.fail() || file.gcount() != size) {
-			throw std::runtime_error("Failed to read shader file: " + path);
-		}
-
-		file.close();
-
-		return code;
-	}
-
-	VkShaderModule Pipeline::CreateShaderModule(VkDevice device, const std::vector<uint32_t>& code) {
-		VkShaderModuleCreateInfo info{ };
-		info.sType = VK_STRUCTURE_TYPE_SHADER_MODULE_CREATE_INFO;
-		info.codeSize = code.size() * sizeof(uint32_t); // Bytes, not words
-		info.pCode = reinterpret_cast<const uint32_t*>(code.data());
-
-		VkShaderModule module = VK_NULL_HANDLE;
-		const VkResult result = vkCreateShaderModule(device, &info, nullptr, &module);
-		if (result != VK_SUCCESS) {
-			throw vkException("Failed to create shader module", result);
-		}
-
-		return module;
-	}
-
 	Pipeline::Pipeline(VkDevice device, VkRenderPass render_pass,
 		VkPipelineCache cache, const PipelineConfig& config) :
 		_device(device),
@@ -92,7 +47,7 @@ namespace roulette {
 		} catch (...) {
 			vkDestroyShaderModule(device, vert_module, nullptr);
 			vkDestroyShaderModule(device, frag_module, nullptr);
-			destroy();
+			// destroy(); not needed
 			throw;
 		}
 
@@ -193,6 +148,51 @@ namespace roulette {
 
 	void Pipeline::bind(VkCommandBuffer cmd) const {
 		vkCmdBindPipeline(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, _pipeline);
+	}
+
+	std::vector<uint32_t> Pipeline::ReadSpirvFile(const std::string& path) {
+		// SPIR-V if stored in std::vector<char> and reinterpreted as uint32_t
+		// works in practice, but it relies on the allocator's alignment and is
+		// undefined behavior under strict aliasing rules
+		// Using std::vector<uint32_t> avoids both problems and removes the cast
+		std::ifstream file(path, std::ios::ate | std::ios::binary);
+		if (file.fail()) {
+			throw std::runtime_error("Failed to open shader file " + path);
+		}
+
+		auto size = file.tellg();
+		if (size == -1) {
+			throw std::runtime_error("Failed to get current read position of shader file " + path);
+		}
+		if (size % sizeof(uint32_t) != 0) {
+			throw std::runtime_error("Invalid SPIR-V shader file, size must be a multiple of 4 " + path);
+		}
+
+		std::vector<uint32_t> code(static_cast<size_t>(size) / sizeof(uint32_t));
+		file.seekg(0);
+		file.read(reinterpret_cast<char*>(code.data()), size);
+		if (file.fail() || file.gcount() != size) {
+			throw std::runtime_error("Failed to read shader file: " + path);
+		}
+
+		file.close();
+
+		return code;
+	}
+
+	VkShaderModule Pipeline::CreateShaderModule(VkDevice device, const std::vector<uint32_t>& code) {
+		VkShaderModuleCreateInfo info{ };
+		info.sType = VK_STRUCTURE_TYPE_SHADER_MODULE_CREATE_INFO;
+		info.codeSize = code.size() * sizeof(uint32_t); // Bytes, not words
+		info.pCode = reinterpret_cast<const uint32_t*>(code.data());
+
+		VkShaderModule module = VK_NULL_HANDLE;
+		const VkResult result = vkCreateShaderModule(device, &info, nullptr, &module);
+		if (result != VK_SUCCESS) {
+			throw vkException("Failed to create shader module", result);
+		}
+
+		return module;
 	}
 
 	void Pipeline::destroy() {

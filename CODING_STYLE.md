@@ -1,0 +1,112 @@
+
+# Coding style
+
+Coding style used in this repository.
+
+## Table of contents
+
+- [Coding style](#coding-style)
+  - [Table of contents](#table-of-contents)
+  - [Comments](#comments)
+  - [Descriptive naming](#descriptive-naming)
+  - [Variable and function paramemter naming](#variable-and-function-paramemter-naming)
+  - [Function and class naming](#function-and-class-naming)
+  - [File naming](#file-naming)
+  - [Class design](#class-design)
+    - [class members](#class-members)
+    - [static corretness](#static-corretness)
+    - [class structure](#class-structure)
+  - [Line length](#line-length)
+  - [File structure](#file-structure)
+  - [Formatting](#formatting)
+  - [Other](#other)
+
+## Comments
+
+Every file, class, enum, function, variable etc. should be documented.
+
+See doxygen reference below for valid commands.\
+Exception to reference we're using `@` instead of `\` to prefix commands.
+
+- [Doxygen reference](https://www.doxygen.nl/manual/commands.html)
+
+Add sufficient comments to function definitions that are long or complex.
+
+You'll notice sentences are not terminated with a dot anywhere except in public facing
+markdowns, instead a new sentence is on its own line starting with a capital letter.
+
+[Table of Contents](#table-of-contents)
+
+## Descriptive naming
+
+Do not use abbreviations at all to name symbols (functions/variables/classes/enums ...).\
+Try to name things as short as possible while maintaining they're descriptive.
+
+[Table of Contents](#table-of-contents)
+
+## Variable and function paramemter naming
+
+snake_case
+
+[Table of Contents](#table-of-contents)
+
+## Function and class naming
+
+CamelCase
+
+[Table of Contents](#table-of-contents)
+
+## File naming
+
+- Single word filenames are lowecase e.g. `callbacks.cpp`
+- Multiword filenames are CamelCase e.g. `LegionPlayer.cpp`
+
+[Table of Contents](#table-of-contents)
+
+## Class design
+
+### class members
+
+_snake_case (with underscore)
+
+### static corretness
+
+If a class method does not access class members it should be declared `static`.
+
+### class structure
+
+For readability, navigation and consistency reasons, public members are declared first.
+
+In order, constructor/destructor, followed by operators, followed by the rest of
+class methods and finally class variables.
+
+All class methods are defined outside the class header in cpp file and are ordered
+same as in class.
+
+## Line length
+
+Try to keep line lengths up to 87-120 columns.\
+VSCode settings in repo provide rulers that help to maintain that.
+
+[Table of Contents](#table-of-contents)
+
+## File structure
+
+Each class its own file.
+
+Exception to this may be enums or helper classes that complement the main class,\
+enums that are included in multiple files should be defined in their own file.
+
+[Table of Contents](#table-of-contents)
+
+## Formatting
+
+All formatting is handled by `clang-format` bundled with `C/C++` extension which uses
+`.clang-format` file.
+
+## Other
+
+Don't try to save space, blank lines and extra comments are neither harm nor performance hit,
+they aid in code readability and better understanding of what something does.
+
+[Table of Contents](#table-of-contents)

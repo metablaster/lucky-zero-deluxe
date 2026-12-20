@@ -170,6 +170,68 @@ namespace roulette {
 		}
 	}
 
+	void Window::RenderUI() {
+		ImGui_ImplVulkan_NewFrame();
+		ImGui_ImplGlfw_NewFrame();
+		ImGui::NewFrame();
+
+		ImGuiViewport* vp = ImGui::GetMainViewport();
+		ImGui::SetNextWindowPos(
+			ImVec2(vp->WorkPos.x + vp->WorkSize.x * 0.5F, vp->WorkPos.y + vp->WorkSize.y * 0.5F),
+			ImGuiCond_FirstUseEver,
+			ImVec2(0.5F, 0.5F));
+
+		ImGui::Begin("Controls");
+		ImGui::Text("Framerate: %.1f FPS", ImGui::GetIO().Framerate);
+		ImGui::End();
+
+		ImGui::Render();
+	}
+
+	void Window::UpdateImageDrag() {
+		double cx = 0.0;
+		double cy = 0.0;
+		glfwGetCursorPos(_window, &cx, &cy);
+
+		int width = 0;
+		int height = 0;
+		glfwGetWindowSize(_window, &width, &height);
+		if (width == 0 || height == 0) {
+			_last_cursor_x = cx;
+			_last_cursor_y = cy;
+			return;
+		}
+
+		const bool pressed = glfwGetMouseButton(_window, GLFW_MOUSE_BUTTON_LEFT) == GLFW_PRESS;
+		const float ndc_x = static_cast<float>(2.0 * cx / width - 1.0);
+		const float ndc_y = static_cast<float>(2.0 * cy / height - 1.0);
+
+		// The WantCaptureMouse check stops a drag from starting when the click lands on an ImGui control.
+		// Once a drag has started, it continues even if the cursor moves over the controls
+		if (!pressed) {
+			_dragging = false;
+		} else if (!_dragging && !ImGui::GetIO().WantCaptureMouse && _image_renderer->contains(ndc_x, ndc_y)) {
+			_dragging = true;
+		}
+
+		if (_dragging) {
+			const double dx = cx - _last_cursor_x;
+			const double dy = cy - _last_cursor_y;
+			_image_renderer->AddOffset(static_cast<float>(2.0 * dx / width),
+				static_cast<float>(2.0 * dy / height));
+		}
+
+		// Updating _last_cursor_x and _last_cursor_y every frame, not just during a drag,
+		// prevents the image from jumping when a drag starts
+		_last_cursor_x = cx;
+		_last_cursor_y = cy;
+	}
+
+	void Window::glfwErrorCallback(int code, const char* description) {
+		// Can't throw exception in C callback
+		std::cerr << "GLFW error " << code << ": " << description << std::endl;
+	}
+
 	void Window::ShutdownImGui() {
 		if (_imgui_initialized) {
 			ImGui_ImplVulkan_Shutdown();
@@ -205,67 +267,5 @@ namespace roulette {
 			glfwDestroyWindow(_window);
 			_window = nullptr;
 		}
-	}
-
-	void Window::glfwErrorCallback(int code, const char* description) {
-		// Can't throw exception in C callback
-		std::cerr << "GLFW error " << code << ": " << description << std::endl;
-	}
-
-	void Window::UpdateImageDrag() {
-		double cx = 0.0;
-		double cy = 0.0;
-		glfwGetCursorPos(_window, &cx, &cy);
-
-		int width = 0;
-		int height = 0;
-		glfwGetWindowSize(_window, &width, &height);
-		if (width == 0 || height == 0) {
-			_last_cursor_x = cx;
-			_last_cursor_y = cy;
-			return;
-		}
-
-		const bool pressed = glfwGetMouseButton(_window, GLFW_MOUSE_BUTTON_LEFT) == GLFW_PRESS;
-		const float ndc_x = static_cast<float>(2.0 * cx / width - 1.0);
-		const float ndc_y = static_cast<float>(2.0 * cy / height - 1.0);
-
-		// The WantCaptureMouse check stops a drag from starting when the click lands on an ImGui control.
-		// Once a drag has started, it continues even if the cursor moves over the controls
-		if (!pressed) {
-			_dragging = false;
-		} else if (!_dragging && !ImGui::GetIO().WantCaptureMouse && _image_renderer->Contains(ndc_x, ndc_y)) {
-			_dragging = true;
-		}
-
-		if (_dragging) {
-			const double dx = cx - _last_cursor_x;
-			const double dy = cy - _last_cursor_y;
-			_image_renderer->AddOffset(static_cast<float>(2.0 * dx / width),
-				static_cast<float>(2.0 * dy / height));
-		}
-
-		// Updating _last_cursor_x and _last_cursor_y every frame, not just during a drag,
-		// prevents the image from jumping when a drag starts
-		_last_cursor_x = cx;
-		_last_cursor_y = cy;
-	}
-
-	void Window::RenderUI() {
-		ImGui_ImplVulkan_NewFrame();
-		ImGui_ImplGlfw_NewFrame();
-		ImGui::NewFrame();
-
-		ImGuiViewport* vp = ImGui::GetMainViewport();
-		ImGui::SetNextWindowPos(
-			ImVec2(vp->WorkPos.x + vp->WorkSize.x * 0.5F, vp->WorkPos.y + vp->WorkSize.y * 0.5F),
-			ImGuiCond_FirstUseEver,
-			ImVec2(0.5F, 0.5F));
-
-		ImGui::Begin("Controls");
-		ImGui::Text("Framerate: %.1f FPS", ImGui::GetIO().Framerate);
-		ImGui::End();
-
-		ImGui::Render();
 	}
 } // namespace roulette

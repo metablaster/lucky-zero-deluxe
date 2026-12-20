@@ -54,4 +54,4 @@ namespace roulette {
 	};
 } // namespace roulette
 
-#endif
+#endif // EXCEPTION_HPP

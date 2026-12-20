@@ -8,11 +8,11 @@
 
 /**
  * @file ImageRenderer.hpp
- * @brief ImageRender class declaration
+ * @brief ImageRenderer class declaration
  */
 
-#ifndef IMAGE_RENDER_HPP
-#define IMAGE_RENDER_HPP
+#ifndef IMAGE_RENDERER_HPP
+#define IMAGE_RENDERER_HPP
 
 #include "pipeline.hpp"    // Pipeline
 #include "texture.hpp"     // Texture
@@ -119,7 +119,7 @@ namespace roulette {
 		 * @note _ndc_w and _ndc_h are only valid after Record() has run for the
 		 *       current frame, so call this after the first recording.
 		 */
-		[[nodiscard]] bool Contains(float x_ndc, float y_ndc) const;
+		[[nodiscard]] bool contains(float x_ndc, float y_ndc) const;
 
 	private:
 		/**
@@ -131,8 +131,8 @@ namespace roulette {
 		float _offset_y = 0.0F;                             ///< Vertical image offset in NDC, applied to the quad corners
 		float _max_offset_x = 0.0F;                         ///< Largest allowed horizontal offset, keeping the image inside [-1, 1]
 		float _max_offset_y = 0.0F;                         ///< Largest allowed vertical offset, keeping the image inside [-1, 1]
-		float _ndc_width = 0.0F;                            ///< Image width in NDC, set in Record() and used by Contains()
-		float _ndc_height = 0.0F;                           ///< Image height in NDC, set in Record() and used by Contains()
+		float _ndc_width = 0.0F;                            ///< Image width in NDC, set in Record() and used by contains()
+		float _ndc_height = 0.0F;                           ///< Image height in NDC, set in Record() and used by contains()
 
 		VkDevice _device;                                   ///< Logical device used to create and destroy Vulkan objects
 		const Texture& _texture;                            ///< Texture drawn by this renderer. Must outlive the renderer
@@ -144,4 +144,4 @@ namespace roulette {
 	};
 } // namespace roulette
 
-#endif // IMAGE_RENDER_HPP
+#endif // IMAGE_RENDERER_HPP

@@ -1,4 +1,3 @@
-#include "ImageRender.hpp"
 /*
  * roulette - a roulette game
  * This file is part of roulette, see https://github.com/metablaster/roulette
@@ -9,13 +8,14 @@
 
 /**
  * @file ImageRenderer.cpp
- * @brief ImageRender class definition
+ * @brief ImageRenderer class definition
  */
 
-#include "pch.hpp"         // Precompiled header
+#include "pch.hpp"           // Precompiled header
 
-#include "ImageRender.hpp" // Main header
-#include "exception.hpp"   // vkException
+#include "ImageRenderer.hpp" // Main header
+
+#include "exception.hpp"     // vkException
 
 namespace roulette {
 	ImageRenderer::ImageRenderer(VkRenderPass render_pass, VkPipelineCache pipeline_cache, const Texture& texture) :
@@ -171,7 +171,7 @@ namespace roulette {
 		_offset_y = std::clamp(_offset_y + dy_ndc, -_max_offset_y, _max_offset_y);
 	}
 
-	bool ImageRenderer::Contains(float x_ndc, float y_ndc) const {
+	bool ImageRenderer::contains(float x_ndc, float y_ndc) const {
 		return std::abs(x_ndc - _offset_x) <= _ndc_width * 0.5F && std::abs(y_ndc - _offset_y) <= _ndc_height * 0.5F;
 	}
 

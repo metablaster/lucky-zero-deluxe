@@ -39,7 +39,7 @@
 #include <algorithm>       // window.cpp (std::clamp)
 #include <cassert>         // window.cpp (assert)
 #include <chrono>          // log.cpp
-#include <cmath>           // ImageRender.cpp (std::abs)
+#include <cmath>           // ImageRenderer.cpp (std::abs)
 #include <cstdint>         // window.cpp (UINT32_MAX)
 #include <cstdlib>         // log.cpp
 #include <cstring>         // window.cpp (memcpy)
@@ -50,6 +50,7 @@
 #include <iostream>        // log.cpp
 #include <iterator>        // VulkanContext.cpp (std::istreambuf_iterator)
 #include <limits>          // Swapchain.cpp (std::numeric_limits)
+#include <memory>          // ImageRenderer (std::unique_ptr)
 #include <optional>        // VulkanContext.cpp (std::optional)
 #include <set>             // VulkanContext.cpp (std::set)
 #include <source_location> // log.cpp
@@ -58,7 +59,6 @@
 #include <string>          // log.cpp
 #include <utility>         // window.hpp (std::optional)
 #include <vector>          // GridRenderer.cpp (std::vector)
-#include <memory>          // ImageRender (std::unique_ptr)
 
 #pragma GCC diagnostic pop
 

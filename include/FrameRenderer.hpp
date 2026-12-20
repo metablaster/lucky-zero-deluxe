@@ -25,7 +25,7 @@ namespace roulette {
 	class Swapchain;
 
 	/**
-	 * @brief Drives the per-frame acquire, record, submit and present cycle.
+	 * @brief Drives the per-frame acquire, record, submit and present cycle
 	 *
 	 * Owns the per-frame synchronization objects and command buffers
 	 * Draw commands are supplied by the caller through a callback that is invoked inside
@@ -66,9 +66,9 @@ namespace roulette {
 		FrameRenderer& operator=(const FrameRenderer&) = delete;
 
 		/**
-		 * @brief Renders and presents one frame.
+		 * @brief Renders and presents one frame
 		 * @param record Callback that records the draw commands
-		 * @return VK_SUCCESS, VK_SUBOPTIMAL_KHR, or VK_ERROR_OUT_OF_DATE_KHR.
+		 * @return VK_SUCCESS, VK_SUBOPTIMAL_KHR, or VK_ERROR_OUT_OF_DATE_KHR
 		 *   	   When VK_ERROR_OUT_OF_DATE_KHR is returned from acquire,
 		 *         the frame is skipped and the caller must recreate the swapchain
 		 * @throw vkException on unrecoverable Vulkan failure

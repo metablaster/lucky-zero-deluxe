@@ -33,13 +33,13 @@ namespace roulette {
 		/**
 		 * @brief Creates a buffer and allocates its memory through VMA
 		 *
-		 * @param allocator   VMA allocator. Must outlive this buffer
-		 * @param size        Size of the buffer in bytes. Must be greater than zero
+		 * @param allocator   VMA allocator, must outlive this buffer
+		 * @param size        Size of the buffer in bytes, must be greater than zero
 		 * @param usage       Vulkan buffer usage flags
 		 * @param host_visible If true, the memory is mapped and writable from the CPU
 		 * 					   To choose, ask who writes the data and how often:
-	                           - Per-frame or frequently changing data (uniforms, push-like data, dynamic vertices, and your staging buffers) should be true
-	                           - Static geometry or textures that are uploaded once should be false, with a staging copy, this is usually faster for the GPU
+							   - Per-frame or frequently changing data (uniforms, push-like data, dynamic vertices, and your staging buffers) should be true
+							   - Static geometry or textures that are uploaded once should be false, with a staging copy, this is usually faster for the GPU
 
 		 * @param flags       Additional VMA allocation flags. Host access flags are
 		 *                    combined with these rather than replacing them
@@ -52,7 +52,7 @@ namespace roulette {
 			VmaAllocationCreateFlags flags = 0);
 
 		/**
-		 * @brief Destroys the buffer and frees its allocation. Unmaps the memory if mapped
+		 * @brief Destroys the buffer and frees its allocation, unmaps the memory if mapped
 		 */
 		~AllocatedBuffer();
 
@@ -68,13 +68,13 @@ namespace roulette {
 
 		/**
 		 * @brief Takes ownership of another buffer's resources
-		 * @param other Source buffer. Left empty afterwards
+		 * @param other Source buffer, left empty afterwards
 		 */
 		AllocatedBuffer(AllocatedBuffer&& other) noexcept;
 
 		/**
 		 * @brief Releases the current resources and takes ownership of another buffer's
-		 * @param other Source buffer. Left empty afterwards
+		 * @param other Source buffer, left empty afterwards
 		 * @return Reference to this buffer
 		 */
 		AllocatedBuffer& operator=(AllocatedBuffer&& other) noexcept;
@@ -82,7 +82,7 @@ namespace roulette {
 		/**
 		 * @brief Copies CPU data into a mapped buffer and flushes the written range
 		 *
-		 * @param data   Source data. Must not be null when bytes is non-zero
+		 * @param data   Source data, must not be null when bytes is non-zero
 		 * @param bytes  Number of bytes to copy
 		 * @param offset Byte offset into the buffer where the copy starts
 		 *

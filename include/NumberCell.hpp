@@ -53,7 +53,7 @@ namespace roulette {
 	 * @brief Per-instance data uploaded to the GPU as the instance vertex buffer
 	 *
 	 * This is a plain-data struct. Its layout must match the instance attributes
-	 * in the pipeline configuration.
+	 * in the pipeline configuration
 	 */
 	struct CellInstance {
 		float position[2]; ///< Top-left position of the cell

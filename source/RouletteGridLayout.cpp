@@ -42,16 +42,6 @@ namespace roulette {
 		BuildCells();
 	}
 
-	void RouletteGridLayout::SetConfig(LayoutConfig config) {
-		_config = config;
-		// The number of cells depends on american_zero, so the cell list is rebuilt too
-		BuildCells();
-
-		if (_laid_out) {
-			rebuild(_window_width, _window_height);
-		}
-	}
-
 	void RouletteGridLayout::rebuild(float window_width, float window_height) {
 		_window_width = window_width;
 		_window_height = window_height;
@@ -104,6 +94,16 @@ namespace roulette {
 					cell_width,
 					half_height });
 			}
+		}
+	}
+
+	void RouletteGridLayout::SetConfig(LayoutConfig config) {
+		_config = config;
+		// The number of cells depends on american_zero, so the cell list is rebuilt too
+		BuildCells();
+
+		if (_laid_out) {
+			rebuild(_window_width, _window_height);
 		}
 	}
 

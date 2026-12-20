@@ -42,16 +42,16 @@ namespace roulette {
 	class VulkanContext {
 	public:
 		/**
-		 * @brief Creates all core Vulkan objects for the given window.
-		 * @param window GLFW window used to create the surface. Must outlive this object.
+		 * @brief Creates all core Vulkan objects for the given window
+		 * @param window GLFW window used to create the surface. Must outlive this object
 		 * @throw std::runtime_error or vkException if any Vulkan object cannot be
 		 * 		  created or no suitable physical device is found
 		 */
 		explicit VulkanContext(GLFWwindow* window, const std::string& program_name);
 
 		/**
-		 * @brief Destroys all owned Vulkan objects in reverse creation order.
-		 * @note Waits for device idle before destruction.
+		 * @brief Destroys all owned Vulkan objects in reverse creation order
+		 * @note Waits for device idle before destruction
 		 */
 		~VulkanContext();
 

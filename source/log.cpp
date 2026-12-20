@@ -59,6 +59,15 @@ namespace roulette {
 		file.close();
 	}
 
+	void Log::write(const std::string_view label, const std::string_view message,
+		const char* function, const std::source_location location) {
+		file << label << Log::timestamp() << " "
+			 << std::filesystem::path(location.file_name()).filename().string()
+			 << " (" << location.line() << ':' << location.column() << ") "
+			 << function << ": "
+			 << message << std::endl;
+	}
+
 	std::string Log::timestamp() {
 		const auto now = std::chrono::system_clock::now();
 		const std::time_t time = std::chrono::system_clock::to_time_t(now);
@@ -71,14 +80,5 @@ namespace roulette {
 		std::ostringstream stream;
 		stream << std::put_time(&local, "%Y-%m-%d %H:%M:%S");
 		return stream.str();
-	}
-
-	void Log::write(const std::string_view label, const std::string_view message,
-		const char* function, const std::source_location location) {
-		file << label << Log::timestamp() << " "
-			 << std::filesystem::path(location.file_name()).filename().string()
-			 << " (" << location.line() << ':' << location.column() << ") "
-			 << function << ": "
-			 << message << std::endl;
 	}
 } // namespace roulette

@@ -24,30 +24,7 @@ namespace roulette {
 	 * @brief Logging class
 	 */
 	class Log {
-	private:
-		/**
-		 * @brief file handle
-		 */
-		std::ofstream file;
-
-		/**
-		 * @brief Gets the formated date and time
-		 *
-		 * @return std::string
-		 */
-		static std::string timestamp();
-
 	public:
-		/**
-		 * @brief Writes message to log file
-		 *
-		 * @param label Message label, e.g. ERROR, WARNING, INFO etc.
-		 * @param message The actual message to log
-		 * @param location Used to log filename, line and function name
-		 */
-		void write(const std::string_view label, const std::string_view message,
-			const char* function, const std::source_location location = std::source_location::current());
-
 		/**
 		 * @brief Construct a new Log object
 		 *
@@ -59,6 +36,29 @@ namespace roulette {
 		 * @brief Destroy the Log object
 		 */
 		~Log();
+
+		/**
+		 * @brief Writes message to log file
+		 *
+		 * @param label Message label, e.g. ERROR, WARNING, INFO etc.
+		 * @param message The actual message to log
+		 * @param location Used to log filename, line and function name
+		 */
+		void write(const std::string_view label, const std::string_view message,
+			const char* function, const std::source_location location = std::source_location::current());
+
+	private:
+		/**
+		 * @brief Gets the formated date and time
+		 *
+		 * @return std::string
+		 */
+		static std::string timestamp();
+
+		/**
+		 * @brief file handle
+		 */
+		std::ofstream file;
 	};
 
 	/**

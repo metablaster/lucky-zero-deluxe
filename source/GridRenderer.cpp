@@ -21,14 +21,14 @@
 namespace roulette {
 	// Column-major orthographic projection with (0,0) at the top-left
 	static void MakeOrtho(float out[16], float width, float height) {
-			std::memset(out, 0, 16 * sizeof(float));
-			out[0] = 2.0F / width;
-			out[5] = 2.0F / height;
-			out[10] = 1.0F;
-			out[12] = -1.0F;
-			out[13] = -1.0F;
-			out[15] = 1.0F;
-		}
+		std::memset(out, 0, 16 * sizeof(float));
+		out[0] = 2.0F / width;
+		out[5] = 2.0F / height;
+		out[10] = 1.0F;
+		out[12] = -1.0F;
+		out[13] = -1.0F;
+		out[15] = 1.0F;
+	}
 
 	GridRenderer::GridRenderer(VmaAllocator allocator,
 		VkPipelineLayout pipeline_layout,

@@ -11,7 +11,7 @@
  * @brief NumberCell class definition
  */
 
-#include "pch.hpp" // Precompiled header
+#include "pch.hpp"        // Precompiled header
 
 #include "NumberCell.hpp" // Main header
 

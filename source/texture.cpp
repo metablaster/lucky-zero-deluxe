@@ -11,9 +11,9 @@
  * @brief Texture class definition
  */
 
-#include "pch.hpp"     // Precompiled header
+#include "pch.hpp"       // Precompiled header
 
-#include "texture.hpp" // Main header
+#include "texture.hpp"   // Main header
 
 #include "exception.hpp" // vkException
 

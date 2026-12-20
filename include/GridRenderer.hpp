@@ -11,8 +11,8 @@
  * @brief GridRenderer class declaration
  */
 
-#ifndef GRID_RENDER_HPP
-#define GRID_RENDER_HPP
+#ifndef GRID_RENDERER_HPP
+#define GRID_RENDERER_HPP
 
 #include "AllocatedBuffer.hpp"    // AllocatedBuffer
 #include "RouletteGridLayout.hpp" // RouletteGridLayout
@@ -98,4 +98,4 @@ namespace roulette {
 	};
 } // namespace roulette
 
-#endif // GRID_RENDER_HPP
+#endif // GRID_RENDERER_HPP

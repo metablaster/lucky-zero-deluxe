@@ -35,7 +35,7 @@ namespace roulette {
 		std::vector<VkVertexInputAttributeDescription> attributes;          ///< Vertex attributes, empty
 		VkPrimitiveTopology topology = VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST; ///< Primitive assembly topology
 		VkCullModeFlags cull_mode = VK_CULL_MODE_NONE;                      ///< Face culling mode
-		VkFrontFace font_face = VK_FRONT_FACE_COUNTER_CLOCKWISE;			///< Font face
+		VkFrontFace font_face = VK_FRONT_FACE_COUNTER_CLOCKWISE;            ///< Font face
 		bool alpha_blending = true;                                         ///< Enables standard alpha blending on the color attachment
 	};
 
