@@ -19,6 +19,8 @@
 
 #include <vulkan/vulkan.h> // Vulkan API's
 
+#include <memory>          // std::unique_ptr
+
 namespace roulette {
 	/**
 	 * @class ImageRenderer
@@ -39,10 +41,11 @@ namespace roulette {
 		 * the Texture.
 		 *
 		 * @param render_pass The render pass the pipeline will be used with
-		 * @param texture     The texture to draw. Must remain valid for the lifetime of this object
+		 * @param pipeline_cache Pipeline cache, there should be only one per program
+		 * @param texture The texture to draw, must remain valid for the lifetime of this object
 		 * @throw vkException on failure
 		 */
-		ImageRenderer(VkRenderPass render_pass, const Texture& texture);
+		ImageRenderer(VkRenderPass render_pass, VkPipelineCache pipeline_cache, const Texture& texture);
 
 		/**
 		 * @brief Image Renderer destructor
@@ -137,7 +140,7 @@ namespace roulette {
 		VkDescriptorPool _pool = VK_NULL_HANDLE;            //< Pool the descriptor set is allocated from
 		VkDescriptorSet _set = VK_NULL_HANDLE;              //< Descriptor set that binds the texture's sampler and view.
 		VkPipelineLayout _pipeline_layout = VK_NULL_HANDLE; //< Pipeline layout holding the set layout and the rect push constant
-		VkPipeline _pipeline = VK_NULL_HANDLE;              //< Graphics pipeline that draws the textured quad
+		std::unique_ptr<Pipeline> _pipeline;                //< Graphics pipeline that draws the textured quad
 	};
 } // namespace roulette
 

@@ -52,7 +52,7 @@ namespace roulette {
 			_frame_renderer.emplace(*_context, *_swapchain);
 			_texture.emplace(_context->GetPhysicalDevice(), _context->GetDevice(), _context->GetCommandPool(),
 				_context->GetGraphicsQueue(), "assets/Chip_50_64x64.png");
-			_image_renderer.emplace(_swapchain->GetRenderPass(), *_texture);
+			_image_renderer.emplace(_swapchain->GetRenderPass(), _context->GetPipelineCache(), *_texture);
 
 			InitImGui();
 		} catch (const vkException& ex) {

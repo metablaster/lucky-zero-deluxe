@@ -44,7 +44,7 @@
 #include <cstdlib>         // log.cpp
 #include <cstring>         // window.cpp (memcpy)
 #include <ctime>           // log.cpp
-#include <filesystem>      // log.cpp
+#include <filesystem>      // log.cpp pipeline.cpp
 #include <fstream>         // log.cpp, window.cpp (ReadFile)
 #include <iomanip>         // log.cpp
 #include <iostream>        // log.cpp
@@ -58,6 +58,7 @@
 #include <string>          // log.cpp
 #include <utility>         // window.hpp (std::optional)
 #include <vector>          // GridRenderer.cpp (std::vector)
+#include <memory>          // ImageRender (std::unique_ptr)
 
 #pragma GCC diagnostic pop
 

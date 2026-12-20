@@ -356,20 +356,58 @@ namespace roulette {
 	}
 
 	void VulkanContext::SavePipelineCache() {
+		if (_device == VK_NULL_HANDLE || _pipeline_cache == VK_NULL_HANDLE) {
+			std::cerr << "Writing pipeline cache aborted, preconditions not met" << std::endl;
+			return;
+		}
+
+		// Query the size first, then fetch the data
 		size_t size = 0;
 		VkResult result = vkGetPipelineCacheData(_device, _pipeline_cache, &size, nullptr);
 		if (result != VK_SUCCESS || size == 0) {
+			std::cerr << "Failed to retrieve pipeline cache size" << std::endl;
 			return;
 		}
 
 		std::vector<char> data(size);
+		// Require VK_SUCCESS: VK_INCOMPLETE means the blob is partial and must not be saved
 		result = vkGetPipelineCacheData(_device, _pipeline_cache, &size, data.data());
 		if (result != VK_SUCCESS) {
+			std::cerr << "Failed to retrieve pipeline cache data" << std::endl;
 			return;
 		}
 
-		std::ofstream file(vk_pipeline_cache_path, std::ios::binary);
-		file.write(data.data(), static_cast<std::streamsize>(size));
+		// The driver may report fewer bytes than the initial query
+		data.resize(size);
+
+		const std::filesystem::path final_path = "pipeline_cache.bin";
+		const std::filesystem::path temp_path = "pipeline_cache.bin.tmp";
+
+		{
+			std::ofstream file(temp_path, std::ios::binary | std::ios::trunc);
+			if (!file.is_open()) {
+				std::cerr << "Failed to open " << temp_path << " for writing" << std::endl;
+				return;
+			}
+
+			file.write(data.data(), static_cast<std::streamsize>(data.size()));
+			file.close(); // Flush errors are only reported here
+
+			if (file.fail()) {
+				std::cerr << "Failed to write temporary pipeline cache" << std::endl;
+				std::error_code error_code;
+				std::filesystem::remove(temp_path, error_code);
+				return;
+			}
+		}
+
+		// Replace the old cache only after the new one is fully written
+		std::error_code error_code;
+		std::filesystem::rename(temp_path, final_path, error_code);
+		if (error_code) {
+			std::cerr << "Failed to replace pipeline cache: " << error_code.message() << std::endl;
+			std::filesystem::remove(temp_path, error_code);
+		}
 	}
 
 	void VulkanContext::destroy() {
@@ -379,12 +417,16 @@ namespace roulette {
 				std::cerr << "Failed to wait for device idle " << string_VkResult(result) << std::endl;
 			}
 
-			SavePipelineCache();
-			vkDestroyPipelineCache(_device, _pipeline_cache, nullptr);
-			vkDestroyCommandPool(_device, _command_pool, nullptr);
+			if (_pipeline_cache != VK_NULL_HANDLE) {
+				SavePipelineCache();
+				vkDestroyPipelineCache(_device, _pipeline_cache, nullptr);
+				_pipeline_cache = VK_NULL_HANDLE;
+			}
 
-			_pipeline_cache = VK_NULL_HANDLE;
-			_command_pool = VK_NULL_HANDLE;
+			if (_command_pool != VK_NULL_HANDLE) {
+				vkDestroyCommandPool(_device, _command_pool, nullptr);
+				_command_pool = VK_NULL_HANDLE;
+			}
 		}
 
 		// The allocator must be destroyed before the device it allocates from

@@ -18,7 +18,7 @@
 #include "exception.hpp"   // vkException
 
 namespace roulette {
-	ImageRenderer::ImageRenderer(VkRenderPass render_pass, const Texture& texture) :
+	ImageRenderer::ImageRenderer(VkRenderPass render_pass, VkPipelineCache pipeline_cache, const Texture& texture) :
 		_device(texture.device()),
 		_texture(texture) {
 		// Descriptor set layout: one combined image sampler for the fragment shader
@@ -98,111 +98,18 @@ namespace roulette {
 		write.pImageInfo = &dii;
 		vkUpdateDescriptorSets(_device, 1, &write, 0, nullptr);
 
-		// Shaders, compiled to SPIR-V beforehand (see the notes below)
-		const auto vert_code = Pipeline::ReadSpirvFile("shaders/texture.vert.spv");
-		const auto frag_code = Pipeline::ReadSpirvFile("shaders/texture.frag.spv");
+		// No bindings or attributes: the quad comes from the shader
+		PipelineConfig config;
+		config.vertex_shader = "shaders/texture.vert.spv";
+		config.fragment_shader = "shaders/texture.frag.spv";
+		config.layout = _pipeline_layout; // ImageRenderer keeps ownership
+		config.alpha_blending = true;
 
-		VkShaderModuleCreateInfo smci{ };
-		smci.sType = VK_STRUCTURE_TYPE_SHADER_MODULE_CREATE_INFO;
-		smci.codeSize = vert_code.size();
-		smci.pCode = reinterpret_cast<const uint32_t*>(vert_code.data());
-		VkShaderModule vert_module = VK_NULL_HANDLE;
-
-		result = vkCreateShaderModule(_device, &smci, nullptr, &vert_module);
-		if (result != VK_SUCCESS) {
+		try {
+			_pipeline = std::make_unique<Pipeline>(_device, render_pass, pipeline_cache, config);
+		} catch (...) {
 			destroy();
-			throw vkException("Failed to create vertex shader module", result);
-		}
-
-		smci.codeSize = frag_code.size();
-		smci.pCode = reinterpret_cast<const uint32_t*>(frag_code.data());
-		VkShaderModule frag_module = VK_NULL_HANDLE;
-		result = vkCreateShaderModule(_device, &smci, nullptr, &frag_module);
-		if (result != VK_SUCCESS) {
-			vkDestroyShaderModule(_device, vert_module, nullptr);
-			destroy();
-			throw vkException("Failed to create fragment shader module", result);
-		}
-
-		VkPipelineShaderStageCreateInfo stages[2]{ };
-		stages[0].sType = VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO;
-		stages[0].stage = VK_SHADER_STAGE_VERTEX_BIT;
-		stages[0].module = vert_module;
-		stages[0].pName = "main";
-		stages[1].sType = VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO;
-		stages[1].stage = VK_SHADER_STAGE_FRAGMENT_BIT;
-		stages[1].module = frag_module;
-		stages[1].pName = "main";
-
-		VkPipelineVertexInputStateCreateInfo vertex_input{ };
-		vertex_input.sType = VK_STRUCTURE_TYPE_PIPELINE_VERTEX_INPUT_STATE_CREATE_INFO;
-
-		VkPipelineInputAssemblyStateCreateInfo input_assembly{ };
-		input_assembly.sType = VK_STRUCTURE_TYPE_PIPELINE_INPUT_ASSEMBLY_STATE_CREATE_INFO;
-		input_assembly.topology = VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST;
-
-		VkPipelineViewportStateCreateInfo viewport_state{ };
-		viewport_state.sType = VK_STRUCTURE_TYPE_PIPELINE_VIEWPORT_STATE_CREATE_INFO;
-		viewport_state.viewportCount = 1;
-		viewport_state.scissorCount = 1;
-
-		VkPipelineRasterizationStateCreateInfo raster{ };
-		raster.sType = VK_STRUCTURE_TYPE_PIPELINE_RASTERIZATION_STATE_CREATE_INFO;
-		raster.polygonMode = VK_POLYGON_MODE_FILL;
-		raster.cullMode = VK_CULL_MODE_NONE;
-		raster.frontFace = VK_FRONT_FACE_COUNTER_CLOCKWISE;
-		raster.lineWidth = 1.0F;
-
-		VkPipelineMultisampleStateCreateInfo multisample{ };
-		multisample.sType = VK_STRUCTURE_TYPE_PIPELINE_MULTISAMPLE_STATE_CREATE_INFO;
-		multisample.rasterizationSamples = VK_SAMPLE_COUNT_1_BIT;
-
-		// Standard alpha blending so transparent PNG pixels show the background
-		VkPipelineColorBlendAttachmentState blend_att{ };
-		blend_att.blendEnable = VK_TRUE;
-		blend_att.srcColorBlendFactor = VK_BLEND_FACTOR_SRC_ALPHA;
-		blend_att.dstColorBlendFactor = VK_BLEND_FACTOR_ONE_MINUS_SRC_ALPHA;
-		blend_att.colorBlendOp = VK_BLEND_OP_ADD;
-		blend_att.srcAlphaBlendFactor = VK_BLEND_FACTOR_ONE;
-		blend_att.dstAlphaBlendFactor = VK_BLEND_FACTOR_ONE_MINUS_SRC_ALPHA;
-		blend_att.alphaBlendOp = VK_BLEND_OP_ADD;
-		blend_att.colorWriteMask = VK_COLOR_COMPONENT_R_BIT | VK_COLOR_COMPONENT_G_BIT | VK_COLOR_COMPONENT_B_BIT | VK_COLOR_COMPONENT_A_BIT;
-
-		VkPipelineColorBlendStateCreateInfo blend{ };
-		blend.sType = VK_STRUCTURE_TYPE_PIPELINE_COLOR_BLEND_STATE_CREATE_INFO;
-		blend.attachmentCount = 1;
-		blend.pAttachments = &blend_att;
-
-		// Viewport and scissor are dynamic, so resizing needs no pipeline rebuild
-		VkDynamicState dyn_states[] = { VK_DYNAMIC_STATE_VIEWPORT, VK_DYNAMIC_STATE_SCISSOR };
-		VkPipelineDynamicStateCreateInfo dynamic{ };
-		dynamic.sType = VK_STRUCTURE_TYPE_PIPELINE_DYNAMIC_STATE_CREATE_INFO;
-		dynamic.dynamicStateCount = 2;
-		dynamic.pDynamicStates = dyn_states;
-
-		VkGraphicsPipelineCreateInfo gpci{ };
-		gpci.sType = VK_STRUCTURE_TYPE_GRAPHICS_PIPELINE_CREATE_INFO;
-		gpci.stageCount = 2;
-		gpci.pStages = stages;
-		gpci.pVertexInputState = &vertex_input;
-		gpci.pInputAssemblyState = &input_assembly;
-		gpci.pViewportState = &viewport_state;
-		gpci.pRasterizationState = &raster;
-		gpci.pMultisampleState = &multisample;
-		gpci.pColorBlendState = &blend;
-		gpci.pDynamicState = &dynamic;
-		gpci.layout = _pipeline_layout;
-		gpci.renderPass = render_pass;
-		gpci.subpass = 0;
-		result = vkCreateGraphicsPipelines(_device, VK_NULL_HANDLE, 1, &gpci, nullptr, &_pipeline);
-
-		// Shader modules are only needed while creating the pipeline
-		vkDestroyShaderModule(_device, frag_module, nullptr);
-		vkDestroyShaderModule(_device, vert_module, nullptr);
-
-		if (result != VK_SUCCESS) {
-			destroy();
-			throw vkException("Failed to create texture graphics pipeline", result);
+			throw;
 		}
 	}
 
@@ -251,7 +158,7 @@ namespace roulette {
 		scissor.extent = extent;
 		vkCmdSetScissor(cmd, 0, 1, &scissor);
 
-		vkCmdBindPipeline(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, _pipeline);
+		_pipeline->bind(cmd);
 		vkCmdBindDescriptorSets(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, _pipeline_layout, 0, 1, &_set, 0, nullptr);
 
 		vkCmdPushConstants(cmd, _pipeline_layout, VK_SHADER_STAGE_VERTEX_BIT, 0, sizeof(push), &push);
@@ -269,10 +176,7 @@ namespace roulette {
 	}
 
 	void ImageRenderer::destroy() {
-		if (_pipeline != VK_NULL_HANDLE) {
-			vkDestroyPipeline(_device, _pipeline, nullptr);
-			_pipeline = VK_NULL_HANDLE;
-		}
+		_pipeline.reset(); // must go before the layout it was built from
 
 		if (_pipeline_layout != VK_NULL_HANDLE) {
 			vkDestroyPipelineLayout(_device, _pipeline_layout, nullptr);

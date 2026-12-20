@@ -23,9 +23,11 @@ namespace roulette {
 	struct PipelineConfig {
 		std::string vertex_shader;
 		std::string fragment_shader;
-		VkPipelineLayout layout;
-		VkVertexInputBindingDescription binding;
+		VkPipelineLayout layout = VK_NULL_HANDLE;              // not owned by Pipeline
+		std::vector<VkVertexInputBindingDescription> bindings; // empty = no vertex buffers
 		std::vector<VkVertexInputAttributeDescription> attributes;
+		VkPrimitiveTopology topology = VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST;
+		VkCullModeFlags cull_mode = VK_CULL_MODE_NONE;
 		bool alpha_blending = true;
 	};
 
