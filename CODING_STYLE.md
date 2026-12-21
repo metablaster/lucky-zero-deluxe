@@ -58,8 +58,8 @@ CamelCase
 
 ## File naming
 
-- Single word filenames are lowecase e.g. `callbacks.cpp`
-- Multiword filenames are CamelCase e.g. `LegionPlayer.cpp`
+- Single word filenames are lowecase e.g. `pipeline.cpp`
+- Multiword filenames are CamelCase e.g. `VulkanContext.cpp`
 
 [Table of Contents](#table-of-contents)
 

@@ -31,22 +31,23 @@ namespace roulette {
 		inst.position[1] = _bounds.y;
 		inst.size[0] = _bounds.width;
 		inst.size[1] = _bounds.height;
+		inst.number = static_cast<int32_t>(_number);
 
 		switch (_color) {
 			case CellColor::Red:
-				inst.color[0] = 0.80F;
-				inst.color[1] = 0.10F;
-				inst.color[2] = 0.10F;
+				inst.color[0] = 0.70;
+				inst.color[1] = 0.02F;
+				inst.color[2] = 0.03F;
 				break;
 			case CellColor::Black:
-				inst.color[0] = 0.10F;
-				inst.color[1] = 0.10F;
-				inst.color[2] = 0.10F;
+				inst.color[0] = 0.0F;
+				inst.color[1] = 0.0F;
+				inst.color[2] = 0.0F;
 				break;
 			case CellColor::Green:
-				inst.color[0] = 0.10F;
-				inst.color[1] = 0.55F;
-				inst.color[2] = 0.20F;
+				inst.color[0] = 0.0F;
+				inst.color[1] = 0.34F;
+				inst.color[2] = 0.12F;
 				break;
 		}
 		inst.color[3] = 1.0F;

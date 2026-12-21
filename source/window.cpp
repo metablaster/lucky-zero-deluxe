@@ -17,6 +17,8 @@
 
 #include "exception.hpp" // vkException
 
+#include <cstddef>       // offsetof
+
 namespace roulette {
 	Window::Window(int width, int height, const std::string& title) {
 		glfwSetErrorCallback(Window::glfwErrorCallback);
@@ -53,6 +55,54 @@ namespace roulette {
 			_texture.emplace(_context->GetPhysicalDevice(), _context->GetDevice(), _context->GetCommandPool(),
 				_context->GetGraphicsQueue(), "assets/Chip_50_64x64.png");
 			_image_renderer.emplace(_swapchain->GetRenderPass(), _context->GetPipelineCache(), *_texture);
+
+			_grid_mesh.emplace(_context->GetAllocator());
+
+			VkPushConstantRange projection_range{ };
+			projection_range.stageFlags = VK_SHADER_STAGE_VERTEX_BIT;
+			projection_range.offset = 0;
+			projection_range.size = sizeof(float) * 16;
+
+			VkPipelineLayoutCreateInfo layout_info{ };
+			layout_info.sType = VK_STRUCTURE_TYPE_PIPELINE_LAYOUT_CREATE_INFO;
+			layout_info.pushConstantRangeCount = 1;
+			layout_info.pPushConstantRanges = &projection_range;
+
+			VkResult result = vkCreatePipelineLayout(_context->GetDevice(),
+				&layout_info, nullptr, &_grid_pipeline_layout);
+			if (result != VK_SUCCESS) {
+				throw vkException("Failed to create grid pipeline layout", result);
+			}
+
+			PipelineConfig grid_config;
+			grid_config.vertex_shader = "shaders/grid.vert.spv";
+			grid_config.fragment_shader = "shaders/grid.frag.spv";
+			grid_config.layout = _grid_pipeline_layout;
+			grid_config.topology = VK_PRIMITIVE_TOPOLOGY_TRIANGLE_FAN;
+			grid_config.alpha_blending = false;
+			grid_config.bindings = {
+				{ 0, static_cast<uint32_t>(sizeof(QuadVertex)), VK_VERTEX_INPUT_RATE_VERTEX },
+				{ 1, static_cast<uint32_t>(sizeof(CellInstance)), VK_VERTEX_INPUT_RATE_INSTANCE }
+			};
+			grid_config.attributes = {
+				{ 0, 0, VK_FORMAT_R32G32_SFLOAT,
+					static_cast<uint32_t>(offsetof(QuadVertex, position)) },
+				{ 1, 1, VK_FORMAT_R32G32_SFLOAT,
+					static_cast<uint32_t>(offsetof(CellInstance, position)) },
+				{ 2, 1, VK_FORMAT_R32G32_SFLOAT,
+					static_cast<uint32_t>(offsetof(CellInstance, size)) },
+				{ 3, 1, VK_FORMAT_R32G32B32A32_SFLOAT,
+					static_cast<uint32_t>(offsetof(CellInstance, color)) },
+				{ 4, 1, VK_FORMAT_R32_UINT,
+					static_cast<uint32_t>(offsetof(CellInstance, flags)) },
+				{ 5, 1, VK_FORMAT_R32_SINT,
+					static_cast<uint32_t>(offsetof(CellInstance, number)) }
+			};
+
+			_grid_pipeline.emplace(_context->GetDevice(), _swapchain->GetRenderPass(),
+				_context->GetPipelineCache(), grid_config);
+			_grid_renderer.emplace(_context->GetAllocator(), _grid_pipeline_layout,
+				*_grid_pipeline, *_grid_mesh, 38);
 
 			InitImGui();
 		} catch (const vkException&) {
@@ -98,13 +148,13 @@ namespace roulette {
 
 	void Window::RecordFrame(VkCommandBuffer cmd, VkExtent2D extent) {
 		// Runs after the image is acquired, so UI and drag state only advance for frames that are drawn
-		RenderUI();
+		_grid_layout.rebuild(static_cast<float>(extent.width), static_cast<float>(extent.height));
 		UpdateImageDrag();
 
-		// Your own draw calls go here, before ImGui
-		// vkCmdBindPipeline(...); vkCmdDraw(...);
-
+		_grid_renderer->UpdateInstances(_grid_layout);
+		_grid_renderer->record(cmd, extent);
 		_image_renderer->Record(cmd, extent);
+		RenderUI();
 		ImGui_ImplVulkan_RenderDrawData(ImGui::GetDrawData(), cmd);
 	}
 
@@ -257,6 +307,14 @@ namespace roulette {
 		}
 
 		// Reverse dependency order: users of the device go before the device
+		_grid_renderer.reset();
+		_grid_pipeline.reset();
+		if (_grid_pipeline_layout != VK_NULL_HANDLE && _context) {
+			vkDestroyPipelineLayout(_context->GetDevice(), _grid_pipeline_layout, nullptr);
+			_grid_pipeline_layout = VK_NULL_HANDLE;
+		}
+
+		_grid_mesh.reset();
 		_image_renderer.reset();
 		_texture.reset();
 		_frame_renderer.reset();

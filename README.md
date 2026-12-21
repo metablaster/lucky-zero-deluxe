@@ -1,14 +1,14 @@
 
 # roulette
 
-An attempt to create a roulette game from zero using GLFW, Vulkan and ImGui
+An attempt to create a roulette game from zero using `Vulkan`, `ImGui` and `GLFW`.
 
 [![Alpha release][badge status]][alpha]
 
 ## Compile
 
-To build this project you need `Vulkan SDK`, `ImGui`, `GLFW` and `stb`,
-either provided by your OS or built manually
+To build this project you need `Vulkan SDK`, `ImGui`, `GLFW` and `stb`,\
+either provided by your OS or built manually.
 
 Development is done on Debian system and the steps on it are simple:
 

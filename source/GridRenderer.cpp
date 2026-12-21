@@ -90,11 +90,7 @@ namespace roulette {
 		VkBuffer vertex_buffers[] = { _quad_mesh.GetVertexBuffer(), _instance_buffer.GetBuffer() };
 		VkDeviceSize offsets[] = { 0, 0 };
 		vkCmdBindVertexBuffers(cmd, 0, 2, vertex_buffers, offsets);
-		// TODO: Use the index type that QuadMesh actually stores,
-		// if it can differ, instead of VK_INDEX_TYPE_UINT16
-		vkCmdBindIndexBuffer(cmd, _quad_mesh.GetIndexBuffer(), 0, VK_INDEX_TYPE_UINT16);
 
-		vkCmdDrawIndexed(cmd, _quad_mesh.GetIndexCount(),
-			static_cast<uint32_t>(_instance_count), 0, 0, 0);
+		vkCmdDraw(cmd, 4, static_cast<uint32_t>(_instance_count), 0, 0);
 	}
 } // namespace roulette

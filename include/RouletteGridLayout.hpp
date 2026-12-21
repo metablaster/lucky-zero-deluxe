@@ -27,7 +27,7 @@ namespace roulette {
 	inline constexpr int double_zero_pocket = -1;
 
 	/**
-	 * @brief Layout settings for the roulette table grid.
+	 * @brief Layout settings for the roulette table grid
 	 */
 	struct LayoutConfig {
 		float margin_x = 16.0F;     ///< Horizontal margin between the window edge and the grid, in pixels

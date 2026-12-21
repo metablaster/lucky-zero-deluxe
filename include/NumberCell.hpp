@@ -60,6 +60,7 @@ namespace roulette {
 		float size[2];     ///< Width and height of the cell
 		float color[4];    ///< RGBA color, components in the range [0, 1]
 		uint32_t flags;    ///< Bit set of CellFlags (bit 0: hovered, bit 1: winning)
+		int32_t number;    ///< Pocket number; -1 represents the double-zero pocket
 	};
 
 	/**
@@ -170,7 +171,7 @@ namespace roulette {
 
 		/**
 		 * @brief Builds the GPU instance data for this cell
-		 * @return CellInstance with position, size, color, and flags filled in
+		 * @return CellInstance with position, size, color, flags, and pocket number filled in
 		 */
 		[[nodiscard]] CellInstance ToInstance() const noexcept;
 

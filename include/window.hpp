@@ -14,16 +14,20 @@
 #ifndef WINDOW_HPP
 #define WINDOW_HPP
 
-#include "FrameRenderer.hpp" // FrameRenderer
-#include "ImageRenderer.hpp" // ImageRenderer
-#include "Swapchain.hpp"     // Swapchain
-#include "VulkanContext.hpp" // VulkanContext
-#include "texture.hpp"       // Texture
+#include "FrameRenderer.hpp"      // FrameRenderer
+#include "GridRenderer.hpp"       // GridRenderer
+#include "ImageRenderer.hpp"      // ImageRenderer
+#include "QuadMesh.hpp"           // QuadMesh
+#include "RouletteGridLayout.hpp" // RouletteGridLayout
+#include "Swapchain.hpp"          // Swapchain
+#include "VulkanContext.hpp"      // VulkanContext
+#include "pipeline.hpp"           // Pipeline
+#include "texture.hpp"            // Texture
 
-#include <vulkan/vulkan.h>   // Vulkan API's
+#include <vulkan/vulkan.h>        // Vulkan API's
 
-#include <optional>          // std::optional
-#include <string>            // std::string
+#include <optional>               // std::optional
+#include <string>                 // std::string
 
 struct GLFWwindow;
 
@@ -67,7 +71,7 @@ namespace roulette {
 
 	private:
 		/**
-		 * @brief Records UI and image draw commands, called by FrameRenderer inside the render pass
+		 * @brief Records grid, image, and UI draw commands inside the render pass
 		 * @param cmd Command buffer in recording state
 		 * @param extent Swapchain extent
 		 */
@@ -91,7 +95,7 @@ namespace roulette {
 		/** @brief Applies mouse drag to the image */
 		void UpdateImageDrag();
 
-		/** @brief GLFW error callback. */
+		/** @brief GLFW error callback */
 		static void glfwErrorCallback(int code, const char* description);
 
 		/** @brief Destroys the ImGui backend and descriptor pool */
@@ -101,20 +105,26 @@ namespace roulette {
 		void destroy();
 
 		// Declared in construction order, destroy() resets them in reverse
-		GLFWwindow* _window = nullptr;                 ///< Window the swapchain presents to
-		std::optional<VulkanContext> _context;         ///< Owning context
-		std::optional<Swapchain> _swapchain;           ///< Swapchain, destroy after image views and framebuffers
-		std::optional<FrameRenderer> _frame_renderer;  ///< Drives per-frame acquire, record, submit and present, destroy before the swapchain
-		std::optional<Texture> _texture;               ///< Decoded PNG uploaded to the GPU
-		std::optional<ImageRenderer> _image_renderer;  ///< Draws _texture as a quad
+		GLFWwindow* _window = nullptr;                           ///< Window the swapchain presents to
+		std::optional<VulkanContext> _context;                   ///< Owning context
+		std::optional<Swapchain> _swapchain;                     ///< Swapchain, destroy after image views and framebuffers
+		std::optional<FrameRenderer> _frame_renderer;            ///< Drives per-frame acquire, record, submit and present, destroy before the swapchain
+		std::optional<Texture> _texture;                         ///< Decoded PNG uploaded to the GPU
+		std::optional<ImageRenderer> _image_renderer;            ///< Draws _texture as a quad
 
-		VkDescriptorPool _imgui_pool = VK_NULL_HANDLE; ///< Descriptor pool for ImGui
-		bool _imgui_initialized = false;               ///< Whether ImGui was initialized
-		bool _framebuffer_resized = false;             ///< Whether the window was resized
+		RouletteGridLayout _grid_layout;                         ///< Layout and cell data for the roulette table
+		std::optional<QuadMesh> _grid_mesh;                      ///< Shared unit quad used by the grid renderer
+		VkPipelineLayout _grid_pipeline_layout = VK_NULL_HANDLE; ///< Push-constant layout used by the grid pipeline
+		std::optional<Pipeline> _grid_pipeline;                  ///< Graphics pipeline used by the grid renderer
+		std::optional<GridRenderer> _grid_renderer;              ///< Draws the roulette table cells
 
-		bool _dragging = false;                        ///< Whether the left mouse button is currently dragging the image
-		double _last_cursor_x = 0.0;                   ///< Cursor X position from the previous frame, in window coordinates
-		double _last_cursor_y = 0.0;                   ///< Cursor Y position from the previous frame, in window coordinates
+		VkDescriptorPool _imgui_pool = VK_NULL_HANDLE;           ///< Descriptor pool for ImGui
+		bool _imgui_initialized = false;                         ///< Whether ImGui was initialized
+		bool _framebuffer_resized = false;                       ///< Whether the window was resized
+
+		bool _dragging = false;                                  ///< Whether the left mouse button is currently dragging the image
+		double _last_cursor_x = 0.0;                             ///< Cursor X position from the previous frame, in window coordinates
+		double _last_cursor_y = 0.0;                             ///< Cursor Y position from the previous frame, in window coordinates
 	};
 } // namespace roulette
 

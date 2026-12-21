@@ -24,12 +24,7 @@ namespace roulette {
 	};
 
 	constexpr uint16_t kIndices[6] = {
-		0,
-		1,
-		2,
-		2,
-		3,
-		0,
+		0, 1, 2, 2, 3, 0
 	};
 
 	QuadMesh::QuadMesh(VmaAllocator allocator) :
