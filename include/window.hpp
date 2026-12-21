@@ -14,6 +14,7 @@
 #ifndef WINDOW_HPP
 #define WINDOW_HPP
 
+#include "FontRenderer.hpp"       // FontRenderer
 #include "FrameRenderer.hpp"      // FrameRenderer
 #include "GridRenderer.hpp"       // GridRenderer
 #include "ImageRenderer.hpp"      // ImageRenderer
@@ -71,7 +72,7 @@ namespace roulette {
 
 	private:
 		/**
-		 * @brief Records grid, image, and UI draw commands inside the render pass
+		 * @brief Records grid, text, image, and UI draw commands inside the render pass
 		 * @param cmd Command buffer in recording state
 		 * @param extent Swapchain extent
 		 */
@@ -117,6 +118,7 @@ namespace roulette {
 		VkPipelineLayout _grid_pipeline_layout = VK_NULL_HANDLE; ///< Push-constant layout used by the grid pipeline
 		std::optional<Pipeline> _grid_pipeline;                  ///< Graphics pipeline used by the grid renderer
 		std::optional<GridRenderer> _grid_renderer;              ///< Draws the roulette table cells
+		std::optional<FontRenderer> _font_renderer;              ///< Draws text labels using the SDF font atlas
 
 		VkDescriptorPool _imgui_pool = VK_NULL_HANDLE;           ///< Descriptor pool for ImGui
 		bool _imgui_initialized = false;                         ///< Whether ImGui was initialized

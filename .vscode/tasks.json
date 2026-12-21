@@ -624,7 +624,7 @@
 					"-lglfw",
 					"-lvulkan",
 					"-limgui",
-					"-lstb",
+					// "-lstb",
 					// Output
 					"--output=${input:buildDir}/${input:defaultProjectName}"
 				]

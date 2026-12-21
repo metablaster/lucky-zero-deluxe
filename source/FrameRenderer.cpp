@@ -129,15 +129,15 @@ namespace roulette {
 	}
 
 	void FrameRenderer::CreateCommandBuffers() {
-		VkCommandBufferAllocateInfo allocInfo{ };
-		allocInfo.sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_ALLOCATE_INFO;
-		allocInfo.commandPool = _context.GetCommandPool();
-		allocInfo.level = VK_COMMAND_BUFFER_LEVEL_PRIMARY;
-		allocInfo.commandBufferCount = _swapchain.GetImageCount();
+		VkCommandBufferAllocateInfo alloc_info{ };
+		alloc_info.sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_ALLOCATE_INFO;
+		alloc_info.commandPool = _context.GetCommandPool();
+		alloc_info.level = VK_COMMAND_BUFFER_LEVEL_PRIMARY;
+		alloc_info.commandBufferCount = _swapchain.GetImageCount();
 
-		_cmd_buffers.resize(allocInfo.commandBufferCount);
+		_cmd_buffers.resize(alloc_info.commandBufferCount);
 
-		VkResult result = vkAllocateCommandBuffers(_context.GetDevice(), &allocInfo, _cmd_buffers.data());
+		VkResult result = vkAllocateCommandBuffers(_context.GetDevice(), &alloc_info, _cmd_buffers.data());
 		if (result != VK_SUCCESS) {
 			throw vkException("Failed to allocate command buffers", result);
 		}
@@ -181,11 +181,11 @@ namespace roulette {
 			throw vkException("Failed to reset command buffer", result);
 		}
 
-		VkCommandBufferBeginInfo beginInfo{ };
-		beginInfo.sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO;
-		beginInfo.flags = VK_COMMAND_BUFFER_USAGE_ONE_TIME_SUBMIT_BIT;
+		VkCommandBufferBeginInfo begin_info{ };
+		begin_info.sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO;
+		begin_info.flags = VK_COMMAND_BUFFER_USAGE_ONE_TIME_SUBMIT_BIT;
 
-		result = vkBeginCommandBuffer(cmd, &beginInfo);
+		result = vkBeginCommandBuffer(cmd, &begin_info);
 		if (result != VK_SUCCESS) {
 			throw vkException("Failed to begin command buffer", result);
 		}
@@ -195,16 +195,16 @@ namespace roulette {
 		VkClearValue clear{ };
 		clear.color = { { 0.44F, 0.54F, 0.59F, 1.0F } };
 
-		VkRenderPassBeginInfo renderPassInfo{ };
-		renderPassInfo.sType = VK_STRUCTURE_TYPE_RENDER_PASS_BEGIN_INFO;
-		renderPassInfo.renderPass = _swapchain.GetRenderPass();
-		renderPassInfo.framebuffer = _swapchain.GetFramebuffer(index);
-		renderPassInfo.renderArea.offset = { 0, 0 };
-		renderPassInfo.renderArea.extent = extent;
-		renderPassInfo.clearValueCount = 1;
-		renderPassInfo.pClearValues = &clear;
+		VkRenderPassBeginInfo render_pass_info{ };
+		render_pass_info.sType = VK_STRUCTURE_TYPE_RENDER_PASS_BEGIN_INFO;
+		render_pass_info.renderPass = _swapchain.GetRenderPass();
+		render_pass_info.framebuffer = _swapchain.GetFramebuffer(index);
+		render_pass_info.renderArea.offset = { 0, 0 };
+		render_pass_info.renderArea.extent = extent;
+		render_pass_info.clearValueCount = 1;
+		render_pass_info.pClearValues = &clear;
 
-		vkCmdBeginRenderPass(cmd, &renderPassInfo, VK_SUBPASS_CONTENTS_INLINE);
+		vkCmdBeginRenderPass(cmd, &render_pass_info, VK_SUBPASS_CONTENTS_INLINE);
 
 		if (record) {
 			record(cmd, extent);

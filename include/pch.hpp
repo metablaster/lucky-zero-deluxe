@@ -33,32 +33,36 @@
 // #define VMA_IMPLEMENTATION (defined in pch.cpp)
 #include "vk_mem_alloc.h" // VmaAllocator
 
-// #define STB_IMAGE_IMPLEMENTATION (linking to stb lib)
+// #define STB_IMAGE_IMPLEMENTATION (if not linking to stb lib)
 #include <stb/stb_image.h> // window.cpp
+// #define STB_RECT_PACK_IMPLEMENTATION (if not linking to stb lib)
+#include <stb/stb_rect_pack.h> // FontRenderer.cpp
+// #define STB_TRUETYPE_IMPLEMENTATION (if not linking to stb lib)
+#include <stb/stb_truetype.h> // FontRenderer.cpp
 
-#include <algorithm>       // window.cpp (std::clamp)
-#include <cassert>         // window.cpp (assert)
-#include <chrono>          // log.cpp
-#include <cmath>           // ImageRenderer.cpp (std::abs)
-#include <cstdint>         // window.cpp (UINT32_MAX)
-#include <cstdlib>         // log.cpp
-#include <cstring>         // window.cpp (memcpy)
-#include <ctime>           // log.cpp
-#include <filesystem>      // log.cpp pipeline.cpp
-#include <fstream>         // log.cpp, window.cpp (ReadFile)
-#include <iomanip>         // log.cpp
-#include <iostream>        // log.cpp
-#include <iterator>        // VulkanContext.cpp (std::istreambuf_iterator)
-#include <limits>          // Swapchain.cpp (std::numeric_limits)
-#include <memory>          // ImageRenderer (std::unique_ptr)
-#include <optional>        // VulkanContext.cpp (std::optional)
-#include <set>             // VulkanContext.cpp (std::set)
-#include <source_location> // log.cpp
-#include <sstream>         // log.cpp
-#include <stdexcept>       // pipeline.cpp
-#include <string>          // log.cpp
-#include <utility>         // window.hpp (std::optional)
-#include <vector>          // GridRenderer.cpp (std::vector)
+#include <algorithm>          // window.cpp (std::clamp)
+#include <cassert>            // window.cpp (assert)
+#include <chrono>             // log.cpp
+#include <cmath>              // ImageRenderer.cpp (std::abs)
+#include <cstdint>            // window.cpp (UINT32_MAX)
+#include <cstdlib>            // log.cpp
+#include <cstring>            // window.cpp (memcpy)
+#include <ctime>              // log.cpp
+#include <filesystem>         // log.cpp pipeline.cpp
+#include <fstream>            // log.cpp, window.cpp (ReadFile)
+#include <iomanip>            // log.cpp
+#include <iostream>           // log.cpp
+#include <iterator>           // VulkanContext.cpp (std::istreambuf_iterator)
+#include <limits>             // Swapchain.cpp (std::numeric_limits)
+#include <memory>             // ImageRenderer (std::unique_ptr)
+#include <optional>           // VulkanContext.cpp (std::optional)
+#include <set>                // VulkanContext.cpp (std::set)
+#include <source_location>    // log.cpp
+#include <sstream>            // log.cpp
+#include <stdexcept>          // pipeline.cpp
+#include <string>             // log.cpp
+#include <utility>            // window.hpp (std::optional)
+#include <vector>             // GridRenderer.cpp (std::vector)
 
 #pragma GCC diagnostic pop
 

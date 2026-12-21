@@ -1,0 +1,15 @@
+#version 450
+
+layout(set = 0, binding = 0) uniform sampler2D sdf_atlas;
+
+layout(location = 0) in vec2 uv;
+layout(location = 1) in vec4 color;
+layout(location = 0) out vec4 out_color;
+
+void main() {
+    float distance = texture(sdf_atlas, uv).r;
+    float edge_width = max(fwidth(distance), 1.0 / 255.0);
+    const float edge = 128.0 / 255.0;
+    float coverage = smoothstep(edge - edge_width, edge + edge_width, distance);
+    out_color = vec4(color.rgb, color.a * coverage);
+}

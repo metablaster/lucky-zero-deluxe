@@ -31,7 +31,6 @@ namespace roulette {
 		inst.position[1] = _bounds.y;
 		inst.size[0] = _bounds.width;
 		inst.size[1] = _bounds.height;
-		inst.number = static_cast<int32_t>(_number);
 
 		switch (_color) {
 			case CellColor::Red:

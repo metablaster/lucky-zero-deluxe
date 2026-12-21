@@ -42,6 +42,19 @@ namespace roulette {
 			static_cast<Window*>(glfwGetWindowUserPointer(window))->OnResize();
 		});
 
+		int img_width, img_height, channels;
+		unsigned char* pixels = stbi_load("assets/icons/roulette_32x32.png", &img_width, &img_height, &channels, 4); // Force RGBA
+		if (pixels == nullptr) {
+			std::cerr << "Failed to load window icon: " << stbi_failure_reason() << std::endl;
+		} else {
+			GLFWimage icon;
+			icon.width = img_width;
+			icon.height = img_height;
+			icon.pixels = pixels;
+			glfwSetWindowIcon(_window, 1, &icon);
+			stbi_image_free(pixels);
+		}
+
 		try {
 			_context.emplace(_window, title);
 			_swapchain.emplace(*_context, _window);
@@ -53,7 +66,7 @@ namespace roulette {
 
 			_frame_renderer.emplace(*_context, *_swapchain);
 			_texture.emplace(_context->GetPhysicalDevice(), _context->GetDevice(), _context->GetCommandPool(),
-				_context->GetGraphicsQueue(), "assets/Chip_50_64x64.png");
+				_context->GetGraphicsQueue(), "assets/icons/Chip_50_64x64.png");
 			_image_renderer.emplace(_swapchain->GetRenderPass(), _context->GetPipelineCache(), *_texture);
 
 			_grid_mesh.emplace(_context->GetAllocator());
@@ -94,15 +107,15 @@ namespace roulette {
 				{ 3, 1, VK_FORMAT_R32G32B32A32_SFLOAT,
 					static_cast<uint32_t>(offsetof(CellInstance, color)) },
 				{ 4, 1, VK_FORMAT_R32_UINT,
-					static_cast<uint32_t>(offsetof(CellInstance, flags)) },
-				{ 5, 1, VK_FORMAT_R32_SINT,
-					static_cast<uint32_t>(offsetof(CellInstance, number)) }
+					static_cast<uint32_t>(offsetof(CellInstance, flags)) }
 			};
 
 			_grid_pipeline.emplace(_context->GetDevice(), _swapchain->GetRenderPass(),
 				_context->GetPipelineCache(), grid_config);
 			_grid_renderer.emplace(_context->GetAllocator(), _grid_pipeline_layout,
 				*_grid_pipeline, *_grid_mesh, 38);
+			_font_renderer.emplace(*_context, _swapchain->GetRenderPass(),
+				_context->GetPipelineCache(), "assets/fonts/Encode_Sans_Condensed/EncodeSansCondensed-Regular.ttf");
 
 			InitImGui();
 		} catch (const vkException&) {
@@ -153,6 +166,12 @@ namespace roulette {
 
 		_grid_renderer->UpdateInstances(_grid_layout);
 		_grid_renderer->record(cmd, extent);
+		_font_renderer->BeginFrame();
+		for (const NumberCell& cell : _grid_layout.GetCells()) {
+			const std::string label = cell.GetNumber() == double_zero_pocket ? "00" : std::to_string(cell.GetNumber());
+			_font_renderer->AddText(label, cell.GetBounds(), 20.0F);
+		}
+		_font_renderer->Record(cmd, extent);
 		_image_renderer->Record(cmd, extent);
 		RenderUI();
 		ImGui_ImplVulkan_RenderDrawData(ImGui::GetDrawData(), cmd);
@@ -307,6 +326,7 @@ namespace roulette {
 		}
 
 		// Reverse dependency order: users of the device go before the device
+		_font_renderer.reset();
 		_grid_renderer.reset();
 		_grid_pipeline.reset();
 		if (_grid_pipeline_layout != VK_NULL_HANDLE && _context) {
