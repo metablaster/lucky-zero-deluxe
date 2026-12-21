@@ -1,0 +1,222 @@
+/*
+ * Lucky Zero Deluxe - a roulette game
+ * This file is part of roulette, see https://github.com/metablaster/roulette
+ * Released under the GPLv2, see https://github.com/metablaster/roulette/blob/master/LICENSE.md
+ *
+ * Copyright (C) 2026 metablaster zebal@protonmail.ch
+ */
+
+/**
+ * @file TableCell.hpp
+ * @brief TableCell class declaration
+ */
+
+#ifndef TABLE_CELL_HPP
+#define TABLE_CELL_HPP
+
+#include <cstdint> // uint32_t
+#include <string>  // std::string
+#include <variant> // std::variant
+
+namespace roulette {
+	/**
+	 * @brief Roulette pocket, with numeric pockets matching their underlying value
+	 */
+	enum class Pocket : uint8_t {
+		Zero        = 0,  ///< Single-zero pocket
+		One         = 1,  ///< Pocket 1
+		Two         = 2,  ///< Pocket 2
+		Three       = 3,  ///< Pocket 3
+		Four        = 4,  ///< Pocket 4
+		Five        = 5,  ///< Pocket 5
+		Six         = 6,  ///< Pocket 6
+		Seven       = 7,  ///< Pocket 7
+		Eight       = 8,  ///< Pocket 8
+		Nine        = 9,  ///< Pocket 9
+		Ten         = 10, ///< Pocket 10
+		Eleven      = 11, ///< Pocket 11
+		Twelve      = 12, ///< Pocket 12
+		Thirteen    = 13, ///< Pocket 13
+		Fourteen    = 14, ///< Pocket 14
+		Fifteen     = 15, ///< Pocket 15
+		Sixteen     = 16, ///< Pocket 16
+		Seventeen   = 17, ///< Pocket 17
+		Eighteen    = 18, ///< Pocket 18
+		Nineteen    = 19, ///< Pocket 19
+		Twenty      = 20, ///< Pocket 20
+		TwentyOne   = 21, ///< Pocket 21
+		TwentyTwo   = 22, ///< Pocket 22
+		TwentyThree = 23, ///< Pocket 23
+		TwentyFour  = 24, ///< Pocket 24
+		TwentyFive  = 25, ///< Pocket 25
+		TwentySix   = 26, ///< Pocket 26
+		TwentySeven = 27, ///< Pocket 27
+		TwentyEight = 28, ///< Pocket 28
+		TwentyNine  = 29, ///< Pocket 29
+		Thirty      = 30, ///< Pocket 30
+		ThirtyOne   = 31, ///< Pocket 31
+		ThirtyTwo   = 32, ///< Pocket 32
+		ThirtyThree = 33, ///< Pocket 33
+		ThirtyFour  = 34, ///< Pocket 34
+		ThirtyFive  = 35, ///< Pocket 35
+		ThirtySix   = 36, ///< Pocket 36
+		DoubleZero  = 37  ///< Double-zero pocket, displayed as "00"
+	};
+
+	/**
+	 * @brief Non-number cells displayed on the roulette table
+	 *
+	 * Payout markers and the corresponding bottom column labels have separate
+	 * identifiers, even though they refer to the same column wagers.
+	 */
+	enum class BetCell : uint8_t {
+		FirstDozen,   ///< Bottom label for the first number column
+		SecondDozen,  ///< Bottom label for the second number column
+		ThirdDozen,   ///< Bottom label for the third number column
+		FirstColumn,  ///< First right-side "2 to 1" marker
+		SecondColumn, ///< Second right-side "2 to 1" marker
+		ThirdColumn,  ///< Third right-side "2 to 1" marker
+		Low,          ///< 1 to 18 outside bet
+		Even,         ///< Even outside bet
+		Red,          ///< Red outside bet
+		Black,        ///< Black outside bet
+		Odd,          ///< Odd outside bet
+		High          ///< 19 to 36 outside bet
+	};
+
+	/** @brief Typed identity for a pocket or a non-number table cell */
+	using CellId = std::variant<Pocket, BetCell>;
+
+	/** @brief Background color category used when rendering a table cell */
+	enum class CellColor : uint8_t {
+		Red,   ///< Red pocket color
+		Black, ///< Black pocket color
+		Green  ///< Green pocket or table-felt color
+	};
+
+	/**
+	 * @brief Axis-aligned rectangle in layout coordinates
+	 *
+	 * The origin is the top-left corner and the rectangle covers
+	 * [x, x + width) horizontally and [y, y + height) vertically.
+	 */
+	struct Rect {
+		float x = 0.0F;      ///< Left edge
+		float y = 0.0F;      ///< Top edge
+		float width = 0.0F;  ///< Horizontal extent
+		float height = 0.0F; ///< Vertical extent
+
+		/**
+		 * @brief Tests whether a point lies inside the rectangle
+		 * @param px X coordinate of the point
+		 * @param py Y coordinate of the point
+		 * @return true if the point is inside the half-open bounds, false otherwise
+		 */
+		[[nodiscard]] bool contains(float px, float py) const noexcept {
+			return px >= x && px < x + width && py >= y && py < y + height;
+		}
+	};
+
+	/**
+	 * @brief Per-instance data uploaded to the GPU as the instance vertex buffer
+	 *
+	 * This plain-data struct layout must match the instance attributes in the pipeline.
+	 */
+	struct CellInstance {
+		float position[2]; ///< Top-left position of the cell
+		float size[2];     ///< Width and height of the cell
+		float color[4];    ///< RGBA color, components in the range [0, 1]
+		uint32_t flags;    ///< Bit set of CellFlags (bit 0: hovered, bit 1: winning)
+	};
+
+	/** @brief Bit flags stored in CellInstance::flags */
+	enum class CellFlags : uint32_t {
+		Hovered = 1U << 0, ///< Cell is under the pointer
+		Winning = 1U << 1  ///< Cell is marked as the winning pocket
+	};
+
+	/**
+	 * @brief A pocket or betting area displayed on the roulette table
+	 *
+	 * Stores the typed cell identity, display color, layout bounds, and interaction state.
+	 */
+	class TableCell {
+	public:
+		/**
+		 * @brief Constructs a table cell
+		 * @param id Pocket or betting-cell identity
+		 * @param color Background color category
+		 * @param bounds Layout rectangle
+		 */
+		TableCell(CellId id, CellColor color, Rect bounds);
+
+		/** @brief Default destructor */
+		~TableCell() = default;
+
+		/** @brief Gets the typed identity of this cell */
+		[[nodiscard]] inline const CellId& GetId() const noexcept {
+			return _id;
+		}
+
+		/** @brief Gets the display label for this pocket or betting cell */
+		[[nodiscard]] std::string GetLabel() const;
+
+		/** @brief Gets the color category of this cell */
+		[[nodiscard]] inline CellColor GetColor() const noexcept {
+			return _color;
+		}
+
+		/** @brief Gets the layout bounds of this cell */
+		[[nodiscard]] inline const Rect& GetBounds() const noexcept {
+			return _bounds;
+		}
+
+		/** @brief Sets the layout bounds of this cell */
+		inline void SetBounds(const Rect& bounds) noexcept {
+			_bounds = bounds;
+		}
+
+		/** @brief Sets whether this cell is hovered */
+		inline void SetHovered(bool hovered) noexcept {
+			_hovered = hovered;
+		}
+
+		/** @brief Sets whether this cell is marked as winning */
+		inline void SetWinning(bool winning) noexcept {
+			_winning = winning;
+		}
+
+		/** @brief Checks whether this cell is hovered */
+		[[nodiscard]] inline bool IsHovered() const noexcept {
+			return _hovered;
+		}
+
+		/** @brief Checks whether this cell is marked as winning */
+		[[nodiscard]] inline bool IsWinning() const noexcept {
+			return _winning;
+		}
+
+		/**
+		 * @brief Tests whether a mouse position falls inside the cell
+		 * @param mouse_x X coordinate of the mouse
+		 * @param mouse_y Y coordinate of the mouse
+		 * @return true if the point is inside the cell bounds, false otherwise
+		 */
+		[[nodiscard]] bool HitTest(float mouse_x, float mouse_y) const noexcept;
+
+		/**
+		 * @brief Builds the GPU instance data for this cell
+		 * @return CellInstance with position, size, color, and flags filled in
+		 */
+		[[nodiscard]] CellInstance ToInstance() const noexcept;
+
+	private:
+		CellId _id;            ///< Typed pocket or betting-cell identity
+		CellColor _color;      ///< Background color category
+		Rect _bounds;          ///< Layout rectangle
+		bool _hovered = false; ///< Hover state
+		bool _winning = false; ///< Winning state
+	};
+} // namespace roulette
+
+#endif // TABLE_CELL_HPP

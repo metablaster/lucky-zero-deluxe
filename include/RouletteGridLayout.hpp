@@ -1,5 +1,5 @@
 /*
- * roulette - a roulette game
+ * Lucky Zero Deluxe - a roulette game
  * This file is part of roulette, see https://github.com/metablaster/roulette
  * Released under the GPLv2, see https://github.com/metablaster/roulette/blob/master/LICENSE.md
  *
@@ -14,20 +14,15 @@
 #ifndef ROULETTE_GRID_LAYOUT_HPP
 #define ROULETTE_GRID_LAYOUT_HPP
 
-#include "NumberCell.hpp" // NumberCell
+#include "TableCell.hpp" // TableCell
 
-#include <cstddef>        // std::size_t
-#include <optional>       // std::optional
-#include <vector>         // std::vector
+#include <cstddef>       // std::size_t
+#include <optional>      // std::optional
+#include <vector>        // std::vector
 
 namespace roulette {
 	/**
-	 * @brief Value used for the double zero pocket (00) in the cell list
-	 */
-	inline constexpr int double_zero_pocket = -1;
-
-	/**
-	 * @brief Layout settings for the roulette table grid
+	 * @brief Layout settings for the roulette table
 	 */
 	struct LayoutConfig {
 		float margin_x = 16.0F;     ///< Horizontal margin between the window edge and the grid, in pixels
@@ -37,18 +32,18 @@ namespace roulette {
 	};
 
 	/**
-	 * @brief Arranges the roulette number cells into the table grid
+	 * @brief Arranges roulette pockets and betting areas on the table
 	 *
-	 * Owns the list of NumberCell objects and computes their bounds for a given window size
-	 * Numbers 1 to 36 are placed in a 3-row by 12-column grid, with the zero column on the left
-	 * Cell bounds are only valid after Rebuild() has been called, which CellAt() relies on
+	 * Places pockets 1 to 36 in a 3-row by 12-column grid, with zero pockets to
+	 * the left, column payout markers to the right, and betting areas below.
+	 * Cell bounds are only valid after rebuild() has been called.
 	 */
 	class RouletteGridLayout {
 	public:
 		/**
 		 * @brief Constructs the layout and creates the cells
 		 *
-		 * Cell bounds are empty until Rebuild() is called
+		 * Cell bounds are empty until rebuild() is called
 		 * @param config Layout settings to use
 		 */
 		explicit RouletteGridLayout(LayoutConfig config = { });
@@ -65,7 +60,7 @@ namespace roulette {
 		/**
 		 * @brief Replaces the layout settings and recreates the cells
 		 *
-		 * Bounds are recomputed for the most recent window size passed to Rebuild()
+		 * Bounds are recomputed for the most recent window size passed to rebuild()
 		 * @param config New layout settings
 		 */
 		void SetConfig(LayoutConfig config);
@@ -79,10 +74,10 @@ namespace roulette {
 		}
 
 		/**
-		 * @brief Gets all cells in the layout
+		 * @brief Gets all pockets and betting cells in the layout
 		 * @return Const reference to the cell list
 		 */
-		[[nodiscard]] inline const std::vector<NumberCell>& GetCells() const noexcept {
+		[[nodiscard]] inline const std::vector<TableCell>& GetCells() const noexcept {
 			return _cells;
 		}
 
@@ -92,7 +87,7 @@ namespace roulette {
 		 * @param mouse_y Y coordinate of the mouse, in pixels
 		 * @return Index of the first cell that contains the point,
 		 *         or an empty optional if none does
-		 *         or if Rebuild() has not been called yet
+		 *         or if rebuild() has not been called yet
 		 */
 		[[nodiscard]] std::optional<std::size_t> CellAt(float mouse_x, float mouse_y) const;
 
@@ -105,15 +100,15 @@ namespace roulette {
 
 	private:
 		/**
-		 * @brief Creates the NumberCell objects for the current configuration
+		 * @brief Creates the pocket and betting-cell objects for the configuration
 		 */
 		void BuildCells();
 
-		LayoutConfig _config;           ///< Current layout settings
-		std::vector<NumberCell> _cells; ///< All cells on the table
-		float _window_width = 0.0F;     ///< Width passed to the last Rebuild() call, in pixels
-		float _window_height = 0.0F;    ///< Height passed to the last Rebuild() call, in pixels
-		bool _laid_out = false;         ///< true once Rebuild() has computed the cell bounds
+		LayoutConfig _config;          ///< Current layout settings
+		std::vector<TableCell> _cells; ///< All cells on the table
+		float _window_width = 0.0F;    ///< Width passed to the last rebuild() call, in pixels
+		float _window_height = 0.0F;   ///< Height passed to the last rebuild() call, in pixels
+		bool _laid_out = false;        ///< true once rebuild() has computed the cell bounds
 	};
 } // namespace roulette
 

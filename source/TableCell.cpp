@@ -1,0 +1,96 @@
+/*
+ * Lucky Zero Deluxe - a roulette game
+ * This file is part of roulette, see https://github.com/metablaster/roulette
+ * Released under the GPLv2, see https://github.com/metablaster/roulette/blob/master/LICENSE.md
+ *
+ * Copyright (C) 2026 metablaster zebal@protonmail.ch
+ */
+
+/**
+ * @file TableCell.cpp
+ * @brief TableCell class definition
+ */
+
+#include "pch.hpp"       // Precompiled header
+
+#include "TableCell.hpp" // Main header
+
+#include <utility>       // std::move, std::unreachable
+
+namespace roulette {
+	TableCell::TableCell(CellId id, CellColor color, Rect bounds) :
+		_id(std::move(id)),
+		_color(color),
+		_bounds(bounds) { }
+
+	std::string TableCell::GetLabel() const {
+		if (const auto* pocket = std::get_if<Pocket>(&_id)) {
+			if (*pocket == Pocket::DoubleZero) {
+				return "00";
+			}
+			return std::to_string(std::to_underlying(*pocket));
+		}
+
+		switch (std::get<BetCell>(_id)) {
+			case BetCell::FirstDozen:
+				return "1st 12";
+			case BetCell::SecondDozen:
+				return "2nd 12";
+			case BetCell::ThirdDozen:
+				return "3rd 12";
+			case BetCell::FirstColumn:
+			case BetCell::SecondColumn:
+			case BetCell::ThirdColumn:
+				return "2 to 1";
+			case BetCell::Low:
+				return "1 to 18";
+			case BetCell::Even:
+				return "Even";
+			case BetCell::Red:
+				return "Red";
+			case BetCell::Black:
+				return "Black";
+			case BetCell::Odd:
+				return "Odd";
+			case BetCell::High:
+				return "19-36";
+		}
+		std::unreachable();
+	}
+
+	bool TableCell::HitTest(float mouse_x, float mouse_y) const noexcept {
+		return _bounds.contains(mouse_x, mouse_y);
+	}
+
+	CellInstance TableCell::ToInstance() const noexcept {
+		CellInstance inst{ };
+		inst.position[0] = _bounds.x;
+		inst.position[1] = _bounds.y;
+		inst.size[0] = _bounds.width;
+		inst.size[1] = _bounds.height;
+
+		switch (_color) {
+			case CellColor::Red:
+				inst.color[0] = 0.70F;
+				inst.color[1] = 0.02F;
+				inst.color[2] = 0.03F;
+				break;
+			case CellColor::Black:
+				inst.color[0] = 0.0F;
+				inst.color[1] = 0.0F;
+				inst.color[2] = 0.0F;
+				break;
+			case CellColor::Green:
+				inst.color[0] = 0.0F;
+				inst.color[1] = 0.34F;
+				inst.color[2] = 0.12F;
+				break;
+		}
+		inst.color[3] = 1.0F;
+
+		inst.flags = 0;
+		if (_hovered) inst.flags |= std::to_underlying(CellFlags::Hovered);
+		if (_winning) inst.flags |= std::to_underlying(CellFlags::Winning);
+		return inst;
+	}
+} // namespace roulette

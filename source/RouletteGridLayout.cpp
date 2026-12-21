@@ -1,5 +1,5 @@
 /*
- * roulette - a roulette game
+ * Lucky Zero Deluxe - a roulette game
  * This file is part of roulette, see https://github.com/metablaster/roulette
  * Released under the GPLv2, see https://github.com/metablaster/roulette/blob/master/LICENSE.md
  *
@@ -13,10 +13,13 @@
 
 #include "RouletteGridLayout.hpp" // Main header
 
+#include <utility>                // std::to_underlying
+
 namespace roulette {
 	namespace {
-		constexpr int column_count = 12; // number columns, excluding the zero column
-		constexpr int row_count = 3;
+		constexpr int number_column_count = 12;
+		constexpr int number_row_count = 3;
+		constexpr int lower_bet_row_count = 2;
 
 		// Row 0 (top): 3, 6, ..., 36
 		// Row 1 (middle): 2, 5, ..., 35
@@ -47,19 +50,32 @@ namespace roulette {
 		_window_height = window_height;
 		_laid_out = true;
 
-		// 13 columns total: one zero column plus 12 number columns
-		constexpr int total_columns = column_count + 1;
+		// One zero column, 12 number columns, and one payout column
+		constexpr int total_columns = number_column_count + 2;
+		constexpr int total_rows = number_row_count + lower_bet_row_count;
 
 		const float usable_width = std::max(0.0F, window_width - 2.0F * _config.margin_x);
 		const float usable_height = std::max(0.0F, window_height - 2.0F * _config.margin_y);
 
 		const float cell_width = std::max(
-			0.0F, (usable_width - _config.gap * static_cast<float>(total_columns - 1)) / static_cast<float>(total_columns));
+			0.0F,
+			(usable_width - _config.gap * static_cast<float>(total_columns - 1)) /
+				static_cast<float>(total_columns));
 		const float cell_height = std::max(
-			0.0F, (usable_height - _config.gap * static_cast<float>(row_count - 1)) / static_cast<float>(row_count));
+			0.0F,
+			(usable_height - _config.gap * static_cast<float>(total_rows - 1)) /
+				static_cast<float>(total_rows));
 
-		// Height of one half of the zero column when split for the "00" pocket.
-		const float half_height = std::max(0.0F, (usable_height - _config.gap) / 2.0F);
+		const float number_table_height =
+			cell_height * static_cast<float>(number_row_count) + _config.gap * static_cast<float>(number_row_count - 1);
+		const float half_zero_height = std::max(0.0F, (number_table_height - _config.gap) / 2.0F);
+		const float number_grid_x = _config.margin_x + cell_width + _config.gap;
+		const float number_grid_width =
+			cell_width * static_cast<float>(number_column_count) + _config.gap * static_cast<float>(number_column_count - 1);
+		const float column_bet_width =
+			std::max(0.0F, (number_grid_width - 2.0F * _config.gap) / 3.0F);
+		const float outside_bet_width =
+			std::max(0.0F, (number_grid_width - 5.0F * _config.gap) / 6.0F);
 
 		auto ColumnX = [&](int col) {
 			return _config.margin_x + static_cast<float>(col) * (cell_width + _config.gap);
@@ -69,37 +85,96 @@ namespace roulette {
 			return _config.margin_y + static_cast<float>(row) * (cell_height + _config.gap);
 		};
 
-		for (auto& cell : _cells) {
-			const int number = cell.GetNumber();
+		auto SetColumnBetBounds = [&](TableCell& cell, int index) {
+			cell.SetBounds(Rect{
+				number_grid_x + static_cast<float>(index) * (column_bet_width + _config.gap),
+				RowY(number_row_count),
+				column_bet_width,
+				cell_height });
+		};
 
-			if (number >= 1) {
-				cell.SetBounds(Rect{
-					ColumnX(ColumnOf(number) + 1),
-					RowY(RowOf(number)),
-					cell_width,
-					cell_height });
-			} else if (number == 0) {
-				if (_config.american_zero) {
-					// Top half of the zero column
-					cell.SetBounds(Rect{ ColumnX(0), _config.margin_y, cell_width, half_height });
+		auto SetPayoutBounds = [&](TableCell& cell, int row) {
+			cell.SetBounds(Rect{
+				ColumnX(number_column_count + 1),
+				RowY(row),
+				cell_width,
+				cell_height });
+		};
+
+		auto SetOutsideBetBounds = [&](TableCell& cell, int index) {
+			cell.SetBounds(Rect{
+				number_grid_x + static_cast<float>(index) * (outside_bet_width + _config.gap),
+				RowY(number_row_count + 1),
+				outside_bet_width,
+				cell_height });
+		};
+
+		for (auto& cell : _cells) {
+			if (const auto* pocket = std::get_if<Pocket>(&cell.GetId())) {
+				if (*pocket == Pocket::Zero) {
+					const float height = _config.american_zero ? half_zero_height : number_table_height;
+					cell.SetBounds(Rect{ ColumnX(0), _config.margin_y, cell_width, height });
+				} else if (*pocket == Pocket::DoubleZero) {
+					cell.SetBounds(Rect{
+						ColumnX(0),
+						_config.margin_y + half_zero_height + _config.gap,
+						cell_width,
+						half_zero_height });
 				} else {
-					// Single zero spans all three rows
-					cell.SetBounds(Rect{ ColumnX(0), _config.margin_y, cell_width, usable_height });
+					const int number = static_cast<int>(std::to_underlying(*pocket));
+					cell.SetBounds(Rect{
+						ColumnX(ColumnOf(number) + 1),
+						RowY(RowOf(number)),
+						cell_width,
+						cell_height });
 				}
-			} else if (number == double_zero_pocket) {
-				// Bottom half of the zero column
-				cell.SetBounds(Rect{
-					ColumnX(0),
-					_config.margin_y + half_height + _config.gap,
-					cell_width,
-					half_height });
+				continue;
+			}
+
+			switch (std::get<BetCell>(cell.GetId())) {
+				case BetCell::FirstDozen:
+					SetColumnBetBounds(cell, 0);
+					break;
+				case BetCell::SecondDozen:
+					SetColumnBetBounds(cell, 1);
+					break;
+				case BetCell::ThirdDozen:
+					SetColumnBetBounds(cell, 2);
+					break;
+				case BetCell::FirstColumn:
+					SetPayoutBounds(cell, 0);
+					break;
+				case BetCell::SecondColumn:
+					SetPayoutBounds(cell, 1);
+					break;
+				case BetCell::ThirdColumn:
+					SetPayoutBounds(cell, 2);
+					break;
+				case BetCell::Low:
+					SetOutsideBetBounds(cell, 0);
+					break;
+				case BetCell::Even:
+					SetOutsideBetBounds(cell, 1);
+					break;
+				case BetCell::Red:
+					SetOutsideBetBounds(cell, 2);
+					break;
+				case BetCell::Black:
+					SetOutsideBetBounds(cell, 3);
+					break;
+				case BetCell::Odd:
+					SetOutsideBetBounds(cell, 4);
+					break;
+				case BetCell::High:
+					SetOutsideBetBounds(cell, 5);
+					break;
 			}
 		}
 	}
 
 	void RouletteGridLayout::SetConfig(LayoutConfig config) {
 		_config = config;
-		// The number of cells depends on american_zero, so the cell list is rebuilt too
+		// The pocket list depends on american_zero, so rebuild the cell list too
 		BuildCells();
 
 		if (_laid_out) {
@@ -153,13 +228,26 @@ namespace roulette {
 
 		for (int number = 1; number <= 36; ++number) {
 			const CellColor color = IsRed(number) ? CellColor::Red : CellColor::Black;
-			_cells.emplace_back(number, color, Rect{ });
+			_cells.emplace_back(static_cast<Pocket>(number), color, Rect{ });
 		}
 
-		_cells.emplace_back(0, CellColor::Green, Rect{ });
+		_cells.emplace_back(Pocket::Zero, CellColor::Green, Rect{ });
 
 		if (_config.american_zero) {
-			_cells.emplace_back(double_zero_pocket, CellColor::Green, Rect{ });
+			_cells.emplace_back(Pocket::DoubleZero, CellColor::Green, Rect{ });
 		}
+
+		_cells.emplace_back(BetCell::FirstColumn, CellColor::Green, Rect{ });
+		_cells.emplace_back(BetCell::SecondColumn, CellColor::Green, Rect{ });
+		_cells.emplace_back(BetCell::ThirdColumn, CellColor::Green, Rect{ });
+		_cells.emplace_back(BetCell::FirstDozen, CellColor::Green, Rect{ });
+		_cells.emplace_back(BetCell::SecondDozen, CellColor::Green, Rect{ });
+		_cells.emplace_back(BetCell::ThirdDozen, CellColor::Green, Rect{ });
+		_cells.emplace_back(BetCell::Low, CellColor::Green, Rect{ });
+		_cells.emplace_back(BetCell::Even, CellColor::Green, Rect{ });
+		_cells.emplace_back(BetCell::Red, CellColor::Green, Rect{ });
+		_cells.emplace_back(BetCell::Black, CellColor::Green, Rect{ });
+		_cells.emplace_back(BetCell::Odd, CellColor::Green, Rect{ });
+		_cells.emplace_back(BetCell::High, CellColor::Green, Rect{ });
 	}
 } // namespace roulette

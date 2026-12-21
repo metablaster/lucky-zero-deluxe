@@ -1,5 +1,5 @@
 /*
- * roulette - a roulette game
+ * Lucky Zero Deluxe - a roulette game
  * This file is part of roulette, see https://github.com/metablaster/roulette
  * Released under the GPLv2, see https://github.com/metablaster/roulette/blob/master/LICENSE.md
  *
@@ -113,7 +113,7 @@ namespace roulette {
 			_grid_pipeline.emplace(_context->GetDevice(), _swapchain->GetRenderPass(),
 				_context->GetPipelineCache(), grid_config);
 			_grid_renderer.emplace(_context->GetAllocator(), _grid_pipeline_layout,
-				*_grid_pipeline, *_grid_mesh, 38);
+				*_grid_pipeline, *_grid_mesh, 50);
 			_font_renderer.emplace(*_context, _swapchain->GetRenderPass(),
 				_context->GetPipelineCache(), "assets/fonts/Encode_Sans_Condensed/EncodeSansCondensed-Regular.ttf");
 
@@ -167,9 +167,8 @@ namespace roulette {
 		_grid_renderer->UpdateInstances(_grid_layout);
 		_grid_renderer->record(cmd, extent);
 		_font_renderer->BeginFrame();
-		for (const NumberCell& cell : _grid_layout.GetCells()) {
-			const std::string label = cell.GetNumber() == double_zero_pocket ? "00" : std::to_string(cell.GetNumber());
-			_font_renderer->AddText(label, cell.GetBounds(), 20.0F);
+		for (const TableCell& cell : _grid_layout.GetCells()) {
+			_font_renderer->AddText(cell.GetLabel(), cell.GetBounds(), 20.0F);
 		}
 		_font_renderer->Record(cmd, extent);
 		_image_renderer->Record(cmd, extent);

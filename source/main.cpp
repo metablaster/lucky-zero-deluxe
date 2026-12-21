@@ -1,5 +1,5 @@
 /*
- * roulette - a roulette game
+ * Lucky Zero Deluxe - a roulette game
  * This file is part of roulette, see https://github.com/metablaster/roulette
  * Released under the GPLv2, see https://github.com/metablaster/roulette/blob/master/LICENSE.md
  *
@@ -37,7 +37,7 @@ int main(/* int argc, char* argv[] */) {
 		constexpr int width = 500;
 		constexpr int height = 300;
 
-		window = new Window(width, height, "Vulkan");
+		window = new Window(width, height, "Lucky Zero Deluxe");
 		window->Run();
 		status = EXIT_SUCCESS;
 	} catch (const vkException& ex) {
