@@ -78,8 +78,8 @@ namespace roulette {
 		ThirdColumn,  ///< The third column (3,6,9,...,36), "2 to 1" payout marker
 		Low,          ///< 1 to 18, "1 to 18" payout marker
 		Even,         ///< Even numbers, "EVEN" payout marker
-		Red,          ///< Red pocket, "RED" payout marker
-		Black,        ///< Black pocket, "BLACK" payout marker
+		Red,          ///< Red pocket, red diamond payout marker
+		Black,        ///< Black pocket, black diamond payout marker
 		Odd,          ///< Odd numbers, "ODD" payout marker
 		High          ///< 19 to 36, "19 to 36" payout marker
 	};
@@ -126,13 +126,15 @@ namespace roulette {
 		float position[2];   ///< Top-left position of the cell
 		float size[2];       ///< Width and height of the cell
 		float color[4];      ///< RGBA color, components in the range [0, 1]
-		std::uint32_t flags; ///< Bit set of CellFlags (bit 0: hovered, bit 1: winning)
+		std::uint32_t flags; ///< Bit set of CellFlags (bits 0-1: state, bits 2-3: red/black diamond)
 	};
 
 	/** @brief Bit flags stored in CellInstance::flags */
 	enum class CellFlags : std::uint32_t {
-		Hovered = 1U << 0, ///< Cell is under the chip icon and should be highlighted
-		Winning = 1U << 1  ///< Cell is in the highlighted phase of its win animation
+		Hovered      = 1U << 0, ///< Cell is under the chip icon and should be highlighted
+		Winning      = 1U << 1, ///< Cell is in the highlighted phase of its win animation
+		RedDiamond   = 1U << 2, ///< Render a red diamond marker in this cell
+		BlackDiamond = 1U << 3  ///< Render a black diamond marker in this cell
 	};
 
 	/**

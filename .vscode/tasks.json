@@ -273,11 +273,11 @@
 			"linux": {
 				"command": "${workspaceFolder}/scripts/nasm.sh",
 				"args": [
+					// Script arguments
 					"${input:assembler}",
 					"${workspaceFolder}",
 					"${input:configuration}",
 					"${input:platform}",
-					// Assembler flags
 					"${input:assemblerShVariantFlags}",
 					"${input:assemblerShPlatformFlags}"
 				],
@@ -354,6 +354,31 @@
 			},
 			"dependsOrder": "sequence",
 			"dependsOn": []
+		},
+		{
+			"label": "shader: compile all",
+			"detail": "Compile all shader files",
+			"type": "shell",
+			"command": "${workspaceFolder}/scripts/shader.sh",
+			"args": [
+				// Script arguments
+				"${input:shaderCompiler}",
+				"${input:shaderCompilerOptions}",
+				"${workspaceFolder}"
+			],
+			"presentation": {
+				"showReuseMessage": false,
+				"revealProblems": "never"
+			},
+			"runOptions": {
+				"instanceLimit": 1,
+				"reevaluateOnRerun": true,
+				"runOn": "default"
+			},
+			"dependsOrder": "sequence",
+			"dependsOn": [
+				"project: directory structure"
+			]
 		},
 		//
 		// Compiler tasks
@@ -855,6 +880,7 @@
 			},
 			"dependsOrder": "sequence",
 			"dependsOn": [
+				"shader: compile all",
 				"asm: assemble all",
 				"cpp: compile all",
 				"link: gui executable"

@@ -205,7 +205,7 @@ namespace roulette {
 		}
 
 		const Rect& pocket_bounds = one_pocket->GetBounds();
-		_image_renderer->SetDisplayHeight(0.8F * std::min(pocket_bounds.width, pocket_bounds.height));
+		_image_renderer->SetDisplayHeight(0.85F * std::min(pocket_bounds.width, pocket_bounds.height));
 		UpdateImageDrag(extent);
 
 		if (!_dragging && _placed_bet_index) {

@@ -59,7 +59,8 @@
 		//
 		"glslc-linux": "/usr/bin/glslc",
 		"glslc-windows": "C:\\VulkanSDK\\<version>\\Bin\\glslc.exe",
-		"glslcOptions": "",
+		"glslcDebugOptions": "-c -g -O0 --target-env=vulkan1.4",
+		"glslcReleaseOptions": "-c -O --target-env=vulkan1.4",
 		//
 		// g++ toolchain
 		//
@@ -233,7 +234,7 @@
 				"assembler": "${nasmLinux}",
 				// Shader compiler
 				"shaderCompiler": "${glslc-linux}",
-				"shaderCompilerOptions": "${glslcOptions}",
+				"shaderCompilerOptions": "${glslcDebugOptions}",
 				// Linux NASM flags
 				"assemblerVariantFlags": "${nasmLinuxDebugFlags}",
 				"assemblerPlatformFlags": "${nasmLinuxX64Flags}",
@@ -330,7 +331,7 @@
 				"assembler": "${nasmLinux}",
 				// Shader compiler
 				"shaderCompiler": "${glslc-linux}",
-				"shaderCompilerOptions": "${glslcOptions}",
+				"shaderCompilerOptions": "${glslcReleaseOptions}",
 				// Linux NASM flags
 				"assemblerVariantFlags": "${nasmLinuxReleaseFlags}",
 				"assemblerPlatformFlags": "${nasmLinuxX64Flags}",
@@ -419,7 +420,7 @@
 				"assembler": "${nasmWindows}",
 				// Shader compiler
 				"shaderCompiler": "${glslc-windows}",
-				"shaderCompilerOptions": "${glslcOptions}",
+				"shaderCompilerOptions": "${glslcDebugOptions}",
 				// Windows NASM flags
 				"assemblerVariantFlags": "${nasmWindowsDebugFlags}",
 				"assemblerPlatformFlags": "${nasmWindowsX64Flags}",
@@ -502,7 +503,7 @@
 				"assembler": "${nasmWindows}",
 				// Shader compiler
 				"shaderCompiler": "${glslc-windows}",
-				"shaderCompilerOptions": "${glslcOptions}",
+				"shaderCompilerOptions": "${glslcReleaseOptions}",
 				// Windows NASM flags
 				"assemblerVariantFlags": "${nasmWindowsReleaseFlags}",
 				"assemblerPlatformFlags": "${nasmWindowsX64Flags}",

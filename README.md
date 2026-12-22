@@ -1,5 +1,5 @@
 
-# roulette
+# Lucky Zero Deluxe
 
 An attempt to create a roulette game from zero using `Vulkan`, `ImGui` and `GLFW`.
 
@@ -48,7 +48,7 @@ No tests at all were done on Windows or Mac, but with a bit of tweaks it should 
 
 ## License
 
-The source code including shaders is released under the GPLv2
+The source code including shaders is released under the [GPLv2](https://github.com/metablaster/roulette/blob/master/LICENSE.md)
 
 License for icons and fonts:
 

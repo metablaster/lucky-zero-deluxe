@@ -58,9 +58,9 @@ namespace roulette {
 			case OutsideBetCell::Even:
 				return "EVEN";
 			case OutsideBetCell::Red:
-				return "RED";
+				return "";
 			case OutsideBetCell::Black:
-				return "BLACK";
+				return "";
 			case OutsideBetCell::Odd:
 				return "ODD";
 			case OutsideBetCell::High:
@@ -123,6 +123,14 @@ namespace roulette {
 				if ((elapsed_ms / winning_blink_phase.count()) % 2 != 0) {
 					inst.flags |= std::to_underlying(CellFlags::Winning);
 				}
+			}
+		}
+
+		if (const auto* bet_cell = std::get_if<OutsideBetCell>(&_id)) {
+			if (*bet_cell == OutsideBetCell::Red) {
+				inst.flags |= std::to_underlying(CellFlags::RedDiamond);
+			} else if (*bet_cell == OutsideBetCell::Black) {
+				inst.flags |= std::to_underlying(CellFlags::BlackDiamond);
 			}
 		}
 

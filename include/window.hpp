@@ -71,8 +71,8 @@ namespace roulette {
 		 */
 		void Run();
 
-		static constexpr int min_width = 640;  ///< Minimum window width in pixels
-		static constexpr int min_height = 400; ///< Minimum window height in pixels
+		static constexpr int min_width = 900;  ///< Minimum window width in pixels
+		static constexpr int min_height = 450; ///< Minimum window height in pixels
 
 		/**
 		 * @brief Set the Window icon
