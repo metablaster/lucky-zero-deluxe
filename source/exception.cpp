@@ -11,9 +11,11 @@
  * @brief vkException class definition
  */
 
-#include "pch.hpp"       // Precompiled header
+#include "pch.hpp"                        // Precompiled header
 
-#include "exception.hpp" // Main header
+#include "exception.hpp"                  // Main header
+
+#include <vulkan/vk_enum_string_helper.h> // string_VkResult
 
 namespace roulette {
 	vkException::vkException(const std::string& message, const VkResult& result) {

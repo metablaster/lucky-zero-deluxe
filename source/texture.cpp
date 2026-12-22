@@ -11,11 +11,20 @@
  * @brief Texture class definition
  */
 
-#include "pch.hpp"       // Precompiled header
+#include "pch.hpp"         // Precompiled header
 
-#include "texture.hpp"   // Main header
+#include "texture.hpp"     // Main header
 
-#include "exception.hpp" // vkException
+#include "exception.hpp"   // vkException
+
+#include <stb/stb_image.h> // stbi_load, stbi_image_free
+
+#include <algorithm>       // std::clamp
+#include <cmath>           // std::floor, std::isfinite
+#include <cstddef>         // std::size_t
+#include <cstring>         // std::memcpy
+#include <memory>          // std::unique_ptr
+#include <stdexcept>       // std::runtime_error
 
 namespace roulette {
 	Texture::Texture(VkPhysicalDevice phy_device, VkDevice device, VkCommandPool pool, VkQueue queue, const std::string& path) :
@@ -23,7 +32,9 @@ namespace roulette {
 		int width = 0, height = 0, channels = 0;
 
 		// Force 4 channels so the data matches VK_FORMAT_R8G8B8A8_SRGB
-		stbi_uc* pixels = stbi_load(path.c_str(), &width, &height, &channels, STBI_rgb_alpha);
+		std::unique_ptr<stbi_uc, decltype(&stbi_image_free)> pixels(
+			stbi_load(path.c_str(), &width, &height, &channels, STBI_rgb_alpha),
+			&stbi_image_free);
 		if (pixels == nullptr) {
 			destroy();
 			throw std::runtime_error("Failed to load image " + path + ": " + stbi_failure_reason());
@@ -31,6 +42,11 @@ namespace roulette {
 
 		_width = static_cast<uint32_t>(width);
 		_height = static_cast<uint32_t>(height);
+		_alpha.resize(static_cast<std::size_t>(_width) * _height);
+		for (std::size_t i = 0; i < _alpha.size(); ++i) {
+			_alpha[i] = pixels.get()[i * 4 + 3];
+		}
+
 		const VkDeviceSize size = static_cast<VkDeviceSize>(width) * height * 4;
 
 		// Staging buffer in host-visible memory
@@ -46,9 +62,8 @@ namespace roulette {
 			throw vkException("Failed to create texture image", result);
 		}
 
-		memcpy(data, pixels, static_cast<size_t>(size));
+		std::memcpy(data, pixels.get(), static_cast<std::size_t>(size));
 		vkUnmapMemory(_device, staging_mem);
-		stbi_image_free(pixels);
 
 		// Device-local image. The sRGB format matches the sRGB swapchain, so colours come out correct
 		VkImageCreateInfo ici{ };
@@ -174,6 +189,30 @@ namespace roulette {
 
 	Texture::~Texture() {
 		destroy();
+	}
+
+	bool Texture::IsVisibleAt(float u, float v) const noexcept {
+		if (_width == 0 || _height == 0 || !std::isfinite(u) || !std::isfinite(v) || u < 0.0F || u > 1.0F || v < 0.0F || v > 1.0F) {
+			return false;
+		}
+
+		const float sample_x = std::clamp(
+			u * static_cast<float>(_width) - 0.5F, 0.0F, static_cast<float>(_width - 1));
+		const float sample_y = std::clamp(
+			v * static_cast<float>(_height) - 0.5F, 0.0F, static_cast<float>(_height - 1));
+		const uint32_t x0 = static_cast<uint32_t>(std::floor(sample_x));
+		const uint32_t y0 = static_cast<uint32_t>(std::floor(sample_y));
+		const uint32_t x1 = std::min(x0 + 1, _width - 1);
+		const uint32_t y1 = std::min(y0 + 1, _height - 1);
+		const float tx = sample_x - static_cast<float>(x0);
+		const float ty = sample_y - static_cast<float>(y0);
+
+		const auto alpha_at = [this](uint32_t x, uint32_t y) {
+			return static_cast<float>(_alpha[static_cast<std::size_t>(y) * _width + x]);
+		};
+		const float top_alpha = alpha_at(x0, y0) * (1.0F - tx) + alpha_at(x1, y0) * tx;
+		const float bottom_alpha = alpha_at(x0, y1) * (1.0F - tx) + alpha_at(x1, y1) * tx;
+		return top_alpha * (1.0F - ty) + bottom_alpha * ty > 0.0F;
 	}
 
 	void Texture::CreateBuffer(

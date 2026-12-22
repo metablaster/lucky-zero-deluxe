@@ -16,7 +16,9 @@
 
 #include "TableCell.hpp" // TableCell
 
+#include <bitset>        // std::bitset
 #include <cstddef>       // std::size_t
+#include <cstdint>       // uint8_t
 #include <optional>      // std::optional
 #include <vector>        // std::vector
 
@@ -29,6 +31,34 @@ namespace roulette {
 		float margin_y = 16.0F;     ///< Vertical margin between the window edge and the grid, in pixels
 		float gap = 4.0F;           ///< Spacing between adjacent cells, in pixels
 		bool american_zero = false; ///< false: single zero only, true: zero and double zero
+	};
+
+	/** @brief Category of roulette wager represented by a hit-test spot */
+	enum class BetType : uint8_t {
+		Basket,   ///< American five-number bet
+		Trio,     ///< Three-number bet including zero
+		Corner,   ///< Four neighboring number pockets
+		SixLine,  ///< Two adjacent streets
+		Street,   ///< Three neighboring pockets in one street
+		Split,    ///< Two neighboring pockets
+		Straight, ///< One pocket
+		Dozen,    ///< One of the three groups of twelve numbers
+		Column,   ///< One of the three table columns
+		Outside   ///< Low/high, even/odd, or red/black
+	};
+
+	/**
+	 * @brief A distinct wager target and the pockets covered by that wager
+	 *
+	 * Hit bounds are separate from the visible cell bounds. The pocket bitset uses
+	 * Pocket's underlying values as indices; display_cell is set for labeled
+	 * dozen, column, and outside-bet regions.
+	 */
+	struct BetSpot {
+		BetType type;                        ///< Wager category
+		Rect hit_bounds;                     ///< Pointer hit region, independent of drawn pocket rectangles
+		std::bitset<38> pockets;             ///< Roulette pockets covered by this wager
+		std::optional<BetCell> display_cell; ///< Associated visible non-number cell, if any
 	};
 
 	/**
@@ -82,7 +112,9 @@ namespace roulette {
 		}
 
 		/**
-		 * @brief Finds the cell under a mouse position
+		 * @brief Finds the visible table cell under a mouse position
+		 *
+		 * Use BetSpotAt() to find a wager target spanning one or more pockets.
 		 * @param mouse_x X coordinate of the mouse, in pixels
 		 * @param mouse_y Y coordinate of the mouse, in pixels
 		 * @return Index of the first cell that contains the point,
@@ -90,6 +122,40 @@ namespace roulette {
 		 *         or if rebuild() has not been called yet
 		 */
 		[[nodiscard]] std::optional<std::size_t> CellAt(float mouse_x, float mouse_y) const;
+
+		/**
+		 * @brief Finds the wager target under a mouse position
+		 * @param mouse_x X coordinate of the mouse, in pixels
+		 * @param mouse_y Y coordinate of the mouse, in pixels
+		 * @return Index of the most-specific matching bet spot, or empty if none matches
+		 */
+		[[nodiscard]] std::optional<std::size_t> BetSpotAt(float mouse_x, float mouse_y) const noexcept;
+
+		/**
+		 * @brief Finds the most-specific wager target overlapped by a rectangle
+		 *
+		 * Split, street, and six-line bets require at least half the rectangle's
+		 * width and height to overlap their hit region. Bottom-edge street/six-line
+		 * bets must also reach the gap below the number grid. Standard corner bets
+		 * require overlap with all four pocket cells.
+		 * @param hit_bounds Rectangle in layout pixels
+		 * @return Index of the most-specific overlapping bet spot, or empty if none overlaps
+		 */
+		[[nodiscard]] std::optional<std::size_t> BetSpotAt(const Rect& hit_bounds) const noexcept;
+
+		/**
+		 * @brief Gets all wager targets and their covered pockets
+		 * @return Const reference to the bet spot list
+		 */
+		[[nodiscard]] inline const std::vector<BetSpot>& GetBetSpots() const noexcept {
+			return _bet_spots;
+		}
+
+		/**
+		 * @brief Highlights every pocket and label covered by one wager target
+		 * @param bet_index Index to highlight, or empty to clear all hover highlights
+		 */
+		void SetHoveredBet(std::optional<std::size_t> bet_index) noexcept;
 
 		/**
 		 * @brief Checks whether a number is red on a roulette wheel
@@ -104,11 +170,15 @@ namespace roulette {
 		 */
 		void BuildCells();
 
-		LayoutConfig _config;          ///< Current layout settings
-		std::vector<TableCell> _cells; ///< All cells on the table
-		float _window_width = 0.0F;    ///< Width passed to the last rebuild() call, in pixels
-		float _window_height = 0.0F;   ///< Height passed to the last rebuild() call, in pixels
-		bool _laid_out = false;        ///< true once rebuild() has computed the cell bounds
+		/** @brief Recreates wager hit regions from the current cell bounds */
+		void BuildBetSpots();
+
+		LayoutConfig _config;            ///< Current layout settings
+		std::vector<TableCell> _cells;   ///< All visible cells on the table
+		std::vector<BetSpot> _bet_spots; ///< Hit regions and pocket sets for every wager
+		float _window_width = 0.0F;      ///< Width passed to the last rebuild() call, in pixels
+		float _window_height = 0.0F;     ///< Height passed to the last rebuild() call, in pixels
+		bool _laid_out = false;          ///< true once rebuild() has computed the cell bounds
 	};
 } // namespace roulette
 

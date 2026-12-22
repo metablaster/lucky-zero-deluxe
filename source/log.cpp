@@ -15,6 +15,20 @@
 
 #include "log.hpp" // Main header
 
+#ifdef __linux__
+	#include <pwd.h>    // getpwuid
+	#include <time.h>   // localtime_r
+	#include <unistd.h> // getuid
+#endif
+
+#include <chrono>     // std::chrono
+#include <cstdlib>    // std::getenv
+#include <ctime>      // std::time_t, std::tm
+#include <filesystem> // std::filesystem
+#include <iomanip>    // std::put_time
+#include <iostream>   // std::cerr, std::endl
+#include <sstream>    // std::ostringstream
+
 namespace roulette {
 	Log log = Log("roulette.log");
 

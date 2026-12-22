@@ -11,13 +11,19 @@
  * @brief FrameRenderer class definition
  */
 
-#include "pch.hpp"           // Precompiled header
+#include "pch.hpp"                        // Precompiled header
 
-#include "FrameRenderer.hpp" // Main header
+#include "FrameRenderer.hpp"              // Main header
 
-#include "Swapchain.hpp"     // Swapchain
-#include "VulkanContext.hpp" // VulkanContext
-#include "exception.hpp"     // vkException
+#include "Swapchain.hpp"                  // Swapchain
+#include "VulkanContext.hpp"              // VulkanContext
+#include "exception.hpp"                  // vkException
+
+#include <vulkan/vk_enum_string_helper.h> // string_VkResult
+
+#include <cstdint>                        // UINT64_MAX, uint32_t
+#include <iostream>                       // std::cerr, std::endl
+#include <stdexcept>                      // std::runtime_error
 
 namespace roulette {
 	FrameRenderer::FrameRenderer(VulkanContext& context, Swapchain& swapchain) :

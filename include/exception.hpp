@@ -14,7 +14,9 @@
 #ifndef EXCEPTION_HPP
 #define EXCEPTION_HPP
 
-#include <string> // std::string
+#include <vulkan/vulkan.h> // VkResult
+
+#include <string>          // std::string
 
 namespace roulette {
 	/**

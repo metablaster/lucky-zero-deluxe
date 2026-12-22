@@ -17,10 +17,14 @@
 
 #include "exception.hpp"     // vkException
 
+#include <algorithm>         // std::clamp, std::max
+#include <memory>            // std::make_unique
+
 namespace roulette {
 	ImageRenderer::ImageRenderer(VkRenderPass render_pass, VkPipelineCache pipeline_cache, const Texture& texture) :
 		_device(texture.GetDevice()),
-		_texture(texture) {
+		_texture(texture),
+		_display_height_px(static_cast<float>(texture.GetHeight())) {
 		// Descriptor set layout: one combined image sampler for the fragment shader
 		VkDescriptorSetLayoutBinding binding{ };
 		binding.binding = 0;
@@ -117,13 +121,16 @@ namespace roulette {
 		destroy();
 	}
 
+	void ImageRenderer::SetDisplayHeight(float pixel_height) noexcept {
+		_display_height_px = pixel_height;
+	}
+
 	void ImageRenderer::Record(VkCommandBuffer cmd, VkExtent2D extent) {
-		// Texture size in pixels, scaled to NDC (-1..1 spans the full window).
-		// Quad is centered on the origin.
-		const float width = 2.0F * static_cast<float>(_texture.GetWidth()) / static_cast<float>(extent.width);
-		const float height = 2.0F * static_cast<float>(_texture.GetHeight()) / static_cast<float>(extent.height);
-		_ndc_width = width;
-		_ndc_height = height;
+		const float texture_width = static_cast<float>(_texture.GetWidth());
+		const float texture_height = static_cast<float>(_texture.GetHeight());
+		const float display_width_px = _display_height_px * texture_width / texture_height;
+		const float width = 2.0F * display_width_px / static_cast<float>(extent.width);
+		const float height = 2.0F * _display_height_px / static_cast<float>(extent.height);
 
 		struct QuadPush {
 			float rect[4]; // x0, y0, x1, y1 in NDC
@@ -166,13 +173,48 @@ namespace roulette {
 		vkCmdDraw(cmd, 6, 1, 0, 0);
 	}
 
+	Rect ImageRenderer::GetDisplayBounds(VkExtent2D extent) const noexcept {
+		if (extent.width == 0 || extent.height == 0) {
+			return { };
+		}
+
+		const float texture_width = static_cast<float>(_texture.GetWidth());
+		const float texture_height = static_cast<float>(_texture.GetHeight());
+		const float display_width_px = _display_height_px * texture_width / texture_height;
+		const float center_x = (0.5F + _offset_x * 0.5F) * static_cast<float>(extent.width);
+		const float center_y = (0.5F + _offset_y * 0.5F) * static_cast<float>(extent.height);
+		return Rect{
+			center_x - display_width_px * 0.5F,
+			center_y - _display_height_px * 0.5F,
+			display_width_px,
+			_display_height_px
+		};
+	}
+
 	void ImageRenderer::AddOffset(float dx_ndc, float dy_ndc) {
 		_offset_x = std::clamp(_offset_x + dx_ndc, -_max_offset_x, _max_offset_x);
 		_offset_y = std::clamp(_offset_y + dy_ndc, -_max_offset_y, _max_offset_y);
 	}
 
-	bool ImageRenderer::contains(float x_ndc, float y_ndc) const {
-		return std::abs(x_ndc - _offset_x) <= _ndc_width * 0.5F && std::abs(y_ndc - _offset_y) <= _ndc_height * 0.5F;
+	bool ImageRenderer::contains(float x_ndc, float y_ndc, VkExtent2D extent) const {
+		if (extent.width == 0 || extent.height == 0) {
+			return false;
+		}
+
+		const Rect bounds = GetDisplayBounds(extent);
+		if (bounds.width <= 0.0F || bounds.height <= 0.0F) {
+			return false;
+		}
+
+		const float pixel_x = (x_ndc + 1.0F) * 0.5F * static_cast<float>(extent.width);
+		const float pixel_y = (y_ndc + 1.0F) * 0.5F * static_cast<float>(extent.height);
+		if (pixel_x < bounds.x || pixel_x > bounds.x + bounds.width || pixel_y < bounds.y || pixel_y > bounds.y + bounds.height) {
+			return false;
+		}
+
+		const float u = (pixel_x - bounds.x) / bounds.width;
+		const float v = (pixel_y - bounds.y) / bounds.height;
+		return _texture.IsVisibleAt(u, v);
 	}
 
 	void ImageRenderer::destroy() {

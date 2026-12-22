@@ -16,6 +16,7 @@
 
 #include <vulkan/vulkan.h> // Vulkan API's
 
+#include <cstdint>         // uint32_t
 #include <string>          // std::string
 #include <vector>          // std::vector
 

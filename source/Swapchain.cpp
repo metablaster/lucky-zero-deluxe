@@ -18,6 +18,20 @@
 #include "VulkanContext.hpp" // VulkanContext
 #include "exception.hpp"     // vkException
 
+#ifndef GLFW_INCLUDE_VULKAN
+	#define GLFW_INCLUDE_VULKAN
+#endif
+#include <GLFW/glfw3.h>                   // GLFW API
+#include <vulkan/vk_enum_string_helper.h> // string_VkResult
+
+#include <algorithm>                      // std::clamp
+#include <cstddef>                        // std::size_t
+#include <cstdint>                        // uint32_t, UINT64_MAX
+#include <iostream>                       // std::cerr, std::endl
+#include <limits>                         // std::numeric_limits
+#include <stdexcept>                      // standard exceptions
+#include <vector>                         // std::vector
+
 namespace roulette {
 	/* Helper method for CreateSwapchain() */
 	static VkCompositeAlphaFlagBitsKHR ChooseCompositeAlpha(VkCompositeAlphaFlagsKHR supported) {
@@ -214,7 +228,7 @@ namespace roulette {
 	void Swapchain::CreateImageViews() {
 		_image_views.resize(_images.size());
 
-		for (size_t index = 0; index < _images.size(); ++index) {
+		for (std::size_t index = 0; index < _images.size(); ++index) {
 			VkImageViewCreateInfo info{ };
 			info.sType = VK_STRUCTURE_TYPE_IMAGE_VIEW_CREATE_INFO;
 			info.image = _images[index];
@@ -286,7 +300,7 @@ namespace roulette {
 	void Swapchain::CreateFramebuffers() {
 		_framebuffers.resize(_image_views.size());
 
-		for (size_t index = 0; index < _image_views.size(); ++index) {
+		for (std::size_t index = 0; index < _image_views.size(); ++index) {
 			VkImageView attachments[] = { _image_views[index] };
 
 			VkFramebufferCreateInfo info{ };

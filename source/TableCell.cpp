@@ -15,9 +15,17 @@
 
 #include "TableCell.hpp" // Main header
 
+#include <chrono>        // std::chrono
+#include <string>        // std::string, std::to_string
 #include <utility>       // std::move, std::unreachable
+#include <variant>       // std::get, std::get_if
 
 namespace roulette {
+	namespace {
+		constexpr auto winning_blink_duration = std::chrono::seconds{ 3 };
+		constexpr auto winning_blink_phase = std::chrono::milliseconds{ 250 };
+	} // namespace
+
 	TableCell::TableCell(CellId id, CellColor color, Rect bounds) :
 		_id(std::move(id)),
 		_color(color),
@@ -58,6 +66,13 @@ namespace roulette {
 		std::unreachable();
 	}
 
+	void TableCell::SetWinning(bool winning) noexcept {
+		if (winning && !_winning) {
+			_winning_started = std::chrono::steady_clock::now();
+		}
+		_winning = winning;
+	}
+
 	bool TableCell::HitTest(float mouse_x, float mouse_y) const noexcept {
 		return _bounds.contains(mouse_x, mouse_y);
 	}
@@ -90,7 +105,16 @@ namespace roulette {
 
 		inst.flags = 0;
 		if (_hovered) inst.flags |= std::to_underlying(CellFlags::Hovered);
-		if (_winning) inst.flags |= std::to_underlying(CellFlags::Winning);
+		if (_winning) {
+			const auto elapsed = std::chrono::steady_clock::now() - _winning_started;
+			if (elapsed < winning_blink_duration) {
+				const auto elapsed_ms =
+					std::chrono::duration_cast<std::chrono::milliseconds>(elapsed).count();
+				if ((elapsed_ms / winning_blink_phase.count()) % 2 != 0) {
+					inst.flags |= std::to_underlying(CellFlags::Winning);
+				}
+			}
+		}
 		return inst;
 	}
 } // namespace roulette

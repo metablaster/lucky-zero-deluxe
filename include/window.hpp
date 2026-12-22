@@ -93,8 +93,11 @@ namespace roulette {
 		/** @brief Builds the ImGui frame for this render */
 		void RenderUI();
 
-		/** @brief Applies mouse drag to the image */
-		void UpdateImageDrag();
+		/**
+		 * @brief Applies mouse drag and updates cell hover from the chip hit test
+		 * @param extent Current framebuffer extent
+		 */
+		void UpdateImageDrag(VkExtent2D extent);
 
 		/** @brief GLFW error callback */
 		static void glfwErrorCallback(int code, const char* description);

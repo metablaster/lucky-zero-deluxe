@@ -16,6 +16,17 @@
 #include "exception.hpp" // vkException
 #include "log.hpp"       // log_warning
 #include "window.hpp"    // Window
+
+#ifndef GLFW_INCLUDE_VULKAN
+	#define GLFW_INCLUDE_VULKAN
+#endif
+#include <GLFW/glfw3.h> // GLFW API
+
+#include <cstdlib>      // EXIT_FAILURE, EXIT_SUCCESS
+#include <iostream>     // std::cerr, std::endl
+#include <stdexcept>    // standard exceptions
+#include <string>       // std::string
+
 using namespace roulette;
 
 int main(/* int argc, char* argv[] */) {

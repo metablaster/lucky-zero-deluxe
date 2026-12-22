@@ -18,6 +18,26 @@
 #include "exception.hpp"     // vkException
 #include "version.hpp"       // Project version
 
+#ifndef GLFW_INCLUDE_VULKAN
+	#define GLFW_INCLUDE_VULKAN
+#endif
+#include <GLFW/glfw3.h>                   // GLFW API
+#include <vulkan/vk_enum_string_helper.h> // string_VkResult
+
+#include <cstddef>                        // std::size_t
+#include <cstdint>                        // uint32_t
+#include <cstring>                        // std::strcmp
+#include <filesystem>                     // std::filesystem
+#include <fstream>                        // std::ifstream, std::ofstream
+#include <iostream>                       // std::cerr, std::endl
+#include <iterator>                       // std::istreambuf_iterator
+#include <optional>                       // std::optional
+#include <set>                            // std::set
+#include <stdexcept>                      // std::runtime_error
+#include <string>                         // std::string
+#include <system_error>                   // std::error_code
+#include <vector>                         // std::vector
+
 namespace roulette {
 	namespace {
 #ifdef ROULETE_DEBUG
@@ -361,7 +381,7 @@ namespace roulette {
 		}
 
 		// Query the size first, then fetch the data
-		size_t size = 0;
+		std::size_t size = 0;
 		VkResult result = vkGetPipelineCacheData(_device, _pipeline_cache, &size, nullptr);
 		if (result != VK_SUCCESS || size == 0) {
 			std::cerr << "Failed to retrieve pipeline cache size" << std::endl;

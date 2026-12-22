@@ -14,6 +14,7 @@
 #ifndef IMAGE_RENDERER_HPP
 #define IMAGE_RENDERER_HPP
 
+#include "TableCell.hpp"   // Rect
 #include "pipeline.hpp"    // Pipeline
 #include "texture.hpp"     // Texture
 
@@ -63,11 +64,18 @@ namespace roulette {
 		ImageRenderer& operator=(const ImageRenderer&) = delete;
 
 		/**
+		 * @brief Sets the image's displayed height in framebuffer pixels
+		 *
+		 * The image width is derived from the texture aspect ratio.
+		 * @param pixel_height Target image height; zero hides the image
+		 */
+		void SetDisplayHeight(float pixel_height) noexcept;
+
+		/**
 		 * @brief Records the draw commands that render the image into a command buffer
 		 *
-		 * Computes the quad's size in NDC from the texture's pixel dimensions and the
-		 * current swapchain extent, so the image keeps its true aspect ratio when the
-		 * window is resized
+		 * Converts the target display height to NDC using the current swapchain extent
+		 * and preserves the texture's aspect ratio
 		 * The quad is centered on the origin and then shifted by the current drag offset
 		 * The resulting corners are sent to the vertex shader as a push constant
 		 * The offset is clamped here, so it stays valid after a resize
@@ -77,13 +85,19 @@ namespace roulette {
 		 *
 		 * @param cmd    Command buffer to record into. Must be in the recording state
 		 *               and inside a render pass compatible with this renderer
-		 * @param extent Current swapchain extent in pixels. Used to convert the
-		 *               texture size in pixels into NDC units
+		 * @param extent Current swapchain extent in pixels
 		 *
 		 * @pre The Texture passed to the constructor must still be alive
 		 * @see AddOffset()
 		 */
 		void Record(VkCommandBuffer cmd, VkExtent2D extent);
+
+		/**
+		 * @brief Gets the image's axis-aligned bounds in framebuffer pixels
+		 * @param extent Current swapchain extent in pixels
+		 * @return Image bounds, or an empty rectangle if the extent is zero
+		 */
+		[[nodiscard]] Rect GetDisplayBounds(VkExtent2D extent) const noexcept;
 
 		/**
 		 * @brief Moves the image by a delta in normalized device coordinates (NDC)
@@ -107,19 +121,17 @@ namespace roulette {
 		/**
 		 * @brief Tests whether a point in NDC lies within the image bounds
 		 *
-		 * The image is centered at the current offset (_offset_x, _offset_y) and
-		 * spans _ndc_w by _ndc_h
-		 * Edges are inclusive. The test uses the bounding rectangle,
-		 * so transparent pixels still count as hits
+		 * The image is centered at the current offset (_offset_x, _offset_y).
+		 * Its bounds are calculated from the current extent and display height.
+		 * The hit is accepted only when the texture's sampled alpha is nonzero,
+		 * so transparent pixels outside the visible image do not count.
 		 *
 		 * @param x_ndc Horizontal position in NDC, in the range [-1, 1]
 		 * @param y_ndc Vertical position in NDC, in the range [-1, 1], with y pointing down
+		 * @param extent Current swapchain extent in pixels
 		 * @return true if the point lies inside or on the edge of the image, false otherwise
-		 *
-		 * @note _ndc_w and _ndc_h are only valid after Record() has run for the
-		 *       current frame, so call this after the first recording.
 		 */
-		[[nodiscard]] bool contains(float x_ndc, float y_ndc) const;
+		[[nodiscard]] bool contains(float x_ndc, float y_ndc, VkExtent2D extent) const;
 
 	private:
 		/**
@@ -131,11 +143,10 @@ namespace roulette {
 		float _offset_y = 0.0F;                             ///< Vertical image offset in NDC, applied to the quad corners
 		float _max_offset_x = 0.0F;                         ///< Largest allowed horizontal offset, keeping the image inside [-1, 1]
 		float _max_offset_y = 0.0F;                         ///< Largest allowed vertical offset, keeping the image inside [-1, 1]
-		float _ndc_width = 0.0F;                            ///< Image width in NDC, set in Record() and used by contains()
-		float _ndc_height = 0.0F;                           ///< Image height in NDC, set in Record() and used by contains()
 
 		VkDevice _device;                                   ///< Logical device used to create and destroy Vulkan objects
 		const Texture& _texture;                            ///< Texture drawn by this renderer. Must outlive the renderer
+		float _display_height_px;                           ///< Desired rendered height, independent of texture resolution
 		VkDescriptorSetLayout _set_layout = VK_NULL_HANDLE; ///< Layout for set 0, binding 0 (combined image sampler)
 		VkDescriptorPool _pool = VK_NULL_HANDLE;            ///< Pool the descriptor set is allocated from
 		VkDescriptorSet _set = VK_NULL_HANDLE;              ///< Descriptor set that binds the texture's sampler and view.

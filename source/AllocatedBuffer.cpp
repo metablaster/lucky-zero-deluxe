@@ -17,6 +17,11 @@
 
 #include "exception.hpp"       // vkException
 
+#include <cstddef>             // std::size_t
+#include <cstring>             // std::memcpy
+#include <stdexcept>           // standard exceptions
+#include <utility>             // std::exchange
+
 namespace roulette {
 	AllocatedBuffer::AllocatedBuffer(VmaAllocator allocator, VkDeviceSize size,
 		VkBufferUsageFlags usage, bool host_visible, VmaAllocationCreateFlags flags) :
@@ -97,7 +102,7 @@ namespace roulette {
 			throw std::out_of_range("AllocatedBuffer::Write range exceeds buffer size");
 		}
 
-		std::memcpy(static_cast<char*>(_mapped) + offset, data, static_cast<size_t>(bytes));
+		std::memcpy(static_cast<char*>(_mapped) + offset, data, static_cast<std::size_t>(bytes));
 
 		// Flushing is a no-op for HOST_COHERENT memory, so it is always safe to call
 		VkResult result = vmaFlushAllocation(_allocator, _allocation, offset, bytes);

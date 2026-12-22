@@ -17,6 +17,13 @@
 
 #include "exception.hpp" // vkException
 
+#include <cstddef>       // std::size_t
+#include <cstdint>       // uint32_t
+#include <fstream>       // std::ifstream
+#include <stdexcept>     // standard exceptions
+#include <string>        // std::string
+#include <vector>        // std::vector
+
 namespace roulette {
 	Pipeline::Pipeline(VkDevice device, VkRenderPass render_pass,
 		VkPipelineCache cache, const PipelineConfig& config) :
@@ -168,7 +175,7 @@ namespace roulette {
 			throw std::runtime_error("Invalid SPIR-V shader file, size must be a multiple of 4 " + path);
 		}
 
-		std::vector<uint32_t> code(static_cast<size_t>(size) / sizeof(uint32_t));
+		std::vector<uint32_t> code(static_cast<std::size_t>(size) / sizeof(uint32_t));
 		file.seekg(0);
 		file.read(reinterpret_cast<char*>(code.data()), size);
 		if (file.fail() || file.gcount() != size) {

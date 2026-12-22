@@ -14,6 +14,7 @@
 #ifndef TABLE_CELL_HPP
 #define TABLE_CELL_HPP
 
+#include <chrono>  // std::chrono::steady_clock
 #include <cstdint> // uint32_t
 #include <string>  // std::string
 #include <variant> // std::variant
@@ -131,8 +132,8 @@ namespace roulette {
 
 	/** @brief Bit flags stored in CellInstance::flags */
 	enum class CellFlags : uint32_t {
-		Hovered = 1U << 0, ///< Cell is under the pointer
-		Winning = 1U << 1  ///< Cell is marked as the winning pocket
+		Hovered = 1U << 0, ///< Cell is under the chip pointer
+		Winning = 1U << 1  ///< Cell is in the highlighted phase of its win animation
 	};
 
 	/**
@@ -181,10 +182,11 @@ namespace roulette {
 			_hovered = hovered;
 		}
 
-		/** @brief Sets whether this cell is marked as winning */
-		inline void SetWinning(bool winning) noexcept {
-			_winning = winning;
-		}
+		/**
+		 * @brief Sets the winning state and starts or stops its finite blink animation
+		 * @param winning true to start the animation if inactive, false to stop it
+		 */
+		void SetWinning(bool winning) noexcept;
 
 		/** @brief Checks whether this cell is hovered */
 		[[nodiscard]] inline bool IsHovered() const noexcept {
@@ -216,6 +218,7 @@ namespace roulette {
 		Rect _bounds;          ///< Layout rectangle
 		bool _hovered = false; ///< Hover state
 		bool _winning = false; ///< Winning state
+		std::chrono::steady_clock::time_point _winning_started{ }; ///< Start time of the current win animation
 	};
 } // namespace roulette
 

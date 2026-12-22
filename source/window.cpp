@@ -17,7 +17,23 @@
 
 #include "exception.hpp" // vkException
 
-#include <cstddef>       // offsetof
+#ifndef GLFW_INCLUDE_VULKAN
+	#define GLFW_INCLUDE_VULKAN
+#endif
+#include <GLFW/glfw3.h> // GLFW API
+#include <imgui/backends/imgui_impl_glfw.h>
+#include <imgui/backends/imgui_impl_vulkan.h>
+#include <imgui/imgui.h>
+#include <stb/stb_image.h>                // stbi_load, stbi_image_free
+#include <vulkan/vk_enum_string_helper.h> // string_VkResult
+
+#include <algorithm>                      // std::find_if, std::min
+#include <cstddef>                        // offsetof
+#include <iostream>                       // std::cerr, std::endl
+#include <iterator>                       // std::size
+#include <optional>                       // std::nullopt
+#include <stdexcept>                      // std::runtime_error
+#include <variant>                        // std::get_if
 
 namespace roulette {
 	Window::Window(int width, int height, const std::string& title) {
@@ -66,7 +82,7 @@ namespace roulette {
 
 			_frame_renderer.emplace(*_context, *_swapchain);
 			_texture.emplace(_context->GetPhysicalDevice(), _context->GetDevice(), _context->GetCommandPool(),
-				_context->GetGraphicsQueue(), "assets/icons/Chip_50_64x64.png");
+				_context->GetGraphicsQueue(), "assets/icons/Chip_50_96x96.png");
 			_image_renderer.emplace(_swapchain->GetRenderPass(), _context->GetPipelineCache(), *_texture);
 
 			_grid_mesh.emplace(_context->GetAllocator());
@@ -162,7 +178,17 @@ namespace roulette {
 	void Window::RecordFrame(VkCommandBuffer cmd, VkExtent2D extent) {
 		// Runs after the image is acquired, so UI and drag state only advance for frames that are drawn
 		_grid_layout.rebuild(static_cast<float>(extent.width), static_cast<float>(extent.height));
-		UpdateImageDrag();
+		const auto one_pocket = std::find_if(_grid_layout.GetCells().begin(), _grid_layout.GetCells().end(),
+			[](const TableCell& cell) {
+			const auto* pocket = std::get_if<Pocket>(&cell.GetId());
+			return pocket != nullptr && *pocket == Pocket::One;
+		});
+		if (one_pocket == _grid_layout.GetCells().end()) {
+			throw std::runtime_error("Roulette layout does not contain pocket 1");
+		}
+		const Rect& pocket_bounds = one_pocket->GetBounds();
+		_image_renderer->SetDisplayHeight(0.8F * std::min(pocket_bounds.width, pocket_bounds.height));
+		UpdateImageDrag(extent);
 
 		_grid_renderer->UpdateInstances(_grid_layout);
 		_grid_renderer->record(cmd, extent);
@@ -256,7 +282,7 @@ namespace roulette {
 		ImGui::Render();
 	}
 
-	void Window::UpdateImageDrag() {
+	void Window::UpdateImageDrag(VkExtent2D extent) {
 		double cx = 0.0;
 		double cy = 0.0;
 		glfwGetCursorPos(_window, &cx, &cy);
@@ -264,7 +290,8 @@ namespace roulette {
 		int width = 0;
 		int height = 0;
 		glfwGetWindowSize(_window, &width, &height);
-		if (width == 0 || height == 0) {
+		if (width == 0 || height == 0 || extent.width == 0 || extent.height == 0) {
+			_grid_layout.SetHoveredBet(std::nullopt);
 			_last_cursor_x = cx;
 			_last_cursor_y = cy;
 			return;
@@ -273,12 +300,13 @@ namespace roulette {
 		const bool pressed = glfwGetMouseButton(_window, GLFW_MOUSE_BUTTON_LEFT) == GLFW_PRESS;
 		const float ndc_x = static_cast<float>(2.0 * cx / width - 1.0);
 		const float ndc_y = static_cast<float>(2.0 * cy / height - 1.0);
+		const bool image_hit_before_drag = _image_renderer->contains(ndc_x, ndc_y, extent);
 
 		// The WantCaptureMouse check stops a drag from starting when the click lands on an ImGui control.
 		// Once a drag has started, it continues even if the cursor moves over the controls
 		if (!pressed) {
 			_dragging = false;
-		} else if (!_dragging && !ImGui::GetIO().WantCaptureMouse && _image_renderer->contains(ndc_x, ndc_y)) {
+		} else if (!_dragging && !ImGui::GetIO().WantCaptureMouse && image_hit_before_drag) {
 			_dragging = true;
 		}
 
@@ -288,6 +316,19 @@ namespace roulette {
 			_image_renderer->AddOffset(static_cast<float>(2.0 * dx / width),
 				static_cast<float>(2.0 * dy / height));
 		}
+
+		const Rect chip_bounds = _image_renderer->GetDisplayBounds(extent);
+		constexpr float chip_hit_ratio = 0.6F;
+		const float hit_width = chip_bounds.width * chip_hit_ratio;
+		const float hit_height = chip_bounds.height * chip_hit_ratio;
+		const Rect chip_hit_bounds{
+			chip_bounds.x + (chip_bounds.width - hit_width) * 0.5F,
+			chip_bounds.y + (chip_bounds.height - hit_height) * 0.5F,
+			hit_width,
+			hit_height
+		};
+		const auto hovered_bet = _grid_layout.BetSpotAt(chip_hit_bounds);
+		_grid_layout.SetHoveredBet(hovered_bet);
 
 		// Updating _last_cursor_x and _last_cursor_y every frame, not just during a drag,
 		// prevents the image from jumping when a drag starts

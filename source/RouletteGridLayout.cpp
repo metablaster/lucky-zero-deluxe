@@ -13,17 +13,27 @@
 
 #include "RouletteGridLayout.hpp" // Main header
 
-#include <utility>                // std::to_underlying
+#include <algorithm>              // std::min, std::max, std::ranges::all_of
+#include <array>                  // std::array
+#include <initializer_list>       // initializer-list range loops
+#include <limits>                 // std::numeric_limits
+#include <utility>                // std::to_underlying, std::unreachable
 
 namespace roulette {
 	namespace {
-		constexpr int number_column_count = 12;
-		constexpr int number_row_count = 3;
-		constexpr int lower_bet_row_count = 2;
+		constexpr int number_column_count = 12;     ///< Number of columns in the numbered pocket grid
+		constexpr int number_row_count = 3;         ///< Number of rows in the numbered pocket grid
+		constexpr int lower_bet_row_count = 2;      ///< Rows for the column/dozen and outside bets below the pockets
+		constexpr float hit_test_tolerance = 0.01F; ///< Pixel tolerance for floating-point hit-boundary comparisons
 
-		// Row 0 (top): 3, 6, ..., 36
-		// Row 1 (middle): 2, 5, ..., 35
-		// Row 2 (bottom): 1, 4, ..., 34
+		/**
+		 * @brief Maps a roulette number to its zero-based visual grid row
+		 *
+		 * Row 0 contains 3, 6, ..., 36; row 1 contains 2, 5, ..., 35;
+		 * row 2 contains 1, 4, ..., 34.
+		 * @param number Roulette number in the range [1, 36]
+		 * @return Visual row index in the range [0, 2]
+		 */
 		int RowOf(int number) noexcept {
 			switch (number % 3) {
 				case 0:
@@ -35,8 +45,46 @@ namespace roulette {
 			}
 		}
 
+		/**
+		 * @brief Maps a roulette number to its zero-based visual grid column
+		 * @param number Roulette number in the range [1, 36]
+		 * @return Visual column index in the range [0, 11]
+		 */
 		int ColumnOf(int number) noexcept {
-			return (number - 1) / 3; // 0-based number column
+			return (number - 1) / 3;
+		}
+
+		/**
+		 * @brief Gets the hit-test precedence for a wager type
+		 *
+		 * Lower values are more specific and take precedence over higher values.
+		 * @param type Wager type being tested
+		 * @return Precedence value for the wager type
+		 */
+		uint8_t HitTestPriority(BetType type) noexcept {
+			switch (type) {
+				case BetType::Basket:
+					return 0;
+				case BetType::Trio:
+					return 1;
+				case BetType::Corner:
+					return 2;
+				case BetType::SixLine:
+					return 3;
+				case BetType::Street:
+					return 4;
+				case BetType::Split:
+					return 5;
+				case BetType::Straight:
+					return 6;
+				case BetType::Dozen:
+					return 7;
+				case BetType::Column:
+					return 8;
+				case BetType::Outside:
+					return 9;
+			}
+			std::unreachable();
 		}
 	} // namespace
 
@@ -170,6 +218,336 @@ namespace roulette {
 					break;
 			}
 		}
+
+		BuildBetSpots();
+	}
+
+	void RouletteGridLayout::BuildBetSpots() {
+		_bet_spots.clear();
+		_bet_spots.reserve(256);
+
+		std::array<const TableCell*, 38> pocket_cells{ };
+		std::array<std::array<const TableCell*, number_column_count>, number_row_count> number_cells{ };
+		for (const TableCell& cell : _cells) {
+			if (const auto* pocket = std::get_if<Pocket>(&cell.GetId())) {
+				const std::size_t pocket_index = std::to_underlying(*pocket);
+				pocket_cells[pocket_index] = &cell;
+
+				const int number = static_cast<int>(std::to_underlying(*pocket));
+				if (number >= 1 && number <= 36) {
+					number_cells[RowOf(number)][ColumnOf(number)] = &cell;
+				}
+			}
+		}
+
+		const Rect& standard_bounds = pocket_cells[std::to_underlying(Pocket::One)]->GetBounds();
+		const float hit_size = std::max(0.0F,
+			std::min(standard_bounds.width, standard_bounds.height) * 0.45F);
+
+		auto TargetAt = [&](float center_x, float center_y) {
+			return Rect{
+				center_x - hit_size * 0.5F,
+				center_y - hit_size * 0.5F,
+				hit_size,
+				hit_size
+			};
+		};
+
+		auto VerticalLineAt = [&](float center_x, float top, float bottom) {
+			return Rect{
+				center_x - hit_size * 0.5F,
+				top,
+				hit_size,
+				std::max(0.0F, bottom - top)
+			};
+		};
+
+		auto HorizontalLineAt = [&](float left, float right, float center_y) {
+			return Rect{
+				left,
+				center_y - hit_size * 0.5F,
+				std::max(0.0F, right - left),
+				hit_size
+			};
+		};
+
+		auto AddSpot = [&](BetType type, Rect bounds, std::optional<BetCell> display_cell) -> BetSpot& {
+			_bet_spots.push_back(BetSpot{ type, bounds, { }, display_cell });
+			return _bet_spots.back();
+		};
+
+		auto AddPocket = [](BetSpot& spot, Pocket pocket) {
+			spot.pockets.set(std::to_underlying(pocket));
+		};
+
+		auto GetPocket = [&](int row, int column) {
+			return std::get<Pocket>(number_cells[row][column]->GetId());
+		};
+
+		for (const TableCell* cell : pocket_cells) {
+			if (cell == nullptr) {
+				continue;
+			}
+
+			const Rect& bounds = cell->GetBounds();
+			const float inset_x = std::min(hit_size, bounds.width * 0.25F);
+			const float inset_y = std::min(hit_size, bounds.height * 0.25F);
+			BetSpot& spot = AddSpot(BetType::Straight,
+				Rect{ bounds.x + inset_x, bounds.y + inset_y,
+					std::max(0.0F, bounds.width - 2.0F * inset_x),
+					std::max(0.0F, bounds.height - 2.0F * inset_y) },
+				std::nullopt);
+			AddPocket(spot, std::get<Pocket>(cell->GetId()));
+		}
+
+		for (int row = 0; row < number_row_count; ++row) {
+			for (int column = 0; column < number_column_count; ++column) {
+				const Rect& bounds = number_cells[row][column]->GetBounds();
+				const Pocket pocket = GetPocket(row, column);
+
+				if (column + 1 < number_column_count) {
+					const Rect& right_bounds = number_cells[row][column + 1]->GetBounds();
+					const float top = std::max(bounds.y, right_bounds.y);
+					const float bottom = std::min(
+						bounds.y + bounds.height,
+						right_bounds.y + right_bounds.height);
+					BetSpot& spot = AddSpot(BetType::Split,
+						VerticalLineAt((bounds.x + bounds.width + right_bounds.x) * 0.5F, top, bottom),
+						std::nullopt);
+					AddPocket(spot, pocket);
+					AddPocket(spot, GetPocket(row, column + 1));
+				}
+
+				if (row + 1 < number_row_count) {
+					const Rect& lower_bounds = number_cells[row + 1][column]->GetBounds();
+					const float left = std::max(bounds.x, lower_bounds.x);
+					const float right = std::min(
+						bounds.x + bounds.width,
+						lower_bounds.x + lower_bounds.width);
+					BetSpot& spot = AddSpot(BetType::Split,
+						HorizontalLineAt(left, right,
+							(bounds.y + bounds.height + lower_bounds.y) * 0.5F),
+						std::nullopt);
+					AddPocket(spot, pocket);
+					AddPocket(spot, GetPocket(row + 1, column));
+				}
+			}
+		}
+
+		for (int row = 0; row + 1 < number_row_count; ++row) {
+			for (int column = 0; column + 1 < number_column_count; ++column) {
+				const Rect& upper_left = number_cells[row][column]->GetBounds();
+				const Rect& upper_right = number_cells[row][column + 1]->GetBounds();
+				const Rect& lower_left = number_cells[row + 1][column]->GetBounds();
+
+				BetSpot& spot = AddSpot(BetType::Corner,
+					TargetAt((upper_left.x + upper_left.width + upper_right.x) * 0.5F,
+						(upper_left.y + upper_left.height + lower_left.y) * 0.5F),
+					std::nullopt);
+				AddPocket(spot, GetPocket(row, column));
+				AddPocket(spot, GetPocket(row, column + 1));
+				AddPocket(spot, GetPocket(row + 1, column));
+				AddPocket(spot, GetPocket(row + 1, column + 1));
+			}
+		}
+
+		for (int column = 0; column < number_column_count; ++column) {
+			const Rect& top_bounds = number_cells[0][column]->GetBounds();
+			const Rect& bottom_bounds = number_cells[number_row_count - 1][column]->GetBounds();
+			// Make street and adjacent six-line hit ranges meet without using the full pocket edge.
+			const float street_hit_width = std::clamp(
+				bottom_bounds.width + _config.gap - hit_size,
+				hit_size, bottom_bounds.width);
+			const float center_x = top_bounds.x + top_bounds.width * 0.5F;
+
+			for (float y : {
+					 top_bounds.y + hit_size * 0.5F,
+					 bottom_bounds.y + bottom_bounds.height }) {
+				BetSpot& spot = AddSpot(BetType::Street,
+					HorizontalLineAt(center_x - street_hit_width * 0.5F,
+						center_x + street_hit_width * 0.5F, y),
+					std::nullopt);
+				for (int row = 0; row < number_row_count; ++row) {
+					AddPocket(spot, GetPocket(row, column));
+				}
+			}
+		}
+
+		for (int column = 0; column + 1 < number_column_count; ++column) {
+			const Rect& left_bounds = number_cells[0][column]->GetBounds();
+			const Rect& right_bounds = number_cells[0][column + 1]->GetBounds();
+			const Rect& bottom_bounds = number_cells[number_row_count - 1][column]->GetBounds();
+			const float center_x = (left_bounds.x + left_bounds.width + right_bounds.x) * 0.5F;
+
+			for (float y : {
+					 left_bounds.y + hit_size * 0.5F,
+					 bottom_bounds.y + bottom_bounds.height }) {
+				BetSpot& spot = AddSpot(BetType::SixLine, TargetAt(center_x, y), std::nullopt);
+				for (int row = 0; row < number_row_count; ++row) {
+					AddPocket(spot, GetPocket(row, column));
+					AddPocket(spot, GetPocket(row, column + 1));
+				}
+			}
+		}
+
+		const TableCell* zero_cell = pocket_cells[std::to_underlying(Pocket::Zero)];
+		const TableCell* double_zero_cell = pocket_cells[std::to_underlying(Pocket::DoubleZero)];
+		if (zero_cell != nullptr) {
+			const Rect& zero_bounds = zero_cell->GetBounds();
+			for (const TableCell* zero_pocket : { zero_cell, double_zero_cell }) {
+				if (zero_pocket == nullptr) {
+					continue;
+				}
+
+				const Rect& zero_pocket_bounds = zero_pocket->GetBounds();
+				for (int row = 0; row < number_row_count; ++row) {
+					const Rect& number_bounds = number_cells[row][0]->GetBounds();
+					const float overlap_top = std::max(zero_pocket_bounds.y, number_bounds.y);
+					const float overlap_bottom = std::min(
+						zero_pocket_bounds.y + zero_pocket_bounds.height,
+						number_bounds.y + number_bounds.height);
+					if (overlap_bottom <= overlap_top) {
+						continue;
+					}
+
+					BetSpot& spot = AddSpot(BetType::Split,
+						VerticalLineAt(
+							(zero_pocket_bounds.x + zero_pocket_bounds.width + number_bounds.x) * 0.5F,
+							overlap_top, overlap_bottom),
+						std::nullopt);
+					AddPocket(spot, std::get<Pocket>(zero_pocket->GetId()));
+					AddPocket(spot, GetPocket(row, 0));
+				}
+			}
+
+			const Rect& first_number_bounds = number_cells[0][0]->GetBounds();
+			const float zero_edge_x =
+				(zero_bounds.x + zero_bounds.width + first_number_bounds.x) * 0.5F;
+			const float upper_trio_y =
+				(number_cells[0][0]->GetBounds().y + number_cells[1][0]->GetBounds().y + number_cells[0][0]->GetBounds().height) * 0.5F;
+			const float lower_trio_y =
+				(number_cells[1][0]->GetBounds().y + number_cells[2][0]->GetBounds().y + number_cells[1][0]->GetBounds().height) * 0.5F;
+
+			BetSpot& zero_one_two = AddSpot(BetType::Trio, TargetAt(zero_edge_x, lower_trio_y), std::nullopt);
+			AddPocket(zero_one_two, Pocket::Zero);
+			AddPocket(zero_one_two, Pocket::One);
+			AddPocket(zero_one_two, Pocket::Two);
+
+			if (double_zero_cell != nullptr) {
+				const Rect& double_zero_bounds = double_zero_cell->GetBounds();
+				BetSpot& zero_double_zero_split = AddSpot(BetType::Split,
+					HorizontalLineAt(
+						std::max(zero_bounds.x, double_zero_bounds.x),
+						std::min(zero_bounds.x + zero_bounds.width,
+							double_zero_bounds.x + double_zero_bounds.width),
+						(zero_bounds.y + zero_bounds.height + double_zero_bounds.y) * 0.5F),
+					std::nullopt);
+				AddPocket(zero_double_zero_split, Pocket::Zero);
+				AddPocket(zero_double_zero_split, Pocket::DoubleZero);
+
+				BetSpot& double_zero_two_three =
+					AddSpot(BetType::Trio, TargetAt(zero_edge_x, upper_trio_y), std::nullopt);
+				AddPocket(double_zero_two_three, Pocket::DoubleZero);
+				AddPocket(double_zero_two_three, Pocket::Two);
+				AddPocket(double_zero_two_three, Pocket::Three);
+
+				const float basket_y = number_cells[0][0]->GetBounds().y;
+				BetSpot& basket = AddSpot(BetType::Basket, TargetAt(zero_edge_x, basket_y), std::nullopt);
+				AddPocket(basket, Pocket::Zero);
+				AddPocket(basket, Pocket::DoubleZero);
+				AddPocket(basket, Pocket::One);
+				AddPocket(basket, Pocket::Two);
+				AddPocket(basket, Pocket::Three);
+			} else {
+				BetSpot& zero_two_three =
+					AddSpot(BetType::Trio, TargetAt(zero_edge_x, upper_trio_y), std::nullopt);
+				AddPocket(zero_two_three, Pocket::Zero);
+				AddPocket(zero_two_three, Pocket::Two);
+				AddPocket(zero_two_three, Pocket::Three);
+
+				const TableCell* first_dozen_cell = nullptr;
+				for (const TableCell& cell : _cells) {
+					const auto* bet = std::get_if<BetCell>(&cell.GetId());
+					if (bet != nullptr && *bet == BetCell::FirstDozen) {
+						first_dozen_cell = &cell;
+						break;
+					}
+				}
+
+				if (first_dozen_cell != nullptr) {
+					const Rect& one_bounds = pocket_cells[std::to_underlying(Pocket::One)]->GetBounds();
+					const Rect& first_dozen_bounds = first_dozen_cell->GetBounds();
+					const float corner_y =
+						(one_bounds.y + one_bounds.height + first_dozen_bounds.y) * 0.5F;
+
+					// The first-four target straddles the table corner; its lower-left quadrant is outside the felt.
+					BetSpot& first_four = AddSpot(BetType::Corner, TargetAt(zero_edge_x, corner_y), std::nullopt);
+					AddPocket(first_four, Pocket::Zero);
+					AddPocket(first_four, Pocket::One);
+					AddPocket(first_four, Pocket::Two);
+					AddPocket(first_four, Pocket::Three);
+				}
+			}
+		}
+
+		const auto IsCovered = [&](BetCell bet, int number) {
+			switch (bet) {
+				case BetCell::FirstDozen:
+					return number >= 1 && number <= 12;
+				case BetCell::SecondDozen:
+					return number >= 13 && number <= 24;
+				case BetCell::ThirdDozen:
+					return number >= 25 && number <= 36;
+				case BetCell::FirstColumn:
+					return RowOf(number) == 0;
+				case BetCell::SecondColumn:
+					return RowOf(number) == 1;
+				case BetCell::ThirdColumn:
+					return RowOf(number) == 2;
+				case BetCell::Low:
+					return number <= 18;
+				case BetCell::Even:
+					return number % 2 == 0;
+				case BetCell::Red:
+					return IsRed(number);
+				case BetCell::Black:
+					return !IsRed(number);
+				case BetCell::Odd:
+					return number % 2 != 0;
+				case BetCell::High:
+					return number >= 19;
+			}
+			std::unreachable();
+		};
+
+		const auto TypeOf = [](BetCell bet) {
+			switch (bet) {
+				case BetCell::FirstDozen:
+				case BetCell::SecondDozen:
+				case BetCell::ThirdDozen:
+					return BetType::Dozen;
+				case BetCell::FirstColumn:
+				case BetCell::SecondColumn:
+				case BetCell::ThirdColumn:
+					return BetType::Column;
+				default:
+					return BetType::Outside;
+			}
+		};
+
+		for (const TableCell& cell : _cells) {
+			const auto* bet = std::get_if<BetCell>(&cell.GetId());
+			if (bet == nullptr) {
+				continue;
+			}
+
+			BetSpot& spot = AddSpot(TypeOf(*bet), cell.GetBounds(), *bet);
+			for (int number = 1; number <= 36; ++number) {
+				if (IsCovered(*bet, number)) {
+					AddPocket(spot, static_cast<Pocket>(number));
+				}
+			}
+		}
 	}
 
 	void RouletteGridLayout::SetConfig(LayoutConfig config) {
@@ -195,6 +573,119 @@ namespace roulette {
 		}
 
 		return std::nullopt;
+	}
+
+	std::optional<std::size_t> RouletteGridLayout::BetSpotAt(float mouse_x, float mouse_y) const noexcept {
+		std::optional<std::size_t> best_index;
+		uint8_t best_priority = std::numeric_limits<uint8_t>::max();
+
+		for (std::size_t index = 0; index < _bet_spots.size(); ++index) {
+			const BetSpot& spot = _bet_spots[index];
+			const uint8_t priority = HitTestPriority(spot.type);
+			if (spot.hit_bounds.contains(mouse_x, mouse_y) && priority < best_priority) {
+				best_index = index;
+				best_priority = priority;
+			}
+		}
+
+		return best_index;
+	}
+
+	std::optional<std::size_t> RouletteGridLayout::BetSpotAt(const Rect& hit_bounds) const noexcept {
+		std::optional<std::size_t> best_index;
+		uint8_t best_priority = std::numeric_limits<uint8_t>::max();
+		float best_overlap_area = 0.0F;
+		const auto one_pocket = std::find_if(_cells.begin(), _cells.end(), [](const TableCell& cell) {
+			const auto* pocket = std::get_if<Pocket>(&cell.GetId());
+			return pocket != nullptr && *pocket == Pocket::One;
+		});
+		if (one_pocket == _cells.end()) {
+			return std::nullopt;
+		}
+		const float number_table_bottom =
+			one_pocket->GetBounds().y + one_pocket->GetBounds().height;
+
+		const auto Overlaps = [](const Rect& first, const Rect& second) {
+			return std::min(first.x + first.width, second.x + second.width) > std::max(first.x, second.x) && std::min(first.y + first.height, second.y + second.height) > std::max(first.y, second.y);
+		};
+
+		for (std::size_t index = 0; index < _bet_spots.size(); ++index) {
+			const BetSpot& spot = _bet_spots[index];
+			const float overlap_width = std::min(hit_bounds.x + hit_bounds.width,
+											spot.hit_bounds.x + spot.hit_bounds.width) -
+										std::max(hit_bounds.x, spot.hit_bounds.x);
+			const float overlap_height = std::min(hit_bounds.y + hit_bounds.height,
+											 spot.hit_bounds.y + spot.hit_bounds.height) -
+										 std::max(hit_bounds.y, spot.hit_bounds.y);
+			if (overlap_width <= 0.0F || overlap_height <= 0.0F) {
+				continue;
+			}
+
+			const float overlap_area = overlap_width * overlap_height;
+			const bool is_lower_edge_bet =
+				(spot.type == BetType::Street || spot.type == BetType::SixLine) &&
+				spot.hit_bounds.y +
+				spot.hit_bounds.height >= number_table_bottom -
+				hit_test_tolerance;
+			if (is_lower_edge_bet) {
+				if (hit_bounds.y + hit_bounds.height <= number_table_bottom) {
+					continue;
+				}
+			}
+
+			if ((spot.type == BetType::Split || spot.type == BetType::Street || spot.type == BetType::SixLine) &&
+				(overlap_width + hit_test_tolerance < hit_bounds.width * 0.5F || overlap_height + hit_test_tolerance < hit_bounds.height * 0.5F)) {
+				continue;
+			}
+
+			if (spot.type == BetType::Corner) {
+				if (spot.pockets.test(std::to_underlying(Pocket::Zero))) {
+					const float target_x = spot.hit_bounds.x + spot.hit_bounds.width * 0.5F;
+					const float target_y = spot.hit_bounds.y + spot.hit_bounds.height * 0.5F;
+					if (target_x < hit_bounds.x || target_x > hit_bounds.x + hit_bounds.width || target_y < hit_bounds.y || target_y > hit_bounds.y + hit_bounds.height) {
+						continue;
+					}
+				} else {
+					const bool overlaps_all_pockets = std::ranges::all_of(_cells, [&](const TableCell& cell) {
+						const auto* pocket = std::get_if<Pocket>(&cell.GetId());
+						return pocket == nullptr || !spot.pockets.test(std::to_underlying(*pocket)) || Overlaps(hit_bounds, cell.GetBounds());
+					});
+					if (!overlaps_all_pockets) {
+						continue;
+					}
+				}
+			}
+
+			const uint8_t priority = HitTestPriority(spot.type);
+			if (priority < best_priority || (priority == best_priority && overlap_area > best_overlap_area)) {
+				best_index = index;
+				best_priority = priority;
+				best_overlap_area = overlap_area;
+			}
+		}
+
+		return best_index;
+	}
+
+	void RouletteGridLayout::SetHoveredBet(std::optional<std::size_t> bet_index) noexcept {
+		if (!bet_index || *bet_index >= _bet_spots.size()) {
+			for (TableCell& cell : _cells) {
+				cell.SetHovered(false);
+			}
+			return;
+		}
+
+		const BetSpot& spot = _bet_spots[*bet_index];
+		for (TableCell& cell : _cells) {
+			bool hovered = false;
+			if (const auto* pocket = std::get_if<Pocket>(&cell.GetId())) {
+				hovered = spot.pockets.test(std::to_underlying(*pocket));
+			} else if (spot.display_cell.has_value()) {
+				const auto* bet = std::get_if<BetCell>(&cell.GetId());
+				hovered = bet != nullptr && *bet == *spot.display_cell;
+			}
+			cell.SetHovered(hovered);
+		}
 	}
 
 	bool RouletteGridLayout::IsRed(int number) noexcept {

@@ -68,7 +68,8 @@
 				"exceptionList": ""
 			},
 			"externalConsole": false,
-			"preLaunchTask": "${defaultBuildTask}",
+			"preLaunchTask": "",
+			// "preLaunchTask": "${defaultBuildTask}",
 			"presentation": {
 				"group": "Debug with vscode",
 				"order": 1

@@ -18,6 +18,11 @@
 #include "QuadMesh.hpp"     // QuadMesh
 #include "pipeline.hpp"     // Pipeline
 
+#include <cstddef>          // std::size_t
+#include <cstring>          // std::memset
+#include <stdexcept>        // std::runtime_error
+#include <vector>           // std::vector
+
 namespace roulette {
 	// Column-major orthographic projection with (0,0) at the top-left
 	static void MakeOrtho(float out[16], float width, float height) {

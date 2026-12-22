@@ -16,7 +16,9 @@
 
 #include <vulkan/vulkan.h> // Vulkan API's
 
+#include <cstdint>         // uint8_t
 #include <string>          // std::string
+#include <vector>          // std::vector
 
 namespace roulette {
 	/**
@@ -97,6 +99,16 @@ namespace roulette {
 		}
 
 		/**
+		 * @brief Tests whether the texture has visible alpha at normalized coordinates
+		 *
+		 * Alpha is linearly interpolated to match the texture sampler's filtering.
+		 * @param u Horizontal texture coordinate in the range [0, 1]
+		 * @param v Vertical texture coordinate in the range [0, 1]
+		 * @return true if the sampled alpha is greater than zero
+		 */
+		[[nodiscard]] bool IsVisibleAt(float u, float v) const noexcept;
+
+		/**
 		 * @brief Returns the logical device that owns this texture
 		 *
 		 * @return The VkDevice handle
@@ -162,6 +174,7 @@ namespace roulette {
 		VkImageView _view = VK_NULL_HANDLE;      ///< View of _image used by the descriptor set
 		VkSampler _sampler = VK_NULL_HANDLE;     ///< Sampler used by the fragment shader to read _image
 		uint32_t _width = 0, _height = 0;        ///< Image dimensions in pixels, used to compute the quad's aspect ratio
+		std::vector<uint8_t> _alpha;             ///< CPU-side alpha channel used for alpha-aware hit testing
 	};
 } // namespace roulette
 

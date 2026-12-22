@@ -26,9 +26,15 @@
 #include <imgui/backends/imgui_impl_glfw.h>   // window.cpp
 #include <imgui/backends/imgui_impl_vulkan.h> // window.cpp
 #include <imgui/imgui.h>                      // window.cpp
-#include <pwd.h>                              // log.cpp
-#include <unistd.h>                           // log.cpp (getpwuid), software.cpp (access)
-#include <vulkan/vk_enum_string_helper.h>     // exception.cpp
+// #include <vulkan/vulkan.h>                    // Vulkan API's
+
+#ifdef __linux__
+	#include <pwd.h>    // log.cpp (getpwuid)
+	#include <time.h>   // log.cpp (localtime_r)
+	#include <unistd.h> // log.cpp (getuid), software.cpp (access)
+#endif
+
+#include <vulkan/vk_enum_string_helper.h> // exception.cpp (string_VkResult)
 
 // #define VMA_IMPLEMENTATION (defined in pch.cpp)
 #include "vk_mem_alloc.h" // VmaAllocator
@@ -41,15 +47,20 @@
 #include <stb/stb_truetype.h> // FontRenderer.cpp
 
 #include <algorithm>          // window.cpp (std::clamp)
+#include <array>              // RouletteGridLayout.cpp (std::array)
+#include <bitset>             // RouletteGridLayout.hpp (std::bitset)
 #include <cassert>            // window.cpp (assert)
 #include <chrono>             // log.cpp
 #include <cmath>              // ImageRenderer.cpp (std::abs)
+#include <cstddef>            // texture.cpp (std::size_t)
 #include <cstdint>            // window.cpp (UINT32_MAX)
 #include <cstdlib>            // log.cpp
 #include <cstring>            // window.cpp (memcpy)
 #include <ctime>              // log.cpp
 #include <filesystem>         // log.cpp pipeline.cpp
 #include <fstream>            // log.cpp, window.cpp (ReadFile)
+#include <functional>         // FrameRenderer.hpp (std::function)
+#include <initializer_list>   // RouletteGridLayout.cpp (initializer-list range loops)
 #include <iomanip>            // log.cpp
 #include <iostream>           // log.cpp
 #include <iterator>           // VulkanContext.cpp (std::istreambuf_iterator)
@@ -60,8 +71,11 @@
 #include <source_location>    // log.cpp
 #include <sstream>            // log.cpp
 #include <stdexcept>          // pipeline.cpp
-#include <string>             // log.cpp
+#include <string>             // log.cpp (std::string)
+#include <string_view>        // FontRenderer.hpp (std::string_view)
+#include <system_error>       // VulkanContext.cpp (std::error_code)
 #include <utility>            // window.hpp (std::optional)
+#include <variant>            // TableCell.hpp (std::variant)
 #include <vector>             // GridRenderer.cpp (std::vector)
 
 #pragma GCC diagnostic pop

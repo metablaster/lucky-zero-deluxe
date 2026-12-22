@@ -17,6 +17,8 @@
 
 #include <vulkan/vulkan.h> // Vulkan API's
 
+#include <string>          // std::string
+
 struct GLFWwindow;
 
 namespace roulette {

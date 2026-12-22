@@ -16,7 +16,8 @@
 
 #include <fstream>         // std::ofstream
 #include <source_location> // std::source_location
-#include <string>          // std::string_view
+#include <string>          // std::string
+#include <string_view>     // std::string_view
 
 namespace roulette {
 	/**
