@@ -25,7 +25,7 @@
 #include <vulkan/vk_enum_string_helper.h> // string_VkResult
 
 #include <cstddef>                        // std::size_t
-#include <cstdint>                        // uint32_t
+#include <cstdint>                        // std::uint32_t
 #include <cstring>                        // std::strcmp
 #include <filesystem>                     // std::filesystem
 #include <fstream>                        // std::ifstream, std::ofstream
@@ -73,7 +73,7 @@ namespace roulette {
 		 * @return true if vk_validation_layer is listed by the Vulkan loader
 		 */
 		bool IsValidationLayerAvailable() {
-			uint32_t count = 0;
+			std::uint32_t count = 0;
 			vkEnumerateInstanceLayerProperties(&count, nullptr);
 
 			std::vector<VkLayerProperties> layers(count);
@@ -92,8 +92,8 @@ namespace roulette {
 		 * @brief Queue family indices found on a physical device
 		 */
 		struct QueueFamilies {
-			std::optional<uint32_t> graphics;
-			std::optional<uint32_t> present;
+			std::optional<std::uint32_t> graphics;
+			std::optional<std::uint32_t> present;
 
 			bool complete() const {
 				return graphics && present;
@@ -109,13 +109,13 @@ namespace roulette {
 		QueueFamilies FindQueueFamilies(VkPhysicalDevice device, VkSurfaceKHR surface) {
 			QueueFamilies result;
 
-			uint32_t count = 0;
+			std::uint32_t count = 0;
 			vkGetPhysicalDeviceQueueFamilyProperties(device, &count, nullptr);
 
 			std::vector<VkQueueFamilyProperties> families(count);
 			vkGetPhysicalDeviceQueueFamilyProperties(device, &count, families.data());
 
-			for (uint32_t index = 0; index < count; ++index) {
+			for (std::uint32_t index = 0; index < count; ++index) {
 				if (families[index].queueFlags & VK_QUEUE_GRAPHICS_BIT) {
 					result.graphics = index;
 				}
@@ -141,7 +141,7 @@ namespace roulette {
 		 * @return true if all extensions in vk_device_extensions are available
 		 */
 		bool SupportsRequiredExtensions(VkPhysicalDevice device) {
-			uint32_t count = 0;
+			std::uint32_t count = 0;
 			vkEnumerateDeviceExtensionProperties(device, nullptr, &count, nullptr);
 
 			std::vector<VkExtensionProperties> available(count);
@@ -207,7 +207,7 @@ namespace roulette {
 		}
 
 		// Ask GLFW which instance extensions it needs (e.g. VK_KHR_surface, platform surface)
-		uint32_t ext_count = 0;
+		std::uint32_t ext_count = 0;
 		const char** glfw_exts = glfwGetRequiredInstanceExtensions(&ext_count);
 		std::vector<const char*> extensions(glfw_exts, glfw_exts + ext_count);
 
@@ -218,7 +218,7 @@ namespace roulette {
 		VkInstanceCreateInfo inst_info{ };
 		inst_info.sType = VK_STRUCTURE_TYPE_INSTANCE_CREATE_INFO;
 		inst_info.pApplicationInfo = &app_info;
-		inst_info.enabledExtensionCount = static_cast<uint32_t>(extensions.size());
+		inst_info.enabledExtensionCount = static_cast<std::uint32_t>(extensions.size());
 		inst_info.ppEnabledExtensionNames = extensions.data();
 
 		// Declared at function scope so the pointers stay valid until vkCreateInstance returns
@@ -271,7 +271,7 @@ namespace roulette {
 	}
 
 	void VulkanContext::PickPhysicalDevice() {
-		uint32_t dev_count = 0;
+		std::uint32_t dev_count = 0;
 		VkResult result = vkEnumeratePhysicalDevices(_instance, &dev_count, nullptr);
 		if (dev_count == 0) {
 			throw vkException("No Vulkan-capable GPU found", result);
@@ -298,12 +298,12 @@ namespace roulette {
 	}
 
 	void VulkanContext::CreateDevice() {
-		std::set<uint32_t> unique_families = { _graphics_queue_family, _present_queue_family };
+		std::set<std::uint32_t> unique_families = { _graphics_queue_family, _present_queue_family };
 		const float priority = 1.0F;
 
 		std::vector<VkDeviceQueueCreateInfo> queue_infos;
 
-		for (uint32_t family : unique_families) {
+		for (std::uint32_t family : unique_families) {
 			VkDeviceQueueCreateInfo queue_info{ };
 			queue_info.sType = VK_STRUCTURE_TYPE_DEVICE_QUEUE_CREATE_INFO;
 			queue_info.queueFamilyIndex = family;
@@ -314,9 +314,9 @@ namespace roulette {
 
 		VkDeviceCreateInfo create_info{ };
 		create_info.sType = VK_STRUCTURE_TYPE_DEVICE_CREATE_INFO;
-		create_info.queueCreateInfoCount = static_cast<uint32_t>(queue_infos.size());
+		create_info.queueCreateInfoCount = static_cast<std::uint32_t>(queue_infos.size());
 		create_info.pQueueCreateInfos = queue_infos.data();
-		create_info.enabledExtensionCount = static_cast<uint32_t>(vk_device_extensions.size());
+		create_info.enabledExtensionCount = static_cast<std::uint32_t>(vk_device_extensions.size());
 		create_info.ppEnabledExtensionNames = vk_device_extensions.data();
 
 		const VkResult result = vkCreateDevice(_physical_device, &create_info, nullptr, &_device);

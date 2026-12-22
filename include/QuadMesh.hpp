@@ -17,9 +17,9 @@
 #include "AllocatedBuffer.hpp" // AllocatedBuffer
 #include "vk_mem_alloc.h"      // VmaAllocator
 
-#include <vulkan/vulkan.h>     // Vulkan API's
+#include <vulkan/vulkan.h>     // Vulkan API
 
-#include <cstdint>             // uint32_t
+#include <cstdint>             // std::uint32_t
 
 namespace roulette {
 	/**
@@ -80,14 +80,14 @@ namespace roulette {
 		 * @brief Gets the number of indices in the index buffer
 		 * @return Index count; indices are stored as 16-bit unsigned integers
 		 */
-		[[nodiscard]] inline uint32_t GetIndexCount() const noexcept {
+		[[nodiscard]] inline std::uint32_t GetIndexCount() const noexcept {
 			return _index_count;
 		}
 
 	private:
 		AllocatedBuffer _vertex_buffer; ///< Immutable unit quad vertices
 		AllocatedBuffer _index_buffer;  ///< 16-bit indices forming the quad triangles
-		uint32_t _index_count = 0;      ///< Number of indices in _index_buffer
+		std::uint32_t _index_count = 0; ///< Number of indices in _index_buffer
 	};
 } // namespace roulette
 

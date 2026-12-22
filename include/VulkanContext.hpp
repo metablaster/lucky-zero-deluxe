@@ -15,8 +15,9 @@
 
 #include "vk_mem_alloc.h"  // VmaAllocator
 
-#include <vulkan/vulkan.h> // Vulkan API's
+#include <vulkan/vulkan.h> // Vulkan API
 
+#include <cstdint>         // std::uint32_t
 #include <string>          // std::string
 
 struct GLFWwindow;
@@ -98,12 +99,12 @@ namespace roulette {
 		}
 
 		/** @return Queue family index of the graphics queue */
-		[[nodiscard]] inline uint32_t GetGraphicsFamily() const noexcept {
+		[[nodiscard]] inline std::uint32_t GetGraphicsFamily() const noexcept {
 			return _graphics_queue_family;
 		}
 
 		/** @return Queue family index of the present queue */
-		[[nodiscard]] inline uint32_t GetPresentFamily() const noexcept {
+		[[nodiscard]] inline std::uint32_t GetPresentFamily() const noexcept {
 			return _present_queue_family;
 		}
 
@@ -159,8 +160,8 @@ namespace roulette {
 		VkDevice _device = VK_NULL_HANDLE;                          ///< Logical device
 		VkQueue _graphics_queue = VK_NULL_HANDLE;                   ///< Graphics queue, no cleanup needed
 		VkQueue _present_queue = VK_NULL_HANDLE;                    ///< Presentation queue, no cleanup needed
-		uint32_t _graphics_queue_family = 0;                        ///< Queue family index used for graphics
-		uint32_t _present_queue_family = 0;                         ///< Queue family index used for presentation
+		std::uint32_t _graphics_queue_family = 0;                   ///< Queue family index used for graphics
+		std::uint32_t _present_queue_family = 0;                    ///< Queue family index used for presentation
 		VmaAllocator _allocator = VK_NULL_HANDLE;                   ///< VMA allocator, destroy before device
 		VkCommandPool _command_pool = VK_NULL_HANDLE;               ///< Command pool for command buffers, destroy before device
 		VkPipelineCache _pipeline_cache = VK_NULL_HANDLE;           ///< Pipeline cache, destroy before device

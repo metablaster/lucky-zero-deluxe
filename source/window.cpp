@@ -58,18 +58,7 @@ namespace roulette {
 			static_cast<Window*>(glfwGetWindowUserPointer(window))->OnResize();
 		});
 
-		int img_width, img_height, channels;
-		unsigned char* pixels = stbi_load("assets/icons/roulette_32x32.png", &img_width, &img_height, &channels, 4); // Force RGBA
-		if (pixels == nullptr) {
-			std::cerr << "Failed to load window icon: " << stbi_failure_reason() << std::endl;
-		} else {
-			GLFWimage icon;
-			icon.width = img_width;
-			icon.height = img_height;
-			icon.pixels = pixels;
-			glfwSetWindowIcon(_window, 1, &icon);
-			stbi_image_free(pixels);
-		}
+		SetWindowIcon("assets/icons/roulette_32x32.png");
 
 		glfwSetWindowSizeLimits(_window,
 			min_width, min_height, // minimum width, height
@@ -77,12 +66,7 @@ namespace roulette {
 			GLFW_DONT_CARE);       // maximum height (no limit)
 
 		auto table_config = _table_layout.GetConfig();
-		// table_config.margin_left = 16.0F;
-		// table_config.margin_right = 16.0F;
-		// table_config.margin_top = 16.0F;
-		table_config.margin_bottom = 120.0F;
-		table_config.gap = 2.0F;
-		table_config.american_zero = true;
+		// table_config.double_zero = true;
 		_table_layout.SetConfig(table_config);
 
 		try {
@@ -189,6 +173,24 @@ namespace roulette {
 		}
 	}
 
+	bool Window::SetWindowIcon(const std::string& path) {
+		int img_width, img_height, channels;
+		unsigned char* pixels = stbi_load(path.c_str(), &img_width, &img_height, &channels, 4); // Force RGBA
+
+		if (pixels == nullptr) {
+			std::cerr << "Failed to load window icon: " << stbi_failure_reason() << std::endl;
+			return false;
+		} else {
+			GLFWimage icon;
+			icon.width = img_width;
+			icon.height = img_height;
+			icon.pixels = pixels;
+			glfwSetWindowIcon(_window, 1, &icon);
+			stbi_image_free(pixels);
+			return true;
+		}
+	}
+
 	void Window::RecordFrame(VkCommandBuffer cmd, VkExtent2D extent) {
 		// Runs after the image is acquired, so UI and drag state only advance for frames that are drawn
 		_table_layout.rebuild(static_cast<float>(extent.width), static_cast<float>(extent.height));
@@ -197,21 +199,40 @@ namespace roulette {
 			const auto* pocket = std::get_if<Pocket>(&cell.GetId());
 			return pocket != nullptr && *pocket == Pocket::One;
 		});
+
 		if (one_pocket == _table_layout.GetCells().end()) {
 			throw std::runtime_error("Roulette layout does not contain pocket 1");
 		}
+
 		const Rect& pocket_bounds = one_pocket->GetBounds();
 		_image_renderer->SetDisplayHeight(0.8F * std::min(pocket_bounds.width, pocket_bounds.height));
 		UpdateImageDrag(extent);
 
+		if (!_dragging && _placed_bet_index) {
+			const auto& bet_spots = _table_layout.GetBetSpots();
+			if (*_placed_bet_index >= bet_spots.size()) {
+				throw std::runtime_error("Placed chip wager is missing from the table layout");
+			}
+
+			const Rect& target_bounds = bet_spots[*_placed_bet_index].hit_bounds;
+			_image_renderer->SetCenter(
+				target_bounds.x + target_bounds.width * 0.5F,
+				target_bounds.y + target_bounds.height * 0.5F,
+				extent);
+		}
+
+		// DrawFrame waits for its single in-flight fence before this callback, so prior GPU reads are complete.
 		_table_renderer->UpdateInstances(_table_layout);
 		_table_renderer->record(cmd, extent);
 		_font_renderer->BeginFrame();
+
 		for (const TableCell& cell : _table_layout.GetCells()) {
 			_font_renderer->AddText(cell.GetLabel(), cell.GetBounds(), 20.0F);
 		}
+
 		_font_renderer->Record(cmd, extent);
 		_image_renderer->Record(cmd, extent);
+
 		RenderUI();
 		ImGui_ImplVulkan_RenderDrawData(ImGui::GetDrawData(), cmd);
 	}
@@ -350,19 +371,9 @@ namespace roulette {
 		Rect chip_hit_bounds = GetChipHitBounds(chip_bounds);
 		auto hovered_bet = _table_layout.BetSpotAt(chip_hit_bounds);
 		if (just_released && hovered_bet) {
-			const BetSpot& bet_spot = _table_layout.GetBetSpots()[*hovered_bet];
-			const float target_x = bet_spot.hit_bounds.x + bet_spot.hit_bounds.width * 0.5F;
-			const float target_y = bet_spot.hit_bounds.y + bet_spot.hit_bounds.height * 0.5F;
-			const float chip_center_x = chip_bounds.x + chip_bounds.width * 0.5F;
-			const float chip_center_y = chip_bounds.y + chip_bounds.height * 0.5F;
-
-			_image_renderer->AddOffset(
-				2.0F * (target_x - chip_center_x) / static_cast<float>(extent.width),
-				2.0F * (target_y - chip_center_y) / static_cast<float>(extent.height));
-
-			chip_bounds = _image_renderer->GetDisplayBounds(extent);
-			chip_hit_bounds = GetChipHitBounds(chip_bounds);
-			hovered_bet = _table_layout.BetSpotAt(chip_hit_bounds);
+			_placed_bet_index = hovered_bet;
+		} else if (just_released) {
+			_placed_bet_index.reset();
 		}
 		_table_layout.SetHoveredBet(_dragging ? hovered_bet : std::nullopt);
 

@@ -25,8 +25,9 @@
 #include "pipeline.hpp"      // Pipeline
 #include "texture.hpp"       // Texture
 
-#include <vulkan/vulkan.h>   // Vulkan API's
+#include <vulkan/vulkan.h>   // Vulkan API
 
+#include <cstddef>           // std::size_t
 #include <optional>          // std::optional
 #include <string>            // std::string
 
@@ -72,6 +73,15 @@ namespace roulette {
 
 		static constexpr int min_width = 640;  ///< Minimum window width in pixels
 		static constexpr int min_height = 400; ///< Minimum window height in pixels
+
+		/**
+		 * @brief Set the Window icon
+		 *
+		 * @param path Path to the icon image file (PNG, JPEG, etc.),
+		 * 			   can be relative to the current working directory or absolute
+		 * @return true if the icon was successfully loaded and set, otherwise false
+		 */
+		bool SetWindowIcon(const std::string& path);
 
 	private:
 		/**
@@ -131,6 +141,7 @@ namespace roulette {
 		bool _framebuffer_resized = false;                        ///< Whether the window was resized
 
 		bool _dragging = false;                                   ///< Whether the left mouse button is currently dragging the image
+		std::optional<std::size_t> _placed_bet_index;             ///< Wager target occupied by the chip, if placed
 		double _last_cursor_x = 0.0;                              ///< Cursor X position from the previous frame, in window coordinates
 		double _last_cursor_y = 0.0;                              ///< Cursor Y position from the previous frame, in window coordinates
 	};

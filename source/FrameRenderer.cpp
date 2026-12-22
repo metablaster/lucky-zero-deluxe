@@ -21,8 +21,9 @@
 
 #include <vulkan/vk_enum_string_helper.h> // string_VkResult
 
-#include <cstdint>                        // UINT64_MAX, uint32_t
+#include <cstdint>                        // std::uint32_t, std::uint64_t
 #include <iostream>                       // std::cerr, std::endl
+#include <limits>                         // std::numeric_limits
 #include <stdexcept>                      // std::runtime_error
 
 namespace roulette {
@@ -49,12 +50,12 @@ namespace roulette {
 	VkResult FrameRenderer::DrawFrame(const RecordFunc& record) {
 		VkDevice device = _context.GetDevice();
 
-		VkResult result = vkWaitForFences(device, 1, &_in_flight, VK_TRUE, UINT64_MAX);
+		VkResult result = vkWaitForFences(device, 1, &_in_flight, VK_TRUE, std::numeric_limits<std::uint64_t>::max());
 		if (result != VK_SUCCESS) {
 			throw vkException("Failed to wait for in-flight fence", result);
 		}
 
-		uint32_t index = 0;
+		std::uint32_t index = 0;
 		result = _swapchain.acquire(_image_available, index);
 		switch (result) {
 			case VK_SUCCESS:
@@ -167,7 +168,7 @@ namespace roulette {
 	void FrameRenderer::FreeCommandBuffers() {
 		if (!_cmd_buffers.empty()) {
 			vkFreeCommandBuffers(_context.GetDevice(), _context.GetCommandPool(),
-				static_cast<uint32_t>(_cmd_buffers.size()), _cmd_buffers.data());
+				static_cast<std::uint32_t>(_cmd_buffers.size()), _cmd_buffers.data());
 		}
 
 		_cmd_buffers.clear();
@@ -181,7 +182,7 @@ namespace roulette {
 		_render_finished.clear();
 	}
 
-	void FrameRenderer::RecordCommands(VkCommandBuffer cmd, uint32_t index, const RecordFunc& record) {
+	void FrameRenderer::RecordCommands(VkCommandBuffer cmd, std::uint32_t index, const RecordFunc& record) {
 		VkResult result = vkResetCommandBuffer(cmd, 0);
 		if (result != VK_SUCCESS) {
 			throw vkException("Failed to reset command buffer", result);

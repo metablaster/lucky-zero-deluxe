@@ -14,9 +14,9 @@
 #ifndef PIPELINE_HPP
 #define PIPELINE_HPP
 
-#include <vulkan/vulkan.h> // Vulkan API's
+#include <vulkan/vulkan.h> // Vulkan API
 
-#include <cstdint>         // uint32_t
+#include <cstdint>         // std::uint32_t
 #include <string>          // std::string
 #include <vector>          // std::vector
 
@@ -104,7 +104,7 @@ namespace roulette {
 		 * @return File contents as bytes
 		 * @throw std::runtime_error If the file read failed
 		 */
-		static std::vector<uint32_t> ReadSpirvFile(const std::string& path);
+		static std::vector<std::uint32_t> ReadSpirvFile(const std::string& path);
 
 		/**
 		 * @brief Creates a shader module from SPIR-V bytes
@@ -113,7 +113,7 @@ namespace roulette {
 		 * @return The new VkShaderModule, the caller must destroy it
 		 * @throw vkException If module creation fails
 		 */
-		static VkShaderModule CreateShaderModule(VkDevice device, const std::vector<uint32_t>& code);
+		static VkShaderModule CreateShaderModule(VkDevice device, const std::vector<std::uint32_t>& code);
 
 	private:
 		/**

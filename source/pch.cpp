@@ -13,9 +13,4 @@
  * When you are using pre-compiled headers, this source file is necessary for compilation to succeed.
  */
 
-#define VMA_IMPLEMENTATION           // Include implementation for libvulkan-memory-allocator-dev (vk_mem_alloc.h)
-#define STB_IMAGE_IMPLEMENTATION     // Include implementation for libstb-dev (stb_image.h)
-#define STB_RECT_PACK_IMPLEMENTATION // Include implementation for libstb-dev (stb_rect_pack.h)
-#define STB_TRUETYPE_IMPLEMENTATION  // Include implementation for libstb-dev (stb_truetype.h)
-
 #include "pch.hpp"                   // Main header

@@ -25,7 +25,7 @@
 
 #include <algorithm>           // std::copy, std::copy_n, std::min, std::max
 #include <cstddef>             // offsetof
-#include <cstdint>             // uint8_t, uint32_t
+#include <cstdint>             // std::uint8_t, std::uint32_t
 #include <fstream>             // std::ifstream
 #include <limits>              // std::numeric_limits
 #include <memory>              // std::make_unique, std::unique_ptr
@@ -103,7 +103,7 @@ namespace roulette {
 			return;
 		}
 
-		std::vector<uint32_t> codepoints;
+		std::vector<std::uint32_t> codepoints;
 		codepoints.reserve(text.size());
 
 		for (char raw_character : text) {
@@ -119,7 +119,7 @@ namespace roulette {
 		float text_width = 0.0F;
 		int previous = -1;
 
-		for (uint32_t codepoint : codepoints) {
+		for (std::uint32_t codepoint : codepoints) {
 			if (previous >= 0) {
 				text_width += static_cast<float>(stbtt_GetCodepointKernAdvance(
 								  &_font_data->info, previous, static_cast<int>(codepoint))) *
@@ -143,7 +143,7 @@ namespace roulette {
 		const float baseline_y = bounds.y + (bounds.height - line_height) * 0.5F + _ascent * scale;
 
 		previous = -1;
-		for (uint32_t codepoint : codepoints) {
+		for (std::uint32_t codepoint : codepoints) {
 			const Glyph& glyph = _glyphs[codepoint - first_codepoint];
 			if (previous >= 0) {
 				pen_x += static_cast<float>(stbtt_GetCodepointKernAdvance(
@@ -217,7 +217,7 @@ namespace roulette {
 		VkBuffer buffer = _vertex_buffer->GetBuffer();
 		VkDeviceSize offset = 0;
 		vkCmdBindVertexBuffers(cmd, 0, 1, &buffer, &offset);
-		vkCmdDraw(cmd, static_cast<uint32_t>(_vertices.size()), 1, 0, 0);
+		vkCmdDraw(cmd, static_cast<std::uint32_t>(_vertices.size()), 1, 0, 0);
 	}
 
 	void FontRenderer::BuildAtlas(const std::string& font_path) {
@@ -309,8 +309,8 @@ namespace roulette {
 			bitmaps.push_back(std::move(bitmap));
 		}
 
-		uint32_t atlas_width = 512;
-		uint32_t atlas_height = 512;
+		std::uint32_t atlas_width = 512;
+		std::uint32_t atlas_height = 512;
 		std::vector<stbrp_rect> packed_rects;
 		bool packed = false;
 
@@ -356,7 +356,7 @@ namespace roulette {
 			throw std::runtime_error("Failed to pack the SDF font atlas");
 		}
 
-		std::vector<uint8_t> atlas(static_cast<std::size_t>(atlas_width) * atlas_height, 0);
+		std::vector<std::uint8_t> atlas(static_cast<std::size_t>(atlas_width) * atlas_height, 0);
 		for (const GlyphBitmap& bitmap : bitmaps) {
 			for (int row = 0; row < bitmap.height; ++row) {
 				const std::size_t atlas_offset = static_cast<std::size_t>(bitmap.y + row) * atlas_width + bitmap.x;
@@ -374,7 +374,7 @@ namespace roulette {
 		UploadAtlas(atlas_width, atlas_height, atlas);
 	}
 
-	void FontRenderer::UploadAtlas(uint32_t width, uint32_t height, const std::vector<uint8_t>& pixels) {
+	void FontRenderer::UploadAtlas(std::uint32_t width, std::uint32_t height, const std::vector<std::uint8_t>& pixels) {
 		VkImageCreateInfo image_info{ };
 		image_info.sType = VK_STRUCTURE_TYPE_IMAGE_CREATE_INFO;
 		image_info.imageType = VK_IMAGE_TYPE_2D;
@@ -578,15 +578,15 @@ namespace roulette {
 		config.layout = _pipeline_layout;
 		config.alpha_blending = true;
 		config.bindings = {
-			{ 0, static_cast<uint32_t>(sizeof(TextVertex)), VK_VERTEX_INPUT_RATE_VERTEX }
+			{ 0, static_cast<std::uint32_t>(sizeof(TextVertex)), VK_VERTEX_INPUT_RATE_VERTEX }
 		};
 		config.attributes = {
 			{ 0, 0, VK_FORMAT_R32G32_SFLOAT,
-				static_cast<uint32_t>(offsetof(TextVertex, position)) },
+				static_cast<std::uint32_t>(offsetof(TextVertex, position)) },
 			{ 1, 0, VK_FORMAT_R32G32_SFLOAT,
-				static_cast<uint32_t>(offsetof(TextVertex, uv)) },
+				static_cast<std::uint32_t>(offsetof(TextVertex, uv)) },
 			{ 2, 0, VK_FORMAT_R32G32B32A32_SFLOAT,
-				static_cast<uint32_t>(offsetof(TextVertex, color)) }
+				static_cast<std::uint32_t>(offsetof(TextVertex, color)) }
 		};
 
 		_pipeline = std::make_unique<Pipeline>(_context.GetDevice(), render_pass, pipeline_cache, config);
@@ -596,7 +596,7 @@ namespace roulette {
 		if (vertex_count <= _vertex_capacity) {
 			return;
 		}
-		if (vertex_count > std::numeric_limits<uint32_t>::max()) {
+		if (vertex_count > std::numeric_limits<std::uint32_t>::max()) {
 			throw std::runtime_error("Text contains too many glyph vertices");
 		}
 

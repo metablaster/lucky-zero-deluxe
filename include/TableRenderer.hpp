@@ -18,7 +18,7 @@
 #include "TableLayout.hpp"     // TableLayout
 #include "vk_mem_alloc.h"      // VmaAllocator
 
-#include <vulkan/vulkan.h>     // Vulkan API's
+#include <vulkan/vulkan.h>     // Vulkan API
 
 #include <cstddef>             // std::size_t
 
@@ -30,10 +30,10 @@ namespace roulette {
 	 * @brief Draws the roulette table as instanced quads
 	 *
 	 * Keeps a host-visible vertex buffer of per-cell instance data and records one
-	 * instanced draw call that renders every cell in a TableLayout
-	 * The Pipeline, QuadMesh, and pipeline layout are referenced rather than owned, so
-	 * they must outlive this object
-	 * Instance data is updated with UpdateInstances() and drawn with record()
+	 * instanced draw call that renders every cell in a TableLayout.
+	 * The Pipeline, QuadMesh, and pipeline layout are referenced rather than owned,
+	 * so they must outlive this object.
+	 * Instance data is updated with UpdateInstances() and drawn with record().
 	 */
 	class TableRenderer {
 	public:
@@ -42,7 +42,7 @@ namespace roulette {
 		 * @param allocator VMA allocator used to create the instance buffer. Must outlive this object
 		 * @param pipeline_layout Pipeline layout that declares the vertex-stage push
 		 * constant for the projection matrix, owned by the caller
-		 * @param pipeline Graphics pipeline used to draw the quads, owned elsewhere and must outlive this object
+		 * @param pipeline Graphics pipeline used to draw the quads. Owned elsewhere and must outlive this object
 		 * @param quad_mesh Unit quad geometry drawn once per instance. Owned elsewhere and must outlive this object
 		 * @param max_cells Maximum number of cell instances the buffer can hold
 		 * @throw Any exception thrown by AllocatedBuffer when the buffer cannot be created

@@ -15,15 +15,17 @@
 #define TABLE_CELL_HPP
 
 #include <chrono>  // std::chrono::steady_clock
-#include <cstdint> // uint32_t
+#include <cstdint> // std::uint32_t
 #include <string>  // std::string
 #include <variant> // std::variant
 
 namespace roulette {
 	/**
 	 * @brief Roulette pocket, with numeric pockets matching their underlying value
+	 *
+	 * With exception of double zero which is encoded as 37
 	 */
-	enum class Pocket : uint8_t {
+	enum class Pocket : std::uint8_t {
 		Zero        = 0,  ///< Single-zero pocket
 		One         = 1,  ///< Pocket 1
 		Two         = 2,  ///< Pocket 2
@@ -66,30 +68,27 @@ namespace roulette {
 
 	/**
 	 * @brief Non-number cells displayed on the roulette table
-	 *
-	 * Payout markers and the corresponding bottom column labels have separate
-	 * identifiers, even though they refer to the same column wagers.
 	 */
-	enum class BetCell : uint8_t {
-		FirstDozen,   ///< Bottom label for the first number column
-		SecondDozen,  ///< Bottom label for the second number column
-		ThirdDozen,   ///< Bottom label for the third number column
-		FirstColumn,  ///< First right-side "2 to 1" marker
-		SecondColumn, ///< Second right-side "2 to 1" marker
-		ThirdColumn,  ///< Third right-side "2 to 1" marker
-		Low,          ///< 1 to 18 outside bet
-		Even,         ///< Even outside bet
-		Red,          ///< Red outside bet
-		Black,        ///< Black outside bet
-		Odd,          ///< Odd outside bet
-		High          ///< 19 to 36 outside bet
+	enum class OutsideBetCell : std::uint8_t {
+		FirstDozen,   ///< The first dozen (1-12), "1st 12" payout marker
+		SecondDozen,  ///< The second dozen (13-24), "2nd 12" payout marker
+		ThirdDozen,   ///< The third dozen (25-36), "3rd 12" payout marker
+		FirstColumn,  ///< The first column (1,4,7,...,34), "2 to 1" payout marker
+		SecondColumn, ///< The second column (2,5,8,...,35), "2 to 1" payout marker
+		ThirdColumn,  ///< The third column (3,6,9,...,36), "2 to 1" payout marker
+		Low,          ///< 1 to 18, "1 to 18" payout marker
+		Even,         ///< Even numbers, "EVEN" payout marker
+		Red,          ///< Red pocket, "RED" payout marker
+		Black,        ///< Black pocket, "BLACK" payout marker
+		Odd,          ///< Odd numbers, "ODD" payout marker
+		High          ///< 19 to 36, "19 to 36" payout marker
 	};
 
 	/** @brief Typed identity for a pocket or a non-number table cell */
-	using CellId = std::variant<Pocket, BetCell>;
+	using CellId = std::variant<Pocket, OutsideBetCell>;
 
 	/** @brief Background color category used when rendering a table cell */
-	enum class CellColor : uint8_t {
+	enum class CellColor : std::uint8_t {
 		Red,   ///< Red pocket color
 		Black, ///< Black pocket color
 		Green  ///< Green pocket or table-felt color
@@ -98,8 +97,8 @@ namespace roulette {
 	/**
 	 * @brief Axis-aligned rectangle in layout coordinates
 	 *
-	 * The origin is the top-left corner and the rectangle covers
-	 * [x, x + width) horizontally and [y, y + height) vertically.
+	 * The origin is the top-left corner, the rectangle covers
+	 * [x, x + width] horizontally and [y, y + height] vertically.
 	 */
 	struct Rect {
 		float x = 0.0F;      ///< Left edge
@@ -111,7 +110,7 @@ namespace roulette {
 		 * @brief Tests whether a point lies inside the rectangle
 		 * @param px X coordinate of the point
 		 * @param py Y coordinate of the point
-		 * @return true if the point is inside the half-open bounds, false otherwise
+		 * @return true if the point is inside the bounds, false otherwise
 		 */
 		[[nodiscard]] bool contains(float px, float py) const noexcept {
 			return px >= x && px < x + width && py >= y && py < y + height;
@@ -121,25 +120,25 @@ namespace roulette {
 	/**
 	 * @brief Per-instance data uploaded to the GPU as the instance vertex buffer
 	 *
-	 * This plain-data struct layout must match the instance attributes in the pipeline.
+	 * This plain-data struct layout must match the instance attributes in the pipeline
 	 */
 	struct CellInstance {
-		float position[2]; ///< Top-left position of the cell
-		float size[2];     ///< Width and height of the cell
-		float color[4];    ///< RGBA color, components in the range [0, 1]
-		uint32_t flags;    ///< Bit set of CellFlags (bit 0: hovered, bit 1: winning)
+		float position[2];   ///< Top-left position of the cell
+		float size[2];       ///< Width and height of the cell
+		float color[4];      ///< RGBA color, components in the range [0, 1]
+		std::uint32_t flags; ///< Bit set of CellFlags (bit 0: hovered, bit 1: winning)
 	};
 
 	/** @brief Bit flags stored in CellInstance::flags */
-	enum class CellFlags : uint32_t {
-		Hovered = 1U << 0, ///< Cell is under the chip pointer
+	enum class CellFlags : std::uint32_t {
+		Hovered = 1U << 0, ///< Cell is under the chip icon and should be highlighted
 		Winning = 1U << 1  ///< Cell is in the highlighted phase of its win animation
 	};
 
 	/**
 	 * @brief A pocket or betting area displayed on the roulette table
 	 *
-	 * Stores the typed cell identity, display color, layout bounds, and interaction state.
+	 * Stores the typed cell identity, display color, layout bounds, and interaction state
 	 */
 	class TableCell {
 	public:
@@ -213,11 +212,11 @@ namespace roulette {
 		[[nodiscard]] CellInstance ToInstance() const noexcept;
 
 	private:
-		CellId _id;            ///< Typed pocket or betting-cell identity
-		CellColor _color;      ///< Background color category
-		Rect _bounds;          ///< Layout rectangle
-		bool _hovered = false; ///< Hover state
-		bool _winning = false; ///< Winning state
+		CellId _id;                                                ///< Typed pocket or betting-cell identity
+		CellColor _color;                                          ///< Background color category
+		Rect _bounds;                                              ///< Layout rectangle
+		bool _hovered = false;                                     ///< Hover state
+		bool _winning = false;                                     ///< Winning state
 		std::chrono::steady_clock::time_point _winning_started{ }; ///< Start time of the current win animation
 	};
 } // namespace roulette

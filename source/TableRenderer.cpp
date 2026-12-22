@@ -24,15 +24,40 @@
 #include <vector>            // std::vector
 
 namespace roulette {
-	// Column-major orthographic projection with (0,0) at the top-left
+	/**
+	 * @brief Builds a 2D orthographic projection matrix for pixel coordinates
+	 *
+	 * The matrix maps the top-left pixel coordinate (0, 0) to Vulkan clip-space
+	 * (-1, -1), and the bottom-right coordinate (width, height) to (1, 1).
+	 * This matches the column-major mat4 consumed by the table vertex shader.
+	 *
+	 * @details The flat array stores a 4x4 matrix in column-major order, so the
+	 * element at row 'row' and column 'column' is at index
+	 * 'column * 4 + row'. The resulting matrix is:
+	 * @code
+	 * [ 2/width 0        0 -1 ]
+	 * [ 0 		 2/height 0 -1 ]
+	 * [ 0       0        1  0 ]
+	 * [ 0       0        0  1 ]
+	 * @endcode
+	 *
+	 * All elements not assigned below remain zero. Those zeroes mean there is
+	 * no rotation, shear, x/y mixing, or perspective; z is unchanged and w
+	 * remains 1.
+	 *
+	 * @param out Array of 16 floats that receives the matrix
+	 * @param width Render-target width in pixels
+	 * @param height Render-target height in pixels
+	 * @pre @p out points to at least 16 floats, and @p width and @p height are positive
+	 */
 	static void MakeOrtho(float out[16], float width, float height) {
-		std::memset(out, 0, 16 * sizeof(float));
-		out[0] = 2.0F / width;
-		out[5] = 2.0F / height;
-		out[10] = 1.0F;
-		out[12] = -1.0F;
-		out[13] = -1.0F;
-		out[15] = 1.0F;
+		std::memset(out, 0, 16 * sizeof(float)); // Start with every matrix element set to zero
+		out[0] = 2.0F / width;                   // Index 0 is M(0, 0): scale x; out[12] shifts it into [-1, 1]
+		out[5] = 2.0F / height;                  // Index 5 is M(1, 1): scale y; out[13] shifts it into [-1, 1]
+		out[10] = 1.0F;                          // Index 10 is M(2, 2): keep z unchanged
+		out[12] = -1.0F;                         // Index 12 is M(0, 3): shift x = 0 to clip-space x = -1
+		out[13] = -1.0F;                         // Index 13 is M(1, 3): shift y = 0 to clip-space y = -1
+		out[15] = 1.0F;                          // Index 15 is M(3, 3): keep homogeneous w equal to 1
 	}
 
 	TableRenderer::TableRenderer(VmaAllocator allocator,
@@ -62,7 +87,6 @@ namespace roulette {
 		}
 
 		if (instances.size() > 0) {
-			// TODO: Verify it does not write into the same buffer that frames still in flight may be reading
 			_instance_buffer.write(instances.data(), instances.size() * sizeof(CellInstance));
 			_instance_count = instances.size();
 		}

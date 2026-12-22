@@ -22,7 +22,9 @@
 
 namespace roulette {
 	namespace {
+		// Total time the winning highlight blinks
 		constexpr auto winning_blink_duration = std::chrono::seconds{ 3 };
+		// Duration of each visible or hidden blink phase
 		constexpr auto winning_blink_phase = std::chrono::milliseconds{ 250 };
 	} // namespace
 
@@ -36,40 +38,43 @@ namespace roulette {
 			if (*pocket == Pocket::DoubleZero) {
 				return "00";
 			}
+
 			return std::to_string(std::to_underlying(*pocket));
 		}
 
-		switch (std::get<BetCell>(_id)) {
-			case BetCell::FirstDozen:
+		switch (std::get<OutsideBetCell>(_id)) {
+			case OutsideBetCell::FirstDozen:
 				return "1st 12";
-			case BetCell::SecondDozen:
+			case OutsideBetCell::SecondDozen:
 				return "2nd 12";
-			case BetCell::ThirdDozen:
+			case OutsideBetCell::ThirdDozen:
 				return "3rd 12";
-			case BetCell::FirstColumn:
-			case BetCell::SecondColumn:
-			case BetCell::ThirdColumn:
+			case OutsideBetCell::FirstColumn:
+			case OutsideBetCell::SecondColumn:
+			case OutsideBetCell::ThirdColumn:
 				return "2 to 1";
-			case BetCell::Low:
+			case OutsideBetCell::Low:
 				return "1 to 18";
-			case BetCell::Even:
-				return "Even";
-			case BetCell::Red:
-				return "Red";
-			case BetCell::Black:
-				return "Black";
-			case BetCell::Odd:
-				return "Odd";
-			case BetCell::High:
-				return "19-36";
+			case OutsideBetCell::Even:
+				return "EVEN";
+			case OutsideBetCell::Red:
+				return "RED";
+			case OutsideBetCell::Black:
+				return "BLACK";
+			case OutsideBetCell::Odd:
+				return "ODD";
+			case OutsideBetCell::High:
+				return "19 to 36";
+			default:
+				std::unreachable();
 		}
-		std::unreachable();
 	}
 
 	void TableCell::SetWinning(bool winning) noexcept {
 		if (winning && !_winning) {
 			_winning_started = std::chrono::steady_clock::now();
 		}
+
 		_winning = winning;
 	}
 
@@ -101,20 +106,26 @@ namespace roulette {
 				inst.color[2] = 0.12F;
 				break;
 		}
-		inst.color[3] = 1.0F;
 
+		inst.color[3] = 1.0F;
 		inst.flags = 0;
-		if (_hovered) inst.flags |= std::to_underlying(CellFlags::Hovered);
+
+		if (_hovered) {
+			inst.flags |= std::to_underlying(CellFlags::Hovered);
+		}
+
 		if (_winning) {
 			const auto elapsed = std::chrono::steady_clock::now() - _winning_started;
 			if (elapsed < winning_blink_duration) {
 				const auto elapsed_ms =
 					std::chrono::duration_cast<std::chrono::milliseconds>(elapsed).count();
+
 				if ((elapsed_ms / winning_blink_phase.count()) % 2 != 0) {
 					inst.flags |= std::to_underlying(CellFlags::Winning);
 				}
 			}
 		}
+
 		return inst;
 	}
 } // namespace roulette

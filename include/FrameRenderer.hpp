@@ -14,9 +14,9 @@
 #ifndef FRAME_RENDERER_HPP
 #define FRAME_RENDERER_HPP
 
-#include <vulkan/vulkan.h> // Vulkan API's
+#include <vulkan/vulkan.h> // Vulkan API
 
-#include <cstdint>         // uint32_t
+#include <cstdint>         // std::uint32_t
 #include <functional>      // std::function
 #include <vector>          // std::vector
 
@@ -105,7 +105,7 @@ namespace roulette {
 		 * @param record Callback that records draw commands
 		 * @throw vkException on Vulkan failure
 		 */
-		void RecordCommands(VkCommandBuffer cmd, uint32_t index, const RecordFunc& record);
+		void RecordCommands(VkCommandBuffer cmd, std::uint32_t index, const RecordFunc& record);
 
 		/**
 		 * @brief Release all resources

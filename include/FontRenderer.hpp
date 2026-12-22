@@ -17,11 +17,11 @@
 #include "AllocatedBuffer.hpp" // AllocatedBuffer
 #include "vk_mem_alloc.h"      // VmaAllocation
 
-#include <vulkan/vulkan.h>     // Vulkan API's
+#include <vulkan/vulkan.h>     // Vulkan API
 
 #include <array>               // std::array
 #include <cstddef>             // std::size_t
-#include <cstdint>             // uint32_t
+#include <cstdint>             // std::uint32_t
 #include <memory>              // std::unique_ptr
 #include <optional>            // std::optional
 #include <string>              // std::string
@@ -125,7 +125,7 @@ namespace roulette {
 		 * @param pixels Row-major R8 SDF pixel data
 		 * @throw vkException if image creation, upload, or sampler setup fails
 		 */
-		void UploadAtlas(uint32_t width, uint32_t height, const std::vector<uint8_t>& pixels);
+		void UploadAtlas(std::uint32_t width, std::uint32_t height, const std::vector<std::uint8_t>& pixels);
 
 		/**
 		 * @brief Creates the atlas descriptor resources, pipeline layout, and pipeline
@@ -146,7 +146,7 @@ namespace roulette {
 		/** @brief Releases owned resources and safely handles partial initialization */
 		void destroy() noexcept;
 
-		static constexpr uint32_t first_codepoint = 32;                ///< First atlas codepoint (space)
+		static constexpr std::uint32_t first_codepoint = 32;           ///< First atlas codepoint (space)
 		static constexpr std::size_t glyph_count = 95;                 ///< Number of printable ASCII glyphs
 
 		VulkanContext& _context;                                       ///< Context that owns the device and VMA allocator

@@ -40,8 +40,8 @@ namespace roulette {
 			throw std::runtime_error("Failed to load image " + path + ": " + stbi_failure_reason());
 		}
 
-		_width = static_cast<uint32_t>(width);
-		_height = static_cast<uint32_t>(height);
+		_width = static_cast<std::uint32_t>(width);
+		_height = static_cast<std::uint32_t>(height);
 		_alpha.resize(static_cast<std::size_t>(_width) * _height);
 		for (std::size_t i = 0; i < _alpha.size(); ++i) {
 			_alpha[i] = pixels.get()[i * 4 + 3];
@@ -200,14 +200,14 @@ namespace roulette {
 			u * static_cast<float>(_width) - 0.5F, 0.0F, static_cast<float>(_width - 1));
 		const float sample_y = std::clamp(
 			v * static_cast<float>(_height) - 0.5F, 0.0F, static_cast<float>(_height - 1));
-		const uint32_t x0 = static_cast<uint32_t>(std::floor(sample_x));
-		const uint32_t y0 = static_cast<uint32_t>(std::floor(sample_y));
-		const uint32_t x1 = std::min(x0 + 1, _width - 1);
-		const uint32_t y1 = std::min(y0 + 1, _height - 1);
+		const std::uint32_t x0 = static_cast<std::uint32_t>(std::floor(sample_x));
+		const std::uint32_t y0 = static_cast<std::uint32_t>(std::floor(sample_y));
+		const std::uint32_t x1 = std::min(x0 + 1, _width - 1);
+		const std::uint32_t y1 = std::min(y0 + 1, _height - 1);
 		const float tx = sample_x - static_cast<float>(x0);
 		const float ty = sample_y - static_cast<float>(y0);
 
-		const auto alpha_at = [this](uint32_t x, uint32_t y) {
+		const auto alpha_at = [this](std::uint32_t x, std::uint32_t y) {
 			return static_cast<float>(_alpha[static_cast<std::size_t>(y) * _width + x]);
 		};
 		const float top_alpha = alpha_at(x0, y0) * (1.0F - tx) + alpha_at(x1, y0) * tx;
@@ -251,11 +251,11 @@ namespace roulette {
 		}
 	}
 
-	uint32_t Texture::FindMemoryType(VkPhysicalDevice phy_device, uint32_t type_filter, VkMemoryPropertyFlags props) {
+	std::uint32_t Texture::FindMemoryType(VkPhysicalDevice phy_device, std::uint32_t type_filter, VkMemoryPropertyFlags props) {
 		VkPhysicalDeviceMemoryProperties mem{ };
 		vkGetPhysicalDeviceMemoryProperties(phy_device, &mem);
 
-		for (uint32_t index = 0; index < mem.memoryTypeCount; ++index) {
+		for (std::uint32_t index = 0; index < mem.memoryTypeCount; ++index) {
 			if ((type_filter & (1U << index)) && (mem.memoryTypes[index].propertyFlags & props) == props) {
 				return index;
 			}

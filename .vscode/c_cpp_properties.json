@@ -73,7 +73,7 @@
 		// To confirm g++ uses precompiled header add '-H' and watch for ! prior pch
 		// NOTE: Using '-S' and -c in same time to output multiple files not possible with g++
 		// NOTE: Enabling modules prevents creating precompiled header
-		"g++FixedFlags": "'-std=c++23' '-fdiagnostics-color=always' '-pedantic-errors' '-Wall' '-Wextra'", // '-fmodules-ts'
+		"g++FixedFlags": "'-std=c++23' '-fdiagnostics-color=always' '-pedantic-errors' '-Wall' '-Wextra' '-Winvalid-pch'", // '-fmodules-ts'
 		"g++DebugFlags": "'-ggdb'",
 		"g++ReleaseFlags": "'-g0'",
 		"g++X64Flags": "",

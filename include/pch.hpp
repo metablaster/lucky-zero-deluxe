@@ -26,7 +26,7 @@
 #include <imgui/backends/imgui_impl_glfw.h>   // window.cpp
 #include <imgui/backends/imgui_impl_vulkan.h> // window.cpp
 #include <imgui/imgui.h>                      // window.cpp
-// #include <vulkan/vulkan.h>                    // Vulkan API's
+// #include <vulkan/vulkan.h>                 // Vulkan API
 
 #ifdef __linux__
 	#include <pwd.h>    // log.cpp (getpwuid)
@@ -36,14 +36,14 @@
 
 #include <vulkan/vk_enum_string_helper.h> // exception.cpp (string_VkResult)
 
-// #define VMA_IMPLEMENTATION (defined in pch.cpp)
+// #define VMA_IMPLEMENTATION (defined in impl.cpp)
 #include "vk_mem_alloc.h" // VmaAllocator
 
-// #define STB_IMAGE_IMPLEMENTATION (if not linking to stb lib)
+// #define STB_IMAGE_IMPLEMENTATION (defined in impl.cpp)
 #include <stb/stb_image.h> // window.cpp
-// #define STB_RECT_PACK_IMPLEMENTATION (if not linking to stb lib)
+// #define STB_RECT_PACK_IMPLEMENTATION (defined in impl.cpp)
 #include <stb/stb_rect_pack.h> // FontRenderer.cpp
-// #define STB_TRUETYPE_IMPLEMENTATION (if not linking to stb lib)
+// #define STB_TRUETYPE_IMPLEMENTATION (defined in impl.cpp)
 #include <stb/stb_truetype.h> // FontRenderer.cpp
 
 #include <algorithm>          // window.cpp (std::clamp)

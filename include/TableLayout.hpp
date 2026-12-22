@@ -18,7 +18,7 @@
 
 #include <bitset>        // std::bitset
 #include <cstddef>       // std::size_t
-#include <cstdint>       // uint8_t
+#include <cstdint>       // std::uint8_t
 #include <optional>      // std::optional
 #include <vector>        // std::vector
 
@@ -27,47 +27,47 @@ namespace roulette {
 	 * @brief Layout settings for the roulette table
 	 */
 	struct LayoutConfig {
-		float margin_left = 16.0F;   ///< Margin between the left window edge and table, in pixels
-		float margin_right = 16.0F;  ///< Margin between the right window edge and table, in pixels
-		float margin_top = 16.0F;    ///< Margin between the top window edge and table, in pixels
-		float margin_bottom = 16.0F; ///< Margin between the bottom window edge and table, in pixels
-		float gap = 4.0F;           ///< Spacing between adjacent cells, in pixels
-		bool american_zero = false; ///< false: single zero only, true: zero and double zero
+		float margin_left = 16.0F;    ///< Margin between the left window edge and table, in pixels
+		float margin_right = 16.0F;   ///< Margin between the right window edge and table, in pixels
+		float margin_top = 16.0F;     ///< Margin between the top window edge and table, in pixels
+		float margin_bottom = 120.0F; ///< Margin between the bottom window edge and table, in pixels
+		float gap = 2.0F;             ///< Spacing between adjacent cells, in pixels
+		bool double_zero = false;     ///< false: single zero only, true: zero and double zero
 	};
 
 	/** @brief Category of roulette wager represented by a hit-test spot */
-	enum class BetType : uint8_t {
-		Basket,   ///< American five-number bet
-		Trio,     ///< Three-number bet including zero
-		Corner,   ///< Four neighboring number pockets
-		SixLine,  ///< Two adjacent streets
-		Street,   ///< Three neighboring pockets in one street
-		Split,    ///< Two neighboring pockets
+	enum class BetType : std::uint8_t {
 		Straight, ///< One pocket
+		Split,    ///< Two neighboring pockets
+		Corner,   ///< Four neighboring number pockets
+		Street,   ///< Three neighboring pockets in one street
+		SixLine,  ///< Two adjacent streets
+		Trio,     ///< Three-number bet including zero
+		Basket,   ///< American five-number bet
 		Dozen,    ///< One of the three groups of twelve numbers
 		Column,   ///< One of the three table columns
-		Outside   ///< Low/high, even/odd, or red/black
+		EvenMoney ///< Low/high, even/odd, or red/black
 	};
 
 	/**
 	 * @brief A distinct wager target and the pockets covered by that wager
 	 *
-	 * Hit bounds are separate from the visible cell bounds. The pocket bitset uses
-	 * Pocket's underlying values as indices; display_cell is set for labeled
-	 * dozen, column, and outside-bet regions.
+	 * Hit bounds are separate from the visible cell bounds.
+	 * The pocket bitset uses Pocket's underlying values as indices,
+	 * display_cell is set for labeled dozen, column, and outside-bet regions.
 	 */
 	struct BetSpot {
-		BetType type;                        ///< Wager category
-		Rect hit_bounds;                     ///< Pointer hit region, independent of drawn pocket rectangles
-		std::bitset<38> pockets;             ///< Roulette pockets covered by this wager
-		std::optional<BetCell> display_cell; ///< Associated visible non-number cell, if any
+		BetType type;                               ///< Wager category
+		Rect hit_bounds;                            ///< Pointer hit region, independent of drawn pocket rectangles
+		std::bitset<38> pockets;                    ///< Roulette pockets covered by this wager
+		std::optional<OutsideBetCell> display_cell; ///< Associated visible non-number cell, if any
 	};
 
 	/**
-	 * @brief Arranges roulette pockets and betting areas on the table
+	 * @brief Arranges roulette pockets and outside bets cells on the table
 	 *
 	 * Places pockets 1 to 36 in a 3-row by 12-column grid, with zero pockets to
-	 * the left, column payout markers to the right, and betting areas below.
+	 * the left, column payout markers to the right, and the rest of outside bets below.
 	 * Cell bounds are only valid after rebuild() has been called.
 	 */
 	class TableLayout {
@@ -106,7 +106,7 @@ namespace roulette {
 		}
 
 		/**
-		 * @brief Gets all pockets and betting cells in the layout
+		 * @brief Gets all pockets and outside bet cells in the layout
 		 * @return Const reference to the cell list
 		 */
 		[[nodiscard]] inline const std::vector<TableCell>& GetCells() const noexcept {
@@ -116,7 +116,8 @@ namespace roulette {
 		/**
 		 * @brief Finds the visible table cell under a mouse position
 		 *
-		 * Use BetSpotAt() to find a wager target spanning one or more pockets.
+		 * Use BetSpotAt() to find a wager target spanning one or more pockets
+		 *
 		 * @param mouse_x X coordinate of the mouse, in pixels
 		 * @param mouse_y Y coordinate of the mouse, in pixels
 		 * @return Index of the first cell that contains the point,
@@ -137,11 +138,12 @@ namespace roulette {
 		 * @brief Finds the most-specific wager target overlapped by a rectangle
 		 *
 		 * Split, street, and six-line bets require at least half the rectangle's
-		 * width and height to overlap their hit region. Bottom-edge street/six-line
-		 * bets must also reach the gap below the number grid. Standard corner bets
-		 * require overlap with all four pocket cells; zero-containing corner bets,
-		 * American trios, and basket bets instead require the chip to cover their
-		 * target center.
+		 * width and height to overlap their hit region.
+		 * Bottom-edge street/six-line bets must also reach the gap below the number grid.
+		 * Standard corner bets require overlap with all four pocket cells,
+		 * Zero-containing corner bets, American trios, and basket bets instead require
+		 * the chip to cover their target center.
+		 *
 		 * @param hit_bounds Rectangle in layout pixels
 		 * @return Index of the most-specific overlapping bet spot, or empty if none overlaps
 		 */

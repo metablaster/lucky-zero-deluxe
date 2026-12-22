@@ -26,7 +26,7 @@
 
 #include <algorithm>                      // std::clamp
 #include <cstddef>                        // std::size_t
-#include <cstdint>                        // uint32_t, UINT64_MAX
+#include <cstdint>                        // std::uint32_t, std::uint64_t
 #include <iostream>                       // std::cerr, std::endl
 #include <limits>                         // std::numeric_limits
 #include <stdexcept>                      // standard exceptions
@@ -104,12 +104,12 @@ namespace roulette {
 		return true;
 	}
 
-	VkResult Swapchain::acquire(VkSemaphore image_available, uint32_t& image_index) const {
-		return vkAcquireNextImageKHR(_context.GetDevice(), _swapchain, UINT64_MAX,
+	VkResult Swapchain::acquire(VkSemaphore image_available, std::uint32_t& image_index) const {
+		return vkAcquireNextImageKHR(_context.GetDevice(), _swapchain, std::numeric_limits<std::uint64_t>::max(),
 			image_available, VK_NULL_HANDLE, &image_index);
 	}
 
-	VkResult Swapchain::present(VkQueue present_queue, uint32_t image_index, VkSemaphore render_finished) const {
+	VkResult Swapchain::present(VkQueue present_queue, std::uint32_t image_index, VkSemaphore render_finished) const {
 		VkPresentInfoKHR info{ };
 		info.sType = VK_STRUCTURE_TYPE_PRESENT_INFO_KHR;
 		info.waitSemaphoreCount = 1;
@@ -147,7 +147,7 @@ namespace roulette {
 			throw vkException("Failed to get physical device surface capabilities", result);
 		}
 
-		uint32_t format_count = 0;
+		std::uint32_t format_count = 0;
 		result = vkGetPhysicalDeviceSurfaceFormatsKHR(physical_device, surface, &format_count, nullptr);
 		if (result != VK_SUCCESS) {
 			throw vkException("Failed to get count of physical device surface formats", result);
@@ -159,7 +159,7 @@ namespace roulette {
 			throw vkException("Failed to get physical device surface formats", result);
 		}
 
-		uint32_t mode_count = 0;
+		std::uint32_t mode_count = 0;
 		result = vkGetPhysicalDeviceSurfacePresentModesKHR(physical_device, surface, &mode_count, nullptr);
 		if (result != VK_SUCCESS) {
 			throw vkException("Failed to get count of physical device surface present modes", result);
@@ -177,7 +177,7 @@ namespace roulette {
 
 		// Request one more image than the minimum to avoid waiting on the driver,
 		// clamped to the maximum if the surface has one (0 means no limit).
-		uint32_t image_count = caps.minImageCount + 1;
+		std::uint32_t image_count = caps.minImageCount + 1;
 		if (caps.maxImageCount > 0 && image_count > caps.maxImageCount) {
 			image_count = caps.maxImageCount;
 		}
@@ -192,7 +192,7 @@ namespace roulette {
 		info.imageArrayLayers = 1;
 		info.imageUsage = VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT;
 
-		uint32_t families[] = { _context.GetGraphicsFamily(), _context.GetPresentFamily() };
+		std::uint32_t families[] = { _context.GetGraphicsFamily(), _context.GetPresentFamily() };
 		if (families[0] != families[1]) {
 			info.imageSharingMode = VK_SHARING_MODE_CONCURRENT;
 			info.queueFamilyIndexCount = 2;
@@ -212,7 +212,7 @@ namespace roulette {
 			throw vkException("Failed to create swap chain", result);
 		}
 
-		uint32_t swap_img_count = 0;
+		std::uint32_t swap_img_count = 0;
 		result = vkGetSwapchainImagesKHR(_context.GetDevice(), _swapchain, &swap_img_count, nullptr);
 		if (result != VK_SUCCESS) {
 			throw vkException("Failed to get swapchain image count", result);
@@ -364,7 +364,7 @@ namespace roulette {
 
 	VkExtent2D Swapchain::ChooseExtent(const VkSurfaceCapabilitiesKHR& caps, GLFWwindow* window) {
 		// A width of UINT32_MAX means the surface lets us pick the size
-		if (caps.currentExtent.width != std::numeric_limits<uint32_t>::max()) {
+		if (caps.currentExtent.width != std::numeric_limits<std::uint32_t>::max()) {
 			return caps.currentExtent;
 		}
 
@@ -373,9 +373,9 @@ namespace roulette {
 		glfwGetFramebufferSize(window, &width, &height);
 
 		VkExtent2D extent{ };
-		extent.width = std::clamp(static_cast<uint32_t>(width),
+		extent.width = std::clamp(static_cast<std::uint32_t>(width),
 			caps.minImageExtent.width, caps.maxImageExtent.width);
-		extent.height = std::clamp(static_cast<uint32_t>(height),
+		extent.height = std::clamp(static_cast<std::uint32_t>(height),
 			caps.minImageExtent.height, caps.maxImageExtent.height);
 
 		return extent;

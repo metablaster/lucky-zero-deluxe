@@ -16,7 +16,7 @@
 
 #include "vk_mem_alloc.h"  // VmaAllocator
 
-#include <vulkan/vulkan.h> // Vulkan API's
+#include <vulkan/vulkan.h> // Vulkan API
 
 namespace roulette {
 	/**

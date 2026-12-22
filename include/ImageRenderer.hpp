@@ -18,7 +18,7 @@
 #include "pipeline.hpp"    // Pipeline
 #include "texture.hpp"     // Texture
 
-#include <vulkan/vulkan.h> // Vulkan API's
+#include <vulkan/vulkan.h> // Vulkan API
 
 #include <memory>          // std::unique_ptr
 
@@ -100,12 +100,24 @@ namespace roulette {
 		[[nodiscard]] Rect GetDisplayBounds(VkExtent2D extent) const noexcept;
 
 		/**
+		 * @brief Positions the image center at framebuffer coordinates
+		 *
+		 * The requested center is clamped to the allowed offset for the current
+		 * display size and extent. Does nothing if the extent is zero.
+		 *
+		 * @param center_x_px Horizontal center position in framebuffer pixels
+		 * @param center_y_px Vertical center position in framebuffer pixels
+		 * @param extent Current swapchain extent in pixels
+		 */
+		void SetCenter(float center_x_px, float center_y_px, VkExtent2D extent) noexcept;
+
+		/**
 		 * @brief Moves the image by a delta in normalized device coordinates (NDC)
 		 *
 		 * The offset accumulates across calls and is clamped so the image stays
 		 * within the NDC range [-1, 1] on both axes
-		 * The limits are computed in Record() from the current image and window size,
-		 * so the clamp adapts when the window is resized.
+		 * The limits are updated by Record() and SetCenter() from the current image
+		 * and extent, so the clamp adapts when the window is resized.
 		 *
 		 * @param dx_ndc Horizontal change in NDC units. Positive values move the
 		 *               image right. One full window width is 2.0 NDC units

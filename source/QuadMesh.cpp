@@ -36,7 +36,7 @@ namespace roulette {
 			sizeof(kIndices),
 			VK_BUFFER_USAGE_VERTEX_BUFFER_BIT,
 			true),
-		_index_count(static_cast<uint32_t>(sizeof(kIndices) / sizeof(kIndices[0]))) {
+		_index_count(static_cast<std::uint32_t>(sizeof(kIndices) / sizeof(kIndices[0]))) {
 		_vertex_buffer.write(kVertices, sizeof(kVertices));
 		_index_buffer.write(kIndices, sizeof(kIndices));
 	}

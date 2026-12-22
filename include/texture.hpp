@@ -14,9 +14,9 @@
 #ifndef TEXTURE_HPP
 #define TEXTURE_HPP
 
-#include <vulkan/vulkan.h> // Vulkan API's
+#include <vulkan/vulkan.h> // Vulkan API
 
-#include <cstdint>         // uint8_t
+#include <cstdint>         // std::uint8_t
 #include <string>          // std::string
 #include <vector>          // std::vector
 
@@ -83,18 +83,18 @@ namespace roulette {
 		/**
 		 * @brief Returns the image width
 		 *
-		 * @return uint32_t The width in pixels
+		 * @return The width in pixels
 		 */
-		[[nodiscard]] inline uint32_t GetWidth() const noexcept {
+		[[nodiscard]] inline std::uint32_t GetWidth() const noexcept {
 			return _width;
 		}
 
 		/**
 		 * @brief Returns the image height
 		 *
-		 * @return uint32_t The height in pixels
+		 * @return The height in pixels
 		 */
-		[[nodiscard]] inline uint32_t GetHeight() const noexcept {
+		[[nodiscard]] inline std::uint32_t GetHeight() const noexcept {
 			return _height;
 		}
 
@@ -160,8 +160,8 @@ namespace roulette {
 		 * 		   so the caller should treat that case as an error
 		 * @throw std::runtime_error on failure
 		 */
-		uint32_t FindMemoryType(
-			VkPhysicalDevice phy_device, uint32_t type_filter, VkMemoryPropertyFlags props);
+		std::uint32_t FindMemoryType(
+			VkPhysicalDevice phy_device, std::uint32_t type_filter, VkMemoryPropertyFlags props);
 
 		/**
 		 * @brief Release all resources
@@ -174,7 +174,7 @@ namespace roulette {
 		VkImageView _view = VK_NULL_HANDLE;      ///< View of _image used by the descriptor set
 		VkSampler _sampler = VK_NULL_HANDLE;     ///< Sampler used by the fragment shader to read _image
 		uint32_t _width = 0, _height = 0;        ///< Image dimensions in pixels, used to compute the quad's aspect ratio
-		std::vector<uint8_t> _alpha;             ///< CPU-side alpha channel used for alpha-aware hit testing
+		std::vector<std::uint8_t> _alpha;        ///< CPU-side alpha channel used for alpha-aware hit testing
 	};
 } // namespace roulette
 

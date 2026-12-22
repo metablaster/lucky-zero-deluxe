@@ -191,6 +191,25 @@ namespace roulette {
 		};
 	}
 
+	void ImageRenderer::SetCenter(float center_x_px, float center_y_px, VkExtent2D extent) noexcept {
+		if (extent.width == 0 || extent.height == 0) {
+			return;
+		}
+
+		const float texture_width = static_cast<float>(_texture.GetWidth());
+		const float texture_height = static_cast<float>(_texture.GetHeight());
+		const float display_width_px = _display_height_px * texture_width / texture_height;
+		const float width = 2.0F * display_width_px / static_cast<float>(extent.width);
+		const float height = 2.0F * _display_height_px / static_cast<float>(extent.height);
+
+		_max_offset_x = std::max(0.0F, 1.0F - width / 2.0F);
+		_max_offset_y = std::max(0.0F, 1.0F - height / 2.0F);
+		_offset_x = std::clamp(2.0F * center_x_px / static_cast<float>(extent.width) - 1.0F,
+			-_max_offset_x, _max_offset_x);
+		_offset_y = std::clamp(2.0F * center_y_px / static_cast<float>(extent.height) - 1.0F,
+			-_max_offset_y, _max_offset_y);
+	}
+
 	void ImageRenderer::AddOffset(float dx_ndc, float dy_ndc) {
 		_offset_x = std::clamp(_offset_x + dx_ndc, -_max_offset_x, _max_offset_x);
 		_offset_y = std::clamp(_offset_y + dy_ndc, -_max_offset_y, _max_offset_y);

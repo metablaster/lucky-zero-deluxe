@@ -14,9 +14,9 @@
 #ifndef SWAPCHAIN_HPP
 #define SWAPCHAIN_HPP
 
-#include <vulkan/vulkan.h> // Vulkan API's
+#include <vulkan/vulkan.h> // Vulkan API
 
-#include <cstdint>         // uint32_t
+#include <cstdint>         // std::uint32_t
 #include <vector>          // std::vector
 
 struct GLFWwindow;
@@ -84,7 +84,7 @@ namespace roulette {
 		 * @return VK_SUCCESS, VK_SUBOPTIMAL_KHR, or VK_ERROR_OUT_OF_DATE_KHR
 		 *         On the last two, the caller should call recreate()
 		 */
-		VkResult acquire(VkSemaphore image_available, uint32_t& image_index) const;
+		VkResult acquire(VkSemaphore image_available, std::uint32_t& image_index) const;
 
 		/**
 		 * @brief Queues an image for presentation
@@ -93,7 +93,7 @@ namespace roulette {
 		 * @param render_finished Semaphore the presentation waits on
 		 * @return VK_SUCCESS, VK_SUBOPTIMAL_KHR, or VK_ERROR_OUT_OF_DATE_KHR
 		 */
-		VkResult present(VkQueue present_queue, uint32_t image_index, VkSemaphore render_finished) const;
+		VkResult present(VkQueue present_queue, std::uint32_t image_index, VkSemaphore render_finished) const;
 
 		/**
 		 * @brief Wait until framebuffer width/height is non zero
@@ -117,7 +117,7 @@ namespace roulette {
 		 * @param imageIndex Index returned by acquire()
 		 * @return The framebuffer handle
 		 */
-		[[nodiscard]] inline VkFramebuffer GetFramebuffer(uint32_t imageIndex) const noexcept {
+		[[nodiscard]] inline VkFramebuffer GetFramebuffer(std::uint32_t imageIndex) const noexcept {
 			return _framebuffers[imageIndex];
 		}
 
@@ -132,8 +132,8 @@ namespace roulette {
 		}
 
 		/** @return The number of swapchain images */
-		[[nodiscard]] inline uint32_t GetImageCount() const noexcept {
-			return static_cast<uint32_t>(_images.size());
+		[[nodiscard]] inline std::uint32_t GetImageCount() const noexcept {
+			return static_cast<std::uint32_t>(_images.size());
 		}
 
 	private:
