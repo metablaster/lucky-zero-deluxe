@@ -45,10 +45,7 @@ int main(/* int argc, char* argv[] */) {
 			throw std::runtime_error("Failed to init GLFW");
 		}
 
-		constexpr int width = 500;
-		constexpr int height = 300;
-
-		window = new Window(width, height, "Lucky Zero Deluxe");
+		window = new Window(Window::min_width, Window::min_height, "Lucky Zero Deluxe");
 		window->Run();
 		status = EXIT_SUCCESS;
 	} catch (const vkException& ex) {

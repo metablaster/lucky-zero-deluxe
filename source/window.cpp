@@ -71,6 +71,20 @@ namespace roulette {
 			stbi_image_free(pixels);
 		}
 
+		glfwSetWindowSizeLimits(_window,
+			min_width, min_height, // minimum width, height
+			GLFW_DONT_CARE,        // maximum width (no limit)
+			GLFW_DONT_CARE);       // maximum height (no limit)
+
+		auto table_config = _table_layout.GetConfig();
+		// table_config.margin_left = 16.0F;
+		// table_config.margin_right = 16.0F;
+		// table_config.margin_top = 16.0F;
+		table_config.margin_bottom = 120.0F;
+		table_config.gap = 2.0F;
+		table_config.american_zero = true;
+		_table_layout.SetConfig(table_config);
+
 		try {
 			_context.emplace(_window, title);
 			_swapchain.emplace(*_context, _window);
@@ -85,7 +99,7 @@ namespace roulette {
 				_context->GetGraphicsQueue(), "assets/icons/Chip_50_96x96.png");
 			_image_renderer.emplace(_swapchain->GetRenderPass(), _context->GetPipelineCache(), *_texture);
 
-			_grid_mesh.emplace(_context->GetAllocator());
+			_cell_mesh.emplace(_context->GetAllocator());
 
 			VkPushConstantRange projection_range{ };
 			projection_range.stageFlags = VK_SHADER_STAGE_VERTEX_BIT;
@@ -98,22 +112,22 @@ namespace roulette {
 			layout_info.pPushConstantRanges = &projection_range;
 
 			VkResult result = vkCreatePipelineLayout(_context->GetDevice(),
-				&layout_info, nullptr, &_grid_pipeline_layout);
+				&layout_info, nullptr, &_table_pipeline_layout);
 			if (result != VK_SUCCESS) {
-				throw vkException("Failed to create grid pipeline layout", result);
+				throw vkException("Failed to create table pipeline layout", result);
 			}
 
-			PipelineConfig grid_config;
-			grid_config.vertex_shader = "shaders/grid.vert.spv";
-			grid_config.fragment_shader = "shaders/grid.frag.spv";
-			grid_config.layout = _grid_pipeline_layout;
-			grid_config.topology = VK_PRIMITIVE_TOPOLOGY_TRIANGLE_FAN;
-			grid_config.alpha_blending = false;
-			grid_config.bindings = {
+			PipelineConfig table_config;
+			table_config.vertex_shader = "shaders/table.vert.spv";
+			table_config.fragment_shader = "shaders/table.frag.spv";
+			table_config.layout = _table_pipeline_layout;
+			table_config.topology = VK_PRIMITIVE_TOPOLOGY_TRIANGLE_FAN;
+			table_config.alpha_blending = false;
+			table_config.bindings = {
 				{ 0, static_cast<uint32_t>(sizeof(QuadVertex)), VK_VERTEX_INPUT_RATE_VERTEX },
 				{ 1, static_cast<uint32_t>(sizeof(CellInstance)), VK_VERTEX_INPUT_RATE_INSTANCE }
 			};
-			grid_config.attributes = {
+			table_config.attributes = {
 				{ 0, 0, VK_FORMAT_R32G32_SFLOAT,
 					static_cast<uint32_t>(offsetof(QuadVertex, position)) },
 				{ 1, 1, VK_FORMAT_R32G32_SFLOAT,
@@ -126,10 +140,10 @@ namespace roulette {
 					static_cast<uint32_t>(offsetof(CellInstance, flags)) }
 			};
 
-			_grid_pipeline.emplace(_context->GetDevice(), _swapchain->GetRenderPass(),
-				_context->GetPipelineCache(), grid_config);
-			_grid_renderer.emplace(_context->GetAllocator(), _grid_pipeline_layout,
-				*_grid_pipeline, *_grid_mesh, 50);
+			_table_pipeline.emplace(_context->GetDevice(), _swapchain->GetRenderPass(),
+				_context->GetPipelineCache(), table_config);
+			_table_renderer.emplace(_context->GetAllocator(), _table_pipeline_layout,
+				*_table_pipeline, *_cell_mesh, 50);
 			_font_renderer.emplace(*_context, _swapchain->GetRenderPass(),
 				_context->GetPipelineCache(), "assets/fonts/Encode_Sans_Condensed/EncodeSansCondensed-Regular.ttf");
 
@@ -177,23 +191,23 @@ namespace roulette {
 
 	void Window::RecordFrame(VkCommandBuffer cmd, VkExtent2D extent) {
 		// Runs after the image is acquired, so UI and drag state only advance for frames that are drawn
-		_grid_layout.rebuild(static_cast<float>(extent.width), static_cast<float>(extent.height));
-		const auto one_pocket = std::find_if(_grid_layout.GetCells().begin(), _grid_layout.GetCells().end(),
+		_table_layout.rebuild(static_cast<float>(extent.width), static_cast<float>(extent.height));
+		const auto one_pocket = std::find_if(_table_layout.GetCells().begin(), _table_layout.GetCells().end(),
 			[](const TableCell& cell) {
 			const auto* pocket = std::get_if<Pocket>(&cell.GetId());
 			return pocket != nullptr && *pocket == Pocket::One;
 		});
-		if (one_pocket == _grid_layout.GetCells().end()) {
+		if (one_pocket == _table_layout.GetCells().end()) {
 			throw std::runtime_error("Roulette layout does not contain pocket 1");
 		}
 		const Rect& pocket_bounds = one_pocket->GetBounds();
 		_image_renderer->SetDisplayHeight(0.8F * std::min(pocket_bounds.width, pocket_bounds.height));
 		UpdateImageDrag(extent);
 
-		_grid_renderer->UpdateInstances(_grid_layout);
-		_grid_renderer->record(cmd, extent);
+		_table_renderer->UpdateInstances(_table_layout);
+		_table_renderer->record(cmd, extent);
 		_font_renderer->BeginFrame();
-		for (const TableCell& cell : _grid_layout.GetCells()) {
+		for (const TableCell& cell : _table_layout.GetCells()) {
 			_font_renderer->AddText(cell.GetLabel(), cell.GetBounds(), 20.0F);
 		}
 		_font_renderer->Record(cmd, extent);
@@ -291,13 +305,16 @@ namespace roulette {
 		int height = 0;
 		glfwGetWindowSize(_window, &width, &height);
 		if (width == 0 || height == 0 || extent.width == 0 || extent.height == 0) {
-			_grid_layout.SetHoveredBet(std::nullopt);
+			_dragging = false;
+			_table_layout.SetHoveredBet(std::nullopt);
 			_last_cursor_x = cx;
 			_last_cursor_y = cy;
 			return;
 		}
 
 		const bool pressed = glfwGetMouseButton(_window, GLFW_MOUSE_BUTTON_LEFT) == GLFW_PRESS;
+		const bool was_dragging = _dragging;
+		const bool just_released = was_dragging && !pressed;
 		const float ndc_x = static_cast<float>(2.0 * cx / width - 1.0);
 		const float ndc_y = static_cast<float>(2.0 * cy / height - 1.0);
 		const bool image_hit_before_drag = _image_renderer->contains(ndc_x, ndc_y, extent);
@@ -310,25 +327,44 @@ namespace roulette {
 			_dragging = true;
 		}
 
-		if (_dragging) {
+		if (_dragging || just_released) {
 			const double dx = cx - _last_cursor_x;
 			const double dy = cy - _last_cursor_y;
 			_image_renderer->AddOffset(static_cast<float>(2.0 * dx / width),
 				static_cast<float>(2.0 * dy / height));
 		}
 
-		const Rect chip_bounds = _image_renderer->GetDisplayBounds(extent);
-		constexpr float chip_hit_ratio = 0.6F;
-		const float hit_width = chip_bounds.width * chip_hit_ratio;
-		const float hit_height = chip_bounds.height * chip_hit_ratio;
-		const Rect chip_hit_bounds{
-			chip_bounds.x + (chip_bounds.width - hit_width) * 0.5F,
-			chip_bounds.y + (chip_bounds.height - hit_height) * 0.5F,
-			hit_width,
-			hit_height
+		const auto GetChipHitBounds = [](const Rect& bounds) {
+			constexpr float chip_hit_ratio = 0.6F;
+			const float hit_width = bounds.width * chip_hit_ratio;
+			const float hit_height = bounds.height * chip_hit_ratio;
+			return Rect{
+				bounds.x + (bounds.width - hit_width) * 0.5F,
+				bounds.y + (bounds.height - hit_height) * 0.5F,
+				hit_width,
+				hit_height
+			};
 		};
-		const auto hovered_bet = _grid_layout.BetSpotAt(chip_hit_bounds);
-		_grid_layout.SetHoveredBet(hovered_bet);
+
+		Rect chip_bounds = _image_renderer->GetDisplayBounds(extent);
+		Rect chip_hit_bounds = GetChipHitBounds(chip_bounds);
+		auto hovered_bet = _table_layout.BetSpotAt(chip_hit_bounds);
+		if (just_released && hovered_bet) {
+			const BetSpot& bet_spot = _table_layout.GetBetSpots()[*hovered_bet];
+			const float target_x = bet_spot.hit_bounds.x + bet_spot.hit_bounds.width * 0.5F;
+			const float target_y = bet_spot.hit_bounds.y + bet_spot.hit_bounds.height * 0.5F;
+			const float chip_center_x = chip_bounds.x + chip_bounds.width * 0.5F;
+			const float chip_center_y = chip_bounds.y + chip_bounds.height * 0.5F;
+
+			_image_renderer->AddOffset(
+				2.0F * (target_x - chip_center_x) / static_cast<float>(extent.width),
+				2.0F * (target_y - chip_center_y) / static_cast<float>(extent.height));
+
+			chip_bounds = _image_renderer->GetDisplayBounds(extent);
+			chip_hit_bounds = GetChipHitBounds(chip_bounds);
+			hovered_bet = _table_layout.BetSpotAt(chip_hit_bounds);
+		}
+		_table_layout.SetHoveredBet(_dragging ? hovered_bet : std::nullopt);
 
 		// Updating _last_cursor_x and _last_cursor_y every frame, not just during a drag,
 		// prevents the image from jumping when a drag starts
@@ -367,14 +403,14 @@ namespace roulette {
 
 		// Reverse dependency order: users of the device go before the device
 		_font_renderer.reset();
-		_grid_renderer.reset();
-		_grid_pipeline.reset();
-		if (_grid_pipeline_layout != VK_NULL_HANDLE && _context) {
-			vkDestroyPipelineLayout(_context->GetDevice(), _grid_pipeline_layout, nullptr);
-			_grid_pipeline_layout = VK_NULL_HANDLE;
+		_table_renderer.reset();
+		_table_pipeline.reset();
+		if (_table_pipeline_layout != VK_NULL_HANDLE && _context) {
+			vkDestroyPipelineLayout(_context->GetDevice(), _table_pipeline_layout, nullptr);
+			_table_pipeline_layout = VK_NULL_HANDLE;
 		}
 
-		_grid_mesh.reset();
+		_cell_mesh.reset();
 		_image_renderer.reset();
 		_texture.reset();
 		_frame_renderer.reset();

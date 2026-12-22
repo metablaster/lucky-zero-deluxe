@@ -14,21 +14,21 @@
 #ifndef WINDOW_HPP
 #define WINDOW_HPP
 
-#include "FontRenderer.hpp"       // FontRenderer
-#include "FrameRenderer.hpp"      // FrameRenderer
-#include "GridRenderer.hpp"       // GridRenderer
-#include "ImageRenderer.hpp"      // ImageRenderer
-#include "QuadMesh.hpp"           // QuadMesh
-#include "RouletteGridLayout.hpp" // RouletteGridLayout
-#include "Swapchain.hpp"          // Swapchain
-#include "VulkanContext.hpp"      // VulkanContext
-#include "pipeline.hpp"           // Pipeline
-#include "texture.hpp"            // Texture
+#include "FontRenderer.hpp"  // FontRenderer
+#include "FrameRenderer.hpp" // FrameRenderer
+#include "ImageRenderer.hpp" // ImageRenderer
+#include "QuadMesh.hpp"      // QuadMesh
+#include "Swapchain.hpp"     // Swapchain
+#include "TableLayout.hpp"   // TableLayout
+#include "TableRenderer.hpp" // TableRenderer
+#include "VulkanContext.hpp" // VulkanContext
+#include "pipeline.hpp"      // Pipeline
+#include "texture.hpp"       // Texture
 
-#include <vulkan/vulkan.h>        // Vulkan API's
+#include <vulkan/vulkan.h>   // Vulkan API's
 
-#include <optional>               // std::optional
-#include <string>                 // std::string
+#include <optional>          // std::optional
+#include <string>            // std::string
 
 struct GLFWwindow;
 
@@ -70,9 +70,12 @@ namespace roulette {
 		 */
 		void Run();
 
+		static constexpr int min_width = 640;  ///< Minimum window width in pixels
+		static constexpr int min_height = 400; ///< Minimum window height in pixels
+
 	private:
 		/**
-		 * @brief Records grid, text, image, and UI draw commands inside the render pass
+		 * @brief Records table, text, image, and UI draw commands inside the render pass
 		 * @param cmd Command buffer in recording state
 		 * @param extent Swapchain extent
 		 */
@@ -94,7 +97,7 @@ namespace roulette {
 		void RenderUI();
 
 		/**
-		 * @brief Applies mouse drag and updates cell hover from the chip hit test
+		 * @brief Applies chip dragging, snaps releases to wager targets, and updates cell hover
 		 * @param extent Current framebuffer extent
 		 */
 		void UpdateImageDrag(VkExtent2D extent);
@@ -109,27 +112,27 @@ namespace roulette {
 		void destroy();
 
 		// Declared in construction order, destroy() resets them in reverse
-		GLFWwindow* _window = nullptr;                           ///< Window the swapchain presents to
-		std::optional<VulkanContext> _context;                   ///< Owning context
-		std::optional<Swapchain> _swapchain;                     ///< Swapchain, destroy after image views and framebuffers
-		std::optional<FrameRenderer> _frame_renderer;            ///< Drives per-frame acquire, record, submit and present, destroy before the swapchain
-		std::optional<Texture> _texture;                         ///< Decoded PNG uploaded to the GPU
-		std::optional<ImageRenderer> _image_renderer;            ///< Draws _texture as a quad
+		GLFWwindow* _window = nullptr;                            ///< Window the swapchain presents to
+		std::optional<VulkanContext> _context;                    ///< Owning context
+		std::optional<Swapchain> _swapchain;                      ///< Swapchain, destroy after image views and framebuffers
+		std::optional<FrameRenderer> _frame_renderer;             ///< Drives per-frame acquire, record, submit and present, destroy before the swapchain
+		std::optional<Texture> _texture;                          ///< Decoded PNG uploaded to the GPU
+		std::optional<ImageRenderer> _image_renderer;             ///< Draws _texture as a quad
 
-		RouletteGridLayout _grid_layout;                         ///< Layout and cell data for the roulette table
-		std::optional<QuadMesh> _grid_mesh;                      ///< Shared unit quad used by the grid renderer
-		VkPipelineLayout _grid_pipeline_layout = VK_NULL_HANDLE; ///< Push-constant layout used by the grid pipeline
-		std::optional<Pipeline> _grid_pipeline;                  ///< Graphics pipeline used by the grid renderer
-		std::optional<GridRenderer> _grid_renderer;              ///< Draws the roulette table cells
-		std::optional<FontRenderer> _font_renderer;              ///< Draws text labels using the SDF font atlas
+		TableLayout _table_layout;                                ///< Layout and cell data for the table
+		std::optional<QuadMesh> _cell_mesh;                       ///< Shared unit quad used by the table renderer
+		VkPipelineLayout _table_pipeline_layout = VK_NULL_HANDLE; ///< Push-constant layout used by the table pipeline
+		std::optional<Pipeline> _table_pipeline;                  ///< Graphics pipeline used by the table renderer
+		std::optional<TableRenderer> _table_renderer;             ///< Draws the table cells
+		std::optional<FontRenderer> _font_renderer;               ///< Draws text labels using the SDF font atlas
 
-		VkDescriptorPool _imgui_pool = VK_NULL_HANDLE;           ///< Descriptor pool for ImGui
-		bool _imgui_initialized = false;                         ///< Whether ImGui was initialized
-		bool _framebuffer_resized = false;                       ///< Whether the window was resized
+		VkDescriptorPool _imgui_pool = VK_NULL_HANDLE;            ///< Descriptor pool for ImGui
+		bool _imgui_initialized = false;                          ///< Whether ImGui was initialized
+		bool _framebuffer_resized = false;                        ///< Whether the window was resized
 
-		bool _dragging = false;                                  ///< Whether the left mouse button is currently dragging the image
-		double _last_cursor_x = 0.0;                             ///< Cursor X position from the previous frame, in window coordinates
-		double _last_cursor_y = 0.0;                             ///< Cursor Y position from the previous frame, in window coordinates
+		bool _dragging = false;                                   ///< Whether the left mouse button is currently dragging the image
+		double _last_cursor_x = 0.0;                              ///< Cursor X position from the previous frame, in window coordinates
+		double _last_cursor_y = 0.0;                              ///< Cursor Y position from the previous frame, in window coordinates
 	};
 } // namespace roulette
 

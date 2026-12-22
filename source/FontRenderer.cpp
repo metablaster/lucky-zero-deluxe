@@ -11,29 +11,29 @@
  * @brief FontRenderer class definition
  */
 
-#include "pch.hpp"                // Precompiled header
+#include "pch.hpp"             // Precompiled header
 
-#include "FontRenderer.hpp"       // Main header
+#include "FontRenderer.hpp"    // Main header
 
-#include "RouletteGridLayout.hpp" // Rect
-#include "VulkanContext.hpp"      // VulkanContext
-#include "exception.hpp"          // vkException
-#include "pipeline.hpp"           // Pipeline
+#include "TableLayout.hpp"     // Rect
+#include "VulkanContext.hpp"   // VulkanContext
+#include "exception.hpp"       // vkException
+#include "pipeline.hpp"        // Pipeline
 
-#include <stb/stb_rect_pack.h>
-#include <stb/stb_truetype.h>
+#include <stb/stb_rect_pack.h> // stbrp_rect
+#include <stb/stb_truetype.h>  // stbtt_GetCodepointKernAdvance
 
-#include <algorithm>   // std::copy, std::copy_n, std::min, std::max
-#include <cstddef>     // offsetof
-#include <cstdint>     // uint8_t, uint32_t
-#include <fstream>     // std::ifstream
-#include <limits>      // std::numeric_limits
-#include <memory>      // std::make_unique, std::unique_ptr
-#include <stdexcept>   // std::runtime_error
-#include <string>      // std::string
-#include <string_view> // std::string_view
-#include <utility>     // std::move
-#include <vector>      // std::vector
+#include <algorithm>           // std::copy, std::copy_n, std::min, std::max
+#include <cstddef>             // offsetof
+#include <cstdint>             // uint8_t, uint32_t
+#include <fstream>             // std::ifstream
+#include <limits>              // std::numeric_limits
+#include <memory>              // std::make_unique, std::unique_ptr
+#include <stdexcept>           // std::runtime_error
+#include <string>              // std::string
+#include <string_view>         // std::string_view
+#include <utility>             // std::move
+#include <vector>              // std::vector
 
 namespace roulette {
 	struct FontRenderer::FontData {

@@ -7,21 +7,21 @@
  */
 
 /**
- * @file GridRenderer.cpp
- * @brief GridRenderer class definition
+ * @file TableRenderer.cpp
+ * @brief TableRenderer class definition
  */
 
-#include "pch.hpp"          // Precompiled header
+#include "pch.hpp"           // Precompiled header
 
-#include "GridRenderer.hpp" // Main header
+#include "TableRenderer.hpp" // Main header
 
-#include "QuadMesh.hpp"     // QuadMesh
-#include "pipeline.hpp"     // Pipeline
+#include "QuadMesh.hpp"      // QuadMesh
+#include "pipeline.hpp"      // Pipeline
 
-#include <cstddef>          // std::size_t
-#include <cstring>          // std::memset
-#include <stdexcept>        // std::runtime_error
-#include <vector>           // std::vector
+#include <cstddef>           // std::size_t
+#include <cstring>           // std::memset
+#include <stdexcept>         // std::runtime_error
+#include <vector>            // std::vector
 
 namespace roulette {
 	// Column-major orthographic projection with (0,0) at the top-left
@@ -35,7 +35,7 @@ namespace roulette {
 		out[15] = 1.0F;
 	}
 
-	GridRenderer::GridRenderer(VmaAllocator allocator,
+	TableRenderer::TableRenderer(VmaAllocator allocator,
 		VkPipelineLayout pipeline_layout,
 		const Pipeline& pipeline,
 		const QuadMesh& quad_mesh,
@@ -49,7 +49,7 @@ namespace roulette {
 			true),
 		_max_cells(max_cells) { }
 
-	void GridRenderer::UpdateInstances(const RouletteGridLayout& layout) {
+	void TableRenderer::UpdateInstances(const TableLayout& layout) {
 		const auto& cells = layout.GetCells();
 		if (cells.size() > _max_cells) {
 			throw std::runtime_error("Layout has more cells than the instance buffer can hold");
@@ -68,7 +68,7 @@ namespace roulette {
 		}
 	}
 
-	void GridRenderer::record(VkCommandBuffer cmd, VkExtent2D extent) const {
+	void TableRenderer::record(VkCommandBuffer cmd, VkExtent2D extent) const {
 		if (_instance_count == 0 || extent.width == 0 || extent.height == 0) {
 			return;
 		}

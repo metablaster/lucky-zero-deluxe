@@ -6,18 +6,18 @@
  * Copyright (C) 2026 metablaster zebal@protonmail.ch
  */
 /**
- * @file RouletteGridLayout.cpp
- * @brief RouletteGridLayout class definition
+ * @file TableLayout.cpp
+ * @brief TableLayout class definition
  */
-#include "pch.hpp"                // Precompiled header
+#include "pch.hpp"          // Precompiled header
 
-#include "RouletteGridLayout.hpp" // Main header
+#include "TableLayout.hpp"  // Main header
 
-#include <algorithm>              // std::min, std::max, std::ranges::all_of
-#include <array>                  // std::array
-#include <initializer_list>       // initializer-list range loops
-#include <limits>                 // std::numeric_limits
-#include <utility>                // std::to_underlying, std::unreachable
+#include <algorithm>        // std::min, std::max, std::ranges::all_of
+#include <array>            // std::array
+#include <initializer_list> // initializer-list range loops
+#include <limits>           // std::numeric_limits
+#include <utility>          // std::to_underlying, std::unreachable
 
 namespace roulette {
 	namespace {
@@ -88,12 +88,12 @@ namespace roulette {
 		}
 	} // namespace
 
-	RouletteGridLayout::RouletteGridLayout(LayoutConfig config) :
+	TableLayout::TableLayout(LayoutConfig config) :
 		_config(config) {
 		BuildCells();
 	}
 
-	void RouletteGridLayout::rebuild(float window_width, float window_height) {
+	void TableLayout::rebuild(float window_width, float window_height) {
 		_window_width = window_width;
 		_window_height = window_height;
 		_laid_out = true;
@@ -102,8 +102,10 @@ namespace roulette {
 		constexpr int total_columns = number_column_count + 2;
 		constexpr int total_rows = number_row_count + lower_bet_row_count;
 
-		const float usable_width = std::max(0.0F, window_width - 2.0F * _config.margin_x);
-		const float usable_height = std::max(0.0F, window_height - 2.0F * _config.margin_y);
+		const float usable_width = std::max(0.0F,
+			window_width - _config.margin_left - _config.margin_right);
+		const float usable_height = std::max(0.0F,
+			window_height - _config.margin_top - _config.margin_bottom);
 
 		const float cell_width = std::max(
 			0.0F,
@@ -117,7 +119,7 @@ namespace roulette {
 		const float number_table_height =
 			cell_height * static_cast<float>(number_row_count) + _config.gap * static_cast<float>(number_row_count - 1);
 		const float half_zero_height = std::max(0.0F, (number_table_height - _config.gap) / 2.0F);
-		const float number_grid_x = _config.margin_x + cell_width + _config.gap;
+		const float number_grid_x = _config.margin_left + cell_width + _config.gap;
 		const float number_grid_width =
 			cell_width * static_cast<float>(number_column_count) + _config.gap * static_cast<float>(number_column_count - 1);
 		const float column_bet_width =
@@ -126,11 +128,11 @@ namespace roulette {
 			std::max(0.0F, (number_grid_width - 5.0F * _config.gap) / 6.0F);
 
 		auto ColumnX = [&](int col) {
-			return _config.margin_x + static_cast<float>(col) * (cell_width + _config.gap);
+			return _config.margin_left + static_cast<float>(col) * (cell_width + _config.gap);
 		};
 
 		auto RowY = [&](int row) {
-			return _config.margin_y + static_cast<float>(row) * (cell_height + _config.gap);
+			return _config.margin_top + static_cast<float>(row) * (cell_height + _config.gap);
 		};
 
 		auto SetColumnBetBounds = [&](TableCell& cell, int index) {
@@ -161,11 +163,11 @@ namespace roulette {
 			if (const auto* pocket = std::get_if<Pocket>(&cell.GetId())) {
 				if (*pocket == Pocket::Zero) {
 					const float height = _config.american_zero ? half_zero_height : number_table_height;
-					cell.SetBounds(Rect{ ColumnX(0), _config.margin_y, cell_width, height });
+					cell.SetBounds(Rect{ ColumnX(0), _config.margin_top, cell_width, height });
 				} else if (*pocket == Pocket::DoubleZero) {
 					cell.SetBounds(Rect{
 						ColumnX(0),
-						_config.margin_y + half_zero_height + _config.gap,
+						_config.margin_top + half_zero_height + _config.gap,
 						cell_width,
 						half_zero_height });
 				} else {
@@ -222,7 +224,7 @@ namespace roulette {
 		BuildBetSpots();
 	}
 
-	void RouletteGridLayout::BuildBetSpots() {
+	void TableLayout::BuildBetSpots() {
 		_bet_spots.clear();
 		_bet_spots.reserve(256);
 
@@ -428,11 +430,6 @@ namespace roulette {
 			const float lower_trio_y =
 				(number_cells[1][0]->GetBounds().y + number_cells[2][0]->GetBounds().y + number_cells[1][0]->GetBounds().height) * 0.5F;
 
-			BetSpot& zero_one_two = AddSpot(BetType::Trio, TargetAt(zero_edge_x, lower_trio_y), std::nullopt);
-			AddPocket(zero_one_two, Pocket::Zero);
-			AddPocket(zero_one_two, Pocket::One);
-			AddPocket(zero_one_two, Pocket::Two);
-
 			if (double_zero_cell != nullptr) {
 				const Rect& double_zero_bounds = double_zero_cell->GetBounds();
 				BetSpot& zero_double_zero_split = AddSpot(BetType::Split,
@@ -445,13 +442,28 @@ namespace roulette {
 				AddPocket(zero_double_zero_split, Pocket::Zero);
 				AddPocket(zero_double_zero_split, Pocket::DoubleZero);
 
-				BetSpot& double_zero_two_three =
+				BetSpot& zero_two_three =
 					AddSpot(BetType::Trio, TargetAt(zero_edge_x, upper_trio_y), std::nullopt);
-				AddPocket(double_zero_two_three, Pocket::DoubleZero);
-				AddPocket(double_zero_two_three, Pocket::Two);
-				AddPocket(double_zero_two_three, Pocket::Three);
+				AddPocket(zero_two_three, Pocket::Zero);
+				AddPocket(zero_two_three, Pocket::Two);
+				AddPocket(zero_two_three, Pocket::Three);
 
-				const float basket_y = number_cells[0][0]->GetBounds().y;
+				const float zero_double_zero_y =
+					(zero_bounds.y + zero_bounds.height + double_zero_bounds.y) * 0.5F;
+				BetSpot& zero_double_zero_two =
+					AddSpot(BetType::Trio, TargetAt(zero_edge_x, zero_double_zero_y), std::nullopt);
+				AddPocket(zero_double_zero_two, Pocket::Zero);
+				AddPocket(zero_double_zero_two, Pocket::DoubleZero);
+				AddPocket(zero_double_zero_two, Pocket::Two);
+
+				BetSpot& double_zero_one_two =
+					AddSpot(BetType::Trio, TargetAt(zero_edge_x, lower_trio_y), std::nullopt);
+				AddPocket(double_zero_one_two, Pocket::DoubleZero);
+				AddPocket(double_zero_one_two, Pocket::One);
+				AddPocket(double_zero_one_two, Pocket::Two);
+
+				const Rect& one_bounds = number_cells[number_row_count - 1][0]->GetBounds();
+				const float basket_y = one_bounds.y + one_bounds.height + _config.gap * 0.5F;
 				BetSpot& basket = AddSpot(BetType::Basket, TargetAt(zero_edge_x, basket_y), std::nullopt);
 				AddPocket(basket, Pocket::Zero);
 				AddPocket(basket, Pocket::DoubleZero);
@@ -459,6 +471,12 @@ namespace roulette {
 				AddPocket(basket, Pocket::Two);
 				AddPocket(basket, Pocket::Three);
 			} else {
+				BetSpot& zero_one_two =
+					AddSpot(BetType::Trio, TargetAt(zero_edge_x, lower_trio_y), std::nullopt);
+				AddPocket(zero_one_two, Pocket::Zero);
+				AddPocket(zero_one_two, Pocket::One);
+				AddPocket(zero_one_two, Pocket::Two);
+
 				BetSpot& zero_two_three =
 					AddSpot(BetType::Trio, TargetAt(zero_edge_x, upper_trio_y), std::nullopt);
 				AddPocket(zero_two_three, Pocket::Zero);
@@ -550,7 +568,7 @@ namespace roulette {
 		}
 	}
 
-	void RouletteGridLayout::SetConfig(LayoutConfig config) {
+	void TableLayout::SetConfig(LayoutConfig config) {
 		_config = config;
 		// The pocket list depends on american_zero, so rebuild the cell list too
 		BuildCells();
@@ -560,7 +578,7 @@ namespace roulette {
 		}
 	}
 
-	std::optional<std::size_t> RouletteGridLayout::CellAt(float mouse_x, float mouse_y) const {
+	std::optional<std::size_t> TableLayout::CellAt(float mouse_x, float mouse_y) const {
 		// Nothing has been positioned yet, so no cell can be hit
 		if (!_laid_out) {
 			return std::nullopt;
@@ -575,7 +593,7 @@ namespace roulette {
 		return std::nullopt;
 	}
 
-	std::optional<std::size_t> RouletteGridLayout::BetSpotAt(float mouse_x, float mouse_y) const noexcept {
+	std::optional<std::size_t> TableLayout::BetSpotAt(float mouse_x, float mouse_y) const noexcept {
 		std::optional<std::size_t> best_index;
 		uint8_t best_priority = std::numeric_limits<uint8_t>::max();
 
@@ -591,7 +609,7 @@ namespace roulette {
 		return best_index;
 	}
 
-	std::optional<std::size_t> RouletteGridLayout::BetSpotAt(const Rect& hit_bounds) const noexcept {
+	std::optional<std::size_t> TableLayout::BetSpotAt(const Rect& hit_bounds) const noexcept {
 		std::optional<std::size_t> best_index;
 		uint8_t best_priority = std::numeric_limits<uint8_t>::max();
 		float best_overlap_area = 0.0F;
@@ -638,21 +656,24 @@ namespace roulette {
 				continue;
 			}
 
-			if (spot.type == BetType::Corner) {
-				if (spot.pockets.test(std::to_underlying(Pocket::Zero))) {
-					const float target_x = spot.hit_bounds.x + spot.hit_bounds.width * 0.5F;
-					const float target_y = spot.hit_bounds.y + spot.hit_bounds.height * 0.5F;
-					if (target_x < hit_bounds.x || target_x > hit_bounds.x + hit_bounds.width || target_y < hit_bounds.y || target_y > hit_bounds.y + hit_bounds.height) {
-						continue;
-					}
-				} else {
-					const bool overlaps_all_pockets = std::ranges::all_of(_cells, [&](const TableCell& cell) {
-						const auto* pocket = std::get_if<Pocket>(&cell.GetId());
-						return pocket == nullptr || !spot.pockets.test(std::to_underlying(*pocket)) || Overlaps(hit_bounds, cell.GetBounds());
-					});
-					if (!overlaps_all_pockets) {
-						continue;
-					}
+			const bool is_zero_point_bet =
+				(spot.type == BetType::Corner && spot.pockets.test(std::to_underlying(Pocket::Zero))) ||
+				(_config.american_zero && spot.type == BetType::Trio) ||
+				spot.type == BetType::Basket;
+			if (is_zero_point_bet) {
+				const float target_x = spot.hit_bounds.x + spot.hit_bounds.width * 0.5F;
+				const float target_y = spot.hit_bounds.y + spot.hit_bounds.height * 0.5F;
+				if (target_x < hit_bounds.x || target_x > hit_bounds.x + hit_bounds.width ||
+					target_y < hit_bounds.y || target_y > hit_bounds.y + hit_bounds.height) {
+					continue;
+				}
+			} else if (spot.type == BetType::Corner) {
+				const bool overlaps_all_pockets = std::ranges::all_of(_cells, [&](const TableCell& cell) {
+					const auto* pocket = std::get_if<Pocket>(&cell.GetId());
+					return pocket == nullptr || !spot.pockets.test(std::to_underlying(*pocket)) || Overlaps(hit_bounds, cell.GetBounds());
+				});
+				if (!overlaps_all_pockets) {
+					continue;
 				}
 			}
 
@@ -667,7 +688,7 @@ namespace roulette {
 		return best_index;
 	}
 
-	void RouletteGridLayout::SetHoveredBet(std::optional<std::size_t> bet_index) noexcept {
+	void TableLayout::SetHoveredBet(std::optional<std::size_t> bet_index) noexcept {
 		if (!bet_index || *bet_index >= _bet_spots.size()) {
 			for (TableCell& cell : _cells) {
 				cell.SetHovered(false);
@@ -688,7 +709,7 @@ namespace roulette {
 		}
 	}
 
-	bool RouletteGridLayout::IsRed(int number) noexcept {
+	bool TableLayout::IsRed(int number) noexcept {
 		switch (number) {
 			case 1:
 			case 3:
@@ -714,7 +735,7 @@ namespace roulette {
 		}
 	}
 
-	void RouletteGridLayout::BuildCells() {
+	void TableLayout::BuildCells() {
 		_cells.clear();
 
 		for (int number = 1; number <= 36; ++number) {

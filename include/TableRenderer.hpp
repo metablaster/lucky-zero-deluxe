@@ -7,35 +7,35 @@
  */
 
 /**
- * @file GridRenderer.hpp
- * @brief GridRenderer class declaration
+ * @file TableRenderer.hpp
+ * @brief TableRenderer class declaration
  */
 
-#ifndef GRID_RENDERER_HPP
-#define GRID_RENDERER_HPP
+#ifndef TABLE_RENDERER_HPP
+#define TABLE_RENDERER_HPP
 
-#include "AllocatedBuffer.hpp"    // AllocatedBuffer
-#include "RouletteGridLayout.hpp" // RouletteGridLayout
-#include "vk_mem_alloc.h"         // VmaAllocator
+#include "AllocatedBuffer.hpp" // AllocatedBuffer
+#include "TableLayout.hpp"     // TableLayout
+#include "vk_mem_alloc.h"      // VmaAllocator
 
-#include <vulkan/vulkan.h>        // Vulkan API's
+#include <vulkan/vulkan.h>     // Vulkan API's
 
-#include <cstddef>                // std::size_t
+#include <cstddef>             // std::size_t
 
 namespace roulette {
 	class Pipeline;
 	class QuadMesh;
 
 	/**
-	 * @brief Draws the roulette grid as instanced quads
+	 * @brief Draws the roulette table as instanced quads
 	 *
 	 * Keeps a host-visible vertex buffer of per-cell instance data and records one
-	 * instanced draw call that renders every cell in a RouletteGridLayout
+	 * instanced draw call that renders every cell in a TableLayout
 	 * The Pipeline, QuadMesh, and pipeline layout are referenced rather than owned, so
 	 * they must outlive this object
 	 * Instance data is updated with UpdateInstances() and drawn with record()
 	 */
-	class GridRenderer {
+	class TableRenderer {
 	public:
 		/**
 		 * @brief Creates the renderer and allocates the instance buffer
@@ -47,7 +47,7 @@ namespace roulette {
 		 * @param max_cells Maximum number of cell instances the buffer can hold
 		 * @throw Any exception thrown by AllocatedBuffer when the buffer cannot be created
 		 */
-		GridRenderer(VmaAllocator allocator,
+		TableRenderer(VmaAllocator allocator,
 			VkPipelineLayout pipeline_layout,
 			const Pipeline& pipeline,
 			const QuadMesh& quad_mesh,
@@ -56,12 +56,12 @@ namespace roulette {
 		/**
 		 * @brief Copy constructor disabled
 		 */
-		GridRenderer(const GridRenderer&) = delete;
+		TableRenderer(const TableRenderer&) = delete;
 
 		/**
 		 * @brief Copy assignment disabled
 		 */
-		GridRenderer& operator=(const GridRenderer&) = delete;
+		TableRenderer& operator=(const TableRenderer&) = delete;
 
 		/**
 		 * @brief Copies the per-cell instance data from a layout into the instance buffer
@@ -70,10 +70,10 @@ namespace roulette {
 		 * @note The buffer is written on the CPU. Do not call this while a previous frame that reads
 		 * the buffer is still in flight, unless the buffer is per frame or the frame has been waited on
 		 */
-		void UpdateInstances(const RouletteGridLayout& layout);
+		void UpdateInstances(const TableLayout& layout);
 
 		/**
-		 * @brief Records the commands that draw all grid cells into a command buffer
+		 * @brief Records the commands that draw all table cells into a command buffer
 		 * @param cmd Command buffer in the recording state, inside an active render pass
 		 * @param extent Size of the render target in pixels, used for the viewport, scissor, and projection
 		 * @note Does nothing if no instances have been uploaded or if either extent dimension is zero
@@ -98,4 +98,4 @@ namespace roulette {
 	};
 } // namespace roulette
 
-#endif // GRID_RENDERER_HPP
+#endif // TABLE_RENDERER_HPP

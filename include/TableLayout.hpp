@@ -7,12 +7,12 @@
  */
 
 /**
- * @file RouletteGridLayout.hpp
- * @brief RouletteGridLayout class declaration
+ * @file TableLayout.hpp
+ * @brief TableLayout class declaration
  */
 
-#ifndef ROULETTE_GRID_LAYOUT_HPP
-#define ROULETTE_GRID_LAYOUT_HPP
+#ifndef TABLE_LAYOUT_HPP
+#define TABLE_LAYOUT_HPP
 
 #include "TableCell.hpp" // TableCell
 
@@ -27,8 +27,10 @@ namespace roulette {
 	 * @brief Layout settings for the roulette table
 	 */
 	struct LayoutConfig {
-		float margin_x = 16.0F;     ///< Horizontal margin between the window edge and the grid, in pixels
-		float margin_y = 16.0F;     ///< Vertical margin between the window edge and the grid, in pixels
+		float margin_left = 16.0F;   ///< Margin between the left window edge and table, in pixels
+		float margin_right = 16.0F;  ///< Margin between the right window edge and table, in pixels
+		float margin_top = 16.0F;    ///< Margin between the top window edge and table, in pixels
+		float margin_bottom = 16.0F; ///< Margin between the bottom window edge and table, in pixels
 		float gap = 4.0F;           ///< Spacing between adjacent cells, in pixels
 		bool american_zero = false; ///< false: single zero only, true: zero and double zero
 	};
@@ -68,7 +70,7 @@ namespace roulette {
 	 * the left, column payout markers to the right, and betting areas below.
 	 * Cell bounds are only valid after rebuild() has been called.
 	 */
-	class RouletteGridLayout {
+	class TableLayout {
 	public:
 		/**
 		 * @brief Constructs the layout and creates the cells
@@ -76,7 +78,7 @@ namespace roulette {
 		 * Cell bounds are empty until rebuild() is called
 		 * @param config Layout settings to use
 		 */
-		explicit RouletteGridLayout(LayoutConfig config = { });
+		explicit TableLayout(LayoutConfig config = { });
 
 		/**
 		 * @brief Recomputes the bounds of every cell for a window size
@@ -137,7 +139,9 @@ namespace roulette {
 		 * Split, street, and six-line bets require at least half the rectangle's
 		 * width and height to overlap their hit region. Bottom-edge street/six-line
 		 * bets must also reach the gap below the number grid. Standard corner bets
-		 * require overlap with all four pocket cells.
+		 * require overlap with all four pocket cells; zero-containing corner bets,
+		 * American trios, and basket bets instead require the chip to cover their
+		 * target center.
 		 * @param hit_bounds Rectangle in layout pixels
 		 * @return Index of the most-specific overlapping bet spot, or empty if none overlaps
 		 */
@@ -182,4 +186,4 @@ namespace roulette {
 	};
 } // namespace roulette
 
-#endif // ROULETTE_GRID_LAYOUT_HPP
+#endif // TABLE_LAYOUT_HPP

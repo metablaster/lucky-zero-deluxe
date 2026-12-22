@@ -47,8 +47,8 @@
 #include <stb/stb_truetype.h> // FontRenderer.cpp
 
 #include <algorithm>          // window.cpp (std::clamp)
-#include <array>              // RouletteGridLayout.cpp (std::array)
-#include <bitset>             // RouletteGridLayout.hpp (std::bitset)
+#include <array>              // TableLayout.cpp (std::array)
+#include <bitset>             // TableLayout.hpp (std::bitset)
 #include <cassert>            // window.cpp (assert)
 #include <chrono>             // log.cpp
 #include <cmath>              // ImageRenderer.cpp (std::abs)
@@ -60,7 +60,7 @@
 #include <filesystem>         // log.cpp pipeline.cpp
 #include <fstream>            // log.cpp, window.cpp (ReadFile)
 #include <functional>         // FrameRenderer.hpp (std::function)
-#include <initializer_list>   // RouletteGridLayout.cpp (initializer-list range loops)
+#include <initializer_list>   // TableLayout.cpp (initializer-list range loops)
 #include <iomanip>            // log.cpp
 #include <iostream>           // log.cpp
 #include <iterator>           // VulkanContext.cpp (std::istreambuf_iterator)
@@ -76,7 +76,7 @@
 #include <system_error>       // VulkanContext.cpp (std::error_code)
 #include <utility>            // window.hpp (std::optional)
 #include <variant>            // TableCell.hpp (std::variant)
-#include <vector>             // GridRenderer.cpp (std::vector)
+#include <vector>             // TableRenderer.cpp (std::vector)
 
 #pragma GCC diagnostic pop
 
