@@ -1,7 +1,7 @@
 /*
  * Lucky Zero Deluxe - a roulette game
- * This file is part of roulette, see https://github.com/metablaster/roulette
- * Released under the GPLv2, see https://github.com/metablaster/roulette/blob/master/LICENSE.md
+ * This file is part of roulette, see https://github.com/metablaster/lucky-zero-deluxe
+ * Released under the GPLv2, see https://github.com/metablaster/lucky-zero-deluxe/blob/master/LICENSE.md
  *
  * Copyright (C) 2026 metablaster zebal@protonmail.ch
  */
@@ -13,4 +13,4 @@
  * When you are using pre-compiled headers, this source file is necessary for compilation to succeed.
  */
 
-#include "pch.hpp"                   // Main header
+#include "pch.hpp" // Main header

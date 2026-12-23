@@ -58,6 +58,7 @@
 *.tlog
 *.lastbuildstate
 *.txt
+!assets/**/*.txt
 !CMakeLists.txt
 
 # Visual Studio incremental linker files (VS 2019)

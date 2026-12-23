@@ -287,7 +287,8 @@
 					"/usr/include/stb"
 				],
 				"limitSymbolsToIncludedHeaders": true,
-				"databaseFilename": "${intellisenseDir}/${debugConfiguration}${platformX64}/browse.g++.db"
+				// NOTE: Using ${/} instead of / because it's created before the configuration is selected
+				"databaseFilename": "${intellisenseDir}${/}${debugConfiguration}${platformX64}${/}browse.g++.db"
 			}
 		},
 		{
@@ -385,7 +386,7 @@
 					"/usr/include/stb"
 				],
 				"limitSymbolsToIncludedHeaders": true,
-				"databaseFilename": "${intellisenseDir}/${releaseConfiguration}${platformX64}/browse.g++.db"
+				"databaseFilename": "${intellisenseDir}${/}${releaseConfiguration}${platformX64}${/}browse.g++.db"
 			}
 		},
 		{
@@ -471,7 +472,7 @@
 					"${sourceDir}"
 				],
 				"limitSymbolsToIncludedHeaders": true,
-				"databaseFilename": "${intellisenseDir}\\${debugConfiguration}${platformX64}\\browse.vc.db"
+				"databaseFilename": "${intellisenseDir}${/}${debugConfiguration}${platformX64}${/}browse.vc.db"
 			}
 		},
 		{
@@ -555,7 +556,7 @@
 					"${sourceDir}"
 				],
 				"limitSymbolsToIncludedHeaders": true,
-				"databaseFilename": "${intellisenseDir}\\${releaseConfiguration}${platformX64}\\browse.vc.db"
+				"databaseFilename": "${intellisenseDir}${/}${releaseConfiguration}${platformX64}${/}browse.vc.db"
 			}
 		}
 	],

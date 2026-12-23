@@ -1,7 +1,7 @@
 /*
  * Lucky Zero Deluxe - a roulette game
- * This file is part of roulette, see https://github.com/metablaster/roulette
- * Released under the GPLv2, see https://github.com/metablaster/roulette/blob/master/LICENSE.md
+ * This file is part of roulette, see https://github.com/metablaster/lucky-zero-deluxe
+ * Released under the GPLv2, see https://github.com/metablaster/lucky-zero-deluxe/blob/master/LICENSE.md
  *
  * Copyright (C) 2026 metablaster zebal@protonmail.ch
  */
@@ -413,30 +413,36 @@ namespace roulette {
 
 		if (_show_license_window) {
 			ImGui::SetNextWindowPos(window_center, ImGuiCond_FirstUseEver, ImVec2(0.5F, 0.5F));
-			ImGui::SetNextWindowSize(ImVec2(610.0F, 210.0F), ImGuiCond_FirstUseEver);
+			ImGui::SetNextWindowSize(ImVec2(730.0F, 186.0F), ImGuiCond_FirstUseEver);
 			if (ImGui::Begin("License", &_show_license_window)) {
-				ImGui::TextWrapped("Lucky Zero Deluxe is licensed under the GNU General Public License, version 2");
-				ImGui::TextWrapped("See: https://github.com/metablaster/roulette/blob/master/LICENSE.md");
-				ImGui::TextWrapped("Copyright (C) 2026 metablaster zebal@protonmail.ch");
-				ImGui::TextWrapped("Encode Sans Condensed font is licensed under the SIL Open Font License, version 1.1");
-				ImGui::TextWrapped("See: https://github.com/metablaster/roulette/blob/master/EncodeSansCondensed/OFL.txt");
-				ImGui::TextWrapped("Copyright 2012 The Encode Project Authors (impallari@gmail.com)");
-				ImGui::TextWrapped("Undo arrow icon license: https://icon-icons.com/licenses/free-personal");
-				ImGui::TextWrapped("Remover icon by Double-J Design");
-				ImGui::TextWrapped("See: license: https://creativecommons.org/licenses/by/4.0/");
-				ImGui::TextWrapped("Source: https://icon-icons.com/icon/block/20022");
+				static char license_text[] =
+					"Lucky Zero Deluxe is licensed under the GNU General Public License, version 2\n"
+					"See: https://github.com/metablaster/lucky-zero-deluxe/blob/master/LICENSE.md\n"
+					"Copyright (C) 2026 metablaster zebal@protonmail.ch\n"
+					"Encode Sans Condensed font is licensed under the SIL Open Font License, version 1.1\n"
+					"See: https://github.com/expo/google-fonts/blob/main/font-packages/encode-sans-condensed/LICENSE_FONT\n"
+					"Copyright 2012 The Encode Project Authors (impallari@gmail.com)\n"
+					"Undo arrow icon license: https://icon-icons.com/licenses/free-personal\n"
+					"Remover icon by Double-J Design\n"
+					"See: license: https://creativecommons.org/licenses/by/4.0/\n"
+					"Source: https://icon-icons.com/icon/block/20022";
+				ImGui::InputTextMultiline("##LicenseText", license_text, sizeof(license_text),
+					ImVec2(-1.0F, 150.0F), ImGuiInputTextFlags_ReadOnly);
 			}
 			ImGui::End();
 		}
 
 		if (_show_about_window) {
 			ImGui::SetNextWindowPos(window_center, ImGuiCond_FirstUseEver, ImVec2(0.5F, 0.5F));
-			ImGui::SetNextWindowSize(ImVec2(370.0F, 100.0F), ImGuiCond_FirstUseEver);
+			ImGui::SetNextWindowSize(ImVec2(378.0F, 100.0F), ImGuiCond_FirstUseEver);
 			if (ImGui::Begin("About", &_show_about_window)) {
-				ImGui::TextUnformatted(("Lucky Zero Deluxe v" + roulette::GetVersionString()).c_str());
-				ImGui::TextWrapped("A roulette game with European and American layouts");
-				ImGui::TextWrapped("Languages used: C++, GLSL");
-				ImGui::TextWrapped("Libraries used: GLFW, Vulkan, ImGui, stb");
+				static std::string about_text =
+					"Lucky Zero Deluxe " + GetVersionString() +
+					"\nA roulette game with European and American layouts"
+					"\nLanguages used: C++, GLSL"
+					"\nLibraries used: GLFW, Vulkan, ImGui, stb";
+				ImGui::InputTextMultiline("##AboutText", about_text.data(), about_text.size() + 1,
+					ImVec2(-1.0F, 60.0F), ImGuiInputTextFlags_ReadOnly);
 			}
 			ImGui::End();
 		}

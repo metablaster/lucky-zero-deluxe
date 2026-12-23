@@ -1,7 +1,7 @@
 /*
  * Lucky Zero Deluxe - a roulette game
- * This file is part of roulette, see https://github.com/metablaster/roulette
- * Released under the GPLv2, see https://github.com/metablaster/roulette/blob/master/LICENSE.md
+ * This file is part of roulette, see https://github.com/metablaster/lucky-zero-deluxe
+ * Released under the GPLv2, see https://github.com/metablaster/lucky-zero-deluxe/blob/master/LICENSE.md
  *
  * Copyright (C) 2026 metablaster zebal@protonmail.ch
  */
@@ -186,7 +186,7 @@ namespace roulette {
 		struct DriftingChip {
 			std::size_t denomination;             ///< Palette denomination index
 			std::optional<std::size_t> bet_index; ///< Wager target, or empty when returning to the palette
-			DriftClock::time_point started_at;     ///< Animation start time
+			DriftClock::time_point started_at;    ///< Animation start time
 			double duration_seconds;              ///< Travel duration based on distance and drift speed
 			float start_x_ndc;                    ///< Starting horizontal position in NDC
 			float start_y_ndc;                    ///< Starting vertical position in NDC

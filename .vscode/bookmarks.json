@@ -4,18 +4,8 @@
 			"path": ".vscode/settings.json",
 			"bookmarks": [
 				{
-					"line": 341,
-					"column": 8,
-					"label": ""
-				}
-			]
-		},
-		{
-			"path": "source/Swapchain.cpp",
-			"bookmarks": [
-				{
-					"line": 93,
-					"column": 58,
+					"line": 343,
+					"column": 19,
 					"label": ""
 				}
 			]

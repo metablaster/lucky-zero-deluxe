@@ -1,7 +1,7 @@
 /*
  * Lucky Zero Deluxe - a roulette game
- * This file is part of roulette, see https://github.com/metablaster/roulette
- * Released under the GPLv2, see https://github.com/metablaster/roulette/blob/master/LICENSE.md
+ * This file is part of roulette, see https://github.com/metablaster/lucky-zero-deluxe
+ * Released under the GPLv2, see https://github.com/metablaster/lucky-zero-deluxe/blob/master/LICENSE.md
  *
  * Copyright (C) 2026 metablaster zebal@protonmail.ch
  */
@@ -21,7 +21,7 @@ namespace roulette {
 	inline static constexpr unsigned PATCH = 0;
 
 	inline static std::string GetVersionString() {
-		std::string version = std::to_string(MAJOR) + "." + std::to_string(MINOR) + "." + std::to_string(REVISION);
+		std::string version = "v" + std::to_string(MAJOR) + "." + std::to_string(MINOR) + "." + std::to_string(REVISION);
 		if (PATCH > 0) {
 			version += " patch " + std::to_string(PATCH);
 		}
