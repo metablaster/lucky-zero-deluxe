@@ -959,7 +959,8 @@
 					"${input:intermediateDir}/*.gch",
 					"${input:buildDir}/${input:defaultProjectName}.a",
 					"${input:buildDir}/${input:defaultProjectName}.so",
-					"${input:buildDir}/${input:defaultProjectName}"
+					"${input:buildDir}/${input:defaultProjectName}",
+					"${input:shadersdir}/*.spv"
 				]
 			},
 			"windows": {
@@ -978,7 +979,8 @@
 					"${input:buildDir}\\${input:defaultProjectName}.exp",
 					"${input:buildDir}\\${input:defaultProjectName}.dll",
 					"${input:buildDir}\\${input:defaultProjectName}.pdb",
-					"${input:buildDir}\\${input:defaultProjectName}.exe"
+					"${input:buildDir}\\${input:defaultProjectName}.exe",
+					"${input:shadersdir}\\*.spv"
 				]
 			},
 			"runOptions": {
@@ -999,7 +1001,8 @@
 				"args": [
 					"-f",
 					"${input:intermediateDir}/*",
-					"${input:buildDir}/*"
+					"${input:buildDir}/*",
+					"${input:shadersdir}/*.spv"
 				]
 			},
 			"windows": {
@@ -1007,7 +1010,8 @@
 				"command": "del 2> nul",
 				"args": [
 					"${input:intermediateDir}\\*",
-					"${input:buildDir}\\*"
+					"${input:buildDir}\\*",
+					"${input:shadersdir}\\*.spv"
 				]
 			},
 			"runOptions": {
@@ -1073,6 +1077,12 @@
 			"type": "command",
 			"command": "cpptools.activeConfigCustomVariable",
 			"args": "buildDir"
+		},
+		{
+			"id": "shadersdir",
+			"type": "command",
+			"command": "cpptools.activeConfigCustomVariable",
+			"args": "shadersdir"
 		},
 		{
 			"id": "configuration",

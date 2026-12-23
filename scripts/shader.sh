@@ -1,5 +1,10 @@
 #!/usr/bin/bash
 
+#
+# Build all shader files in the shaders directory using glslc and
+# place the compiled SPIR-V files in the shaders directory.
+#
+
 Compiler=$1
 Options=$2
 ProjectDir=$3

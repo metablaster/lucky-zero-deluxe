@@ -30,6 +30,7 @@
 		"intermediateDir": "${workspaceFolder}${/}intermediate",
 		"includeDir": "${workspaceFolder}${/}include",
 		"buildDir": "${workspaceFolder}${/}build",
+		"shadersdir": "${workspaceFolder}${/}shaders",
 		"debugConfiguration": "debug",
 		"releaseConfiguration": "release",
 		"platformX64": "X64",
@@ -228,6 +229,7 @@
 				"intermediateDir": "${intermediateDir}/${debugConfiguration}${platformX64}",
 				"includeDir": "${includeDir}",
 				"buildDir": "${buildDir}/${debugConfiguration}${platformX64}",
+				"shadersdir": "${shadersdir}",
 				"configuration": "${debugConfiguration}",
 				"platform": "${platformX64}",
 				// Assembler
@@ -325,6 +327,7 @@
 				"intermediateDir": "${intermediateDir}/${releaseConfiguration}${platformX64}",
 				"includeDir": "${includeDir}",
 				"buildDir": "${buildDir}/${releaseConfiguration}${platformX64}",
+				"shadersdir": "${shadersdir}",
 				"configuration": "${releaseConfiguration}",
 				"platform": "${platformX64}",
 				// Assembler
@@ -414,6 +417,7 @@
 				"intermediateDir": "${intermediateDir}\\${debugConfiguration}${platformX64}",
 				"includeDir": "${includeDir}",
 				"buildDir": "${buildDir}\\${debugConfiguration}${platformX64}",
+				"shadersdir": "${shadersdir}",
 				"configuration": "${debugConfiguration}",
 				"platform": "${platformX64}",
 				// Assembler
@@ -497,6 +501,7 @@
 				"intermediateDir": "${intermediateDir}\\${releaseConfiguration}${platformX64}",
 				"includeDir": "${includeDir}",
 				"buildDir": "${buildDir}\\${releaseConfiguration}${platformX64}",
+				"shadersdir": "${shadersdir}",
 				"configuration": "${releaseConfiguration}",
 				"platform": "${platformX64}",
 				// Assembler

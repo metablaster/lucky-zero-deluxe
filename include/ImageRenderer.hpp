@@ -93,11 +93,28 @@ namespace roulette {
 		void Record(VkCommandBuffer cmd, VkExtent2D extent);
 
 		/**
+		 * @brief Records this texture at explicit framebuffer bounds without changing its drag state
+		 * @param cmd Command buffer inside the active render pass
+		 * @param extent Current swapchain extent in pixels
+		 * @param bounds Image bounds in framebuffer pixels
+		 */
+		void RecordAt(VkCommandBuffer cmd, VkExtent2D extent, const Rect& bounds);
+
+		/**
 		 * @brief Gets the image's axis-aligned bounds in framebuffer pixels
 		 * @param extent Current swapchain extent in pixels
 		 * @return Image bounds, or an empty rectangle if the extent is zero
 		 */
 		[[nodiscard]] Rect GetDisplayBounds(VkExtent2D extent) const noexcept;
+
+		/**
+		 * @brief Gets bounds at an explicit center and display height
+		 * @param center_x_px Horizontal center in framebuffer pixels
+		 * @param center_y_px Vertical center in framebuffer pixels
+		 * @param display_height_px Image height in framebuffer pixels
+		 */
+		[[nodiscard]] Rect GetDisplayBoundsAt(
+			float center_x_px, float center_y_px, float display_height_px) const noexcept;
 
 		/**
 		 * @brief Positions the image center at framebuffer coordinates

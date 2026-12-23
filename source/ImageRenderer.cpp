@@ -126,30 +126,42 @@ namespace roulette {
 	}
 
 	void ImageRenderer::Record(VkCommandBuffer cmd, VkExtent2D extent) {
+		if (extent.width == 0 || extent.height == 0) {
+			return;
+		}
+
 		const float texture_width = static_cast<float>(_texture.GetWidth());
 		const float texture_height = static_cast<float>(_texture.GetHeight());
 		const float display_width_px = _display_height_px * texture_width / texture_height;
 		const float width = 2.0F * display_width_px / static_cast<float>(extent.width);
 		const float height = 2.0F * _display_height_px / static_cast<float>(extent.height);
 
-		struct QuadPush {
-			float rect[4]; // x0, y0, x1, y1 in NDC
-		} push;
-
 		// How far the image center can move before its edge reaches the NDC edge.
 		// If the image is larger than the window, no movement is allowed.
 		_max_offset_x = std::max(0.0F, 1.0F - width / 2.0F);
 		_max_offset_y = std::max(0.0F, 1.0F - height / 2.0F);
 
-		// The second clamp in Record handles window resizes. If the window shrinks,
-		// the allowed range shrinks too, and the image is pulled back onto the surface on the next frame
+		// The second clamp in Record handles window resizes. The allowed range shrinks
+		// when the window does, pulling the image back onto the surface on the next frame.
 		_offset_x = std::clamp(_offset_x, -_max_offset_x, _max_offset_x);
 		_offset_y = std::clamp(_offset_y, -_max_offset_y, _max_offset_y);
 
-		push.rect[0] = -width / 2.0F + _offset_x;
-		push.rect[1] = -height / 2.0F + _offset_y;
-		push.rect[2] = width / 2.0F + _offset_x;
-		push.rect[3] = height / 2.0F + _offset_y;
+		RecordAt(cmd, extent, GetDisplayBounds(extent));
+	}
+
+	void ImageRenderer::RecordAt(VkCommandBuffer cmd, VkExtent2D extent, const Rect& bounds) {
+		if (extent.width == 0 || extent.height == 0 || bounds.width <= 0.0F || bounds.height <= 0.0F) {
+			return;
+		}
+
+		struct QuadPush {
+			float rect[4]; // x0, y0, x1, y1 in NDC
+		} push;
+
+		push.rect[0] = 2.0F * bounds.x / static_cast<float>(extent.width) - 1.0F;
+		push.rect[1] = 2.0F * bounds.y / static_cast<float>(extent.height) - 1.0F;
+		push.rect[2] = 2.0F * (bounds.x + bounds.width) / static_cast<float>(extent.width) - 1.0F;
+		push.rect[3] = 2.0F * (bounds.y + bounds.height) / static_cast<float>(extent.height) - 1.0F;
 
 		VkViewport viewport{ };
 		viewport.x = 0.0F;
@@ -178,16 +190,22 @@ namespace roulette {
 			return { };
 		}
 
-		const float texture_width = static_cast<float>(_texture.GetWidth());
-		const float texture_height = static_cast<float>(_texture.GetHeight());
-		const float display_width_px = _display_height_px * texture_width / texture_height;
 		const float center_x = (0.5F + _offset_x * 0.5F) * static_cast<float>(extent.width);
 		const float center_y = (0.5F + _offset_y * 0.5F) * static_cast<float>(extent.height);
+		return GetDisplayBoundsAt(center_x, center_y, _display_height_px);
+	}
+
+	Rect ImageRenderer::GetDisplayBoundsAt(
+		float center_x_px, float center_y_px, float display_height_px) const noexcept {
+		const float texture_width = static_cast<float>(_texture.GetWidth());
+		const float texture_height = static_cast<float>(_texture.GetHeight());
+		const float display_width_px = display_height_px * texture_width / texture_height;
+
 		return Rect{
-			center_x - display_width_px * 0.5F,
-			center_y - _display_height_px * 0.5F,
+			center_x_px - display_width_px * 0.5F,
+			center_y_px - display_height_px * 0.5F,
 			display_width_px,
-			_display_height_px
+			display_height_px
 		};
 	}
 

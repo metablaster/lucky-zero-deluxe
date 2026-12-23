@@ -5,10 +5,12 @@
  *
  * Copyright (C) 2026 metablaster zebal@protonmail.ch
  */
+
 /**
  * @file TableLayout.cpp
  * @brief TableLayout class definition
  */
+
 #include "pch.hpp"          // Precompiled header
 
 #include "TableLayout.hpp"  // Main header

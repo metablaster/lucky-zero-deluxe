@@ -17,6 +17,7 @@
 
 #include "Swapchain.hpp"                  // Swapchain
 #include "VulkanContext.hpp"              // VulkanContext
+#include "color.hpp"                      // Color
 #include "exception.hpp"                  // vkException
 
 #include <vulkan/vk_enum_string_helper.h> // string_VkResult
@@ -201,6 +202,7 @@ namespace roulette {
 
 		VkClearValue clear{ };
 		clear.color = { { 0.44F, 0.54F, 0.59F, 1.0F } };
+		// clear.color = Color::ToVkClearColorRgb8Linear(138, 6, 11);
 
 		VkRenderPassBeginInfo render_pass_info{ };
 		render_pass_info.sType = VK_STRUCTURE_TYPE_RENDER_PASS_BEGIN_INFO;

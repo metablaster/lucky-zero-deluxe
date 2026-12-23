@@ -1,5 +1,10 @@
 #!/usr/bin/bash
 
+#
+# Build all assembly files in the source directory using nasm and
+# place the object files in the intermediate directory.
+#
+
 Assembler=$1
 ProjectDir=$2
 Configuration=$3
