@@ -19,6 +19,14 @@ namespace roulette {
 	inline static constexpr unsigned MINOR = 1;
 	inline static constexpr unsigned REVISION = 0;
 	inline static constexpr unsigned PATCH = 0;
+
+	inline static std::string GetVersionString() {
+		std::string version = std::to_string(MAJOR) + "." + std::to_string(MINOR) + "." + std::to_string(REVISION);
+		if (PATCH > 0) {
+			version += " patch " + std::to_string(PATCH);
+		}
+		return version;
+	};
 } // namespace roulette
 
 #endif // VERSION_HPP

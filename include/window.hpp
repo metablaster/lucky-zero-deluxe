@@ -110,6 +110,9 @@ namespace roulette {
 		/** @brief Builds the ImGui frame for this render */
 		void RenderUI();
 
+		/** @brief Clears placed chips, drifts, and active table-chip interaction */
+		void ClearChipBets();
+
 		/**
 		 * @brief Handles chip selection, placement and dragging, and updates wager hover
 		 * @param extent Current framebuffer extent
@@ -144,6 +147,9 @@ namespace roulette {
 
 		VkDescriptorPool _imgui_pool = VK_NULL_HANDLE;            ///< Descriptor pool for ImGui
 		bool _imgui_initialized = false;                          ///< Whether ImGui was initialized
+		bool _show_debug_window = false;                          ///< Whether the framerate window is open
+		bool _show_license_window = false;                        ///< Whether the license window is open
+		bool _show_about_window = false;                          ///< Whether the about window is open
 		bool _framebuffer_resized = false;                        ///< Whether the window was resized
 
 		std::optional<std::size_t> _dragged_chip_index;           ///< Denomination of the temporary dragged copy

@@ -127,6 +127,9 @@ namespace roulette {
 		/** @brief Adds a selected-chip copy directly to a wager target */
 		void PlaceChip(std::size_t denomination, std::size_t bet_index);
 
+		/** @brief Removes all placed chips and active chip drifts from the table */
+		void ClearTableChips() noexcept;
+
 		/**
 		 * @brief Finds the topmost placed chip containing a framebuffer point
 		 * @param x_px Horizontal cursor position in framebuffer pixels

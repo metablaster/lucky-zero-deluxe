@@ -176,6 +176,11 @@ namespace roulette {
 		_placed_chips.push_back({ denomination, bet_index });
 	}
 
+	void ChipLayout::ClearTableChips() noexcept {
+		_placed_chips.clear();
+		_drifting_chips.clear();
+	}
+
 	std::optional<std::size_t> ChipLayout::FindPlacedChipAt(float x_px, float y_px,
 		float display_height, const std::vector<Rect>& wager_bounds) const {
 		for (std::size_t offset = _placed_chips.size(); offset > 0; --offset) {

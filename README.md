@@ -24,7 +24,7 @@ License for icons and fonts:
 - Encode Sans Condensed font
   - [source](https://github.com/expo/google-fonts/tree/main/font-packages/encode-sans-condensed)
   - [license](https://github.com/expo/google-fonts/blob/main/font-packages/encode-sans-condensed/LICENSE_FONT)
-- Remover icon
+- Remover icon by Double-J Design
   - [source](https://icon-icons.com/icon/block/20022)
   - [license](https://creativecommons.org/licenses/by/4.0/)
   - No changes done

@@ -16,6 +16,7 @@
 #include "window.hpp"    // Main header
 
 #include "exception.hpp" // vkException
+#include "version.hpp"   // Version information
 
 #ifndef GLFW_INCLUDE_VULKAN
 	#define GLFW_INCLUDE_VULKAN
@@ -274,7 +275,7 @@ namespace roulette {
 			_dragged_placed_chip_index);
 		if (_dragged_placed_chip_index) {
 			_chip_layout->GetRenderer(
-				_chip_layout->GetPlacedChipDenomination(*_dragged_placed_chip_index))
+							_chip_layout->GetPlacedChipDenomination(*_dragged_placed_chip_index))
 				.RecordAt(cmd, extent, _dragged_chip_bounds);
 		} else if (_dragged_chip_index) {
 			_chip_layout->GetRenderer(*_dragged_chip_index)
@@ -353,16 +354,104 @@ namespace roulette {
 		ImGui::NewFrame();
 
 		ImGuiViewport* vp = ImGui::GetMainViewport();
-		ImGui::SetNextWindowPos(
-			ImVec2(vp->WorkPos.x + vp->WorkSize.x * 0.5F, vp->WorkPos.y + vp->WorkSize.y * 0.5F),
-			ImGuiCond_FirstUseEver,
-			ImVec2(0.5F, 0.5F));
+		const ImVec2 window_center(
+			vp->WorkPos.x + vp->WorkSize.x * 0.5F,
+			vp->WorkPos.y + vp->WorkSize.y * 0.5F);
 
-		ImGui::Begin("Debug");
-		ImGui::Text("Framerate: %.1f FPS", ImGui::GetIO().Framerate);
-		ImGui::End();
+		if (ImGui::BeginMainMenuBar()) {
+			if (ImGui::BeginMenu("File")) {
+				if (ImGui::MenuItem("Close")) {
+					glfwSetWindowShouldClose(_window, GLFW_TRUE);
+				}
+				ImGui::EndMenu();
+			}
+
+			if (ImGui::BeginMenu("Settings")) {
+				if (ImGui::BeginMenu("Layout")) {
+					const bool american_layout = _table_layout.GetConfig().double_zero;
+					if (ImGui::MenuItem("European", nullptr, !american_layout)) {
+						if (american_layout) {
+							auto config = _table_layout.GetConfig();
+							config.double_zero = false;
+							_table_layout.SetConfig(config);
+							ClearChipBets();
+						}
+					}
+					if (ImGui::MenuItem("American", nullptr, american_layout)) {
+						if (!american_layout) {
+							auto config = _table_layout.GetConfig();
+							config.double_zero = true;
+							_table_layout.SetConfig(config);
+							ClearChipBets();
+						}
+					}
+					ImGui::EndMenu();
+				}
+				ImGui::MenuItem("Debug", nullptr, &_show_debug_window);
+				ImGui::EndMenu();
+			}
+
+			if (ImGui::BeginMenu("Help")) {
+				if (ImGui::MenuItem("License")) {
+					_show_license_window = true;
+				}
+				if (ImGui::MenuItem("About")) {
+					_show_about_window = true;
+				}
+				ImGui::EndMenu();
+			}
+			ImGui::EndMainMenuBar();
+		}
+
+		if (_show_debug_window) {
+			ImGui::SetNextWindowPos(window_center, ImGuiCond_FirstUseEver, ImVec2(0.5F, 0.5F));
+			if (ImGui::Begin("Debug", &_show_debug_window)) {
+				ImGui::Text("Framerate: %.1f FPS", ImGui::GetIO().Framerate);
+			}
+			ImGui::End();
+		}
+
+		if (_show_license_window) {
+			ImGui::SetNextWindowPos(window_center, ImGuiCond_FirstUseEver, ImVec2(0.5F, 0.5F));
+			ImGui::SetNextWindowSize(ImVec2(610.0F, 210.0F), ImGuiCond_FirstUseEver);
+			if (ImGui::Begin("License", &_show_license_window)) {
+				ImGui::TextWrapped("Lucky Zero Deluxe is licensed under the GNU General Public License, version 2");
+				ImGui::TextWrapped("See: https://github.com/metablaster/roulette/blob/master/LICENSE.md");
+				ImGui::TextWrapped("Copyright (C) 2026 metablaster zebal@protonmail.ch");
+				ImGui::TextWrapped("Encode Sans Condensed font is licensed under the SIL Open Font License, version 1.1");
+				ImGui::TextWrapped("See: https://github.com/metablaster/roulette/blob/master/EncodeSansCondensed/OFL.txt");
+				ImGui::TextWrapped("Copyright 2012 The Encode Project Authors (impallari@gmail.com)");
+				ImGui::TextWrapped("Undo arrow icon license: https://icon-icons.com/licenses/free-personal");
+				ImGui::TextWrapped("Remover icon by Double-J Design");
+				ImGui::TextWrapped("See: license: https://creativecommons.org/licenses/by/4.0/");
+				ImGui::TextWrapped("Source: https://icon-icons.com/icon/block/20022");
+			}
+			ImGui::End();
+		}
+
+		if (_show_about_window) {
+			ImGui::SetNextWindowPos(window_center, ImGuiCond_FirstUseEver, ImVec2(0.5F, 0.5F));
+			ImGui::SetNextWindowSize(ImVec2(370.0F, 100.0F), ImGuiCond_FirstUseEver);
+			if (ImGui::Begin("About", &_show_about_window)) {
+				ImGui::TextUnformatted(("Lucky Zero Deluxe v" + roulette::GetVersionString()).c_str());
+				ImGui::TextWrapped("A roulette game with European and American layouts");
+				ImGui::TextWrapped("Languages used: C++, GLSL");
+				ImGui::TextWrapped("Libraries used: GLFW, Vulkan, ImGui, stb");
+			}
+			ImGui::End();
+		}
 
 		ImGui::Render();
+	}
+
+	void Window::ClearChipBets() {
+		_chip_layout->ClearTableChips();
+		_dragged_chip_index.reset();
+		_pressed_chip_index.reset();
+		_dragged_placed_chip_index.reset();
+		_pressed_placed_chip_index.reset();
+		_dragged_chip_bounds = { };
+		_table_layout.SetHoveredBet(std::nullopt);
 	}
 
 	void Window::UpdateChipDrag(VkExtent2D extent, float chip_display_height,
@@ -388,12 +477,13 @@ namespace roulette {
 		}
 
 		const bool was_dragging = _dragged_chip_index.has_value() ||
-			_dragged_placed_chip_index.has_value();
+								  _dragged_placed_chip_index.has_value();
 		const bool just_pressed = pressed && !_left_mouse_pressed_last_frame;
 		const bool mouse_just_released = !pressed && _left_mouse_pressed_last_frame;
 		const bool drag_just_released = was_dragging && !pressed;
 		const bool placed_chip_click = mouse_just_released &&
-			_pressed_placed_chip_index.has_value() && !was_dragging;
+									   _pressed_placed_chip_index.has_value() &&
+									   !was_dragging;
 		const float ndc_x = static_cast<float>(2.0 * cx / width - 1.0);
 		const float ndc_y = static_cast<float>(2.0 * cy / height - 1.0);
 		const float cursor_x = (ndc_x + 1.0F) * 0.5F * static_cast<float>(extent.width);
@@ -409,14 +499,9 @@ namespace roulette {
 					_chip_layout->GetPlacedChipDenomination(*_pressed_placed_chip_index);
 				const Rect& target = wager_bounds.at(
 					_chip_layout->GetPlacedChipBetIndex(*_pressed_placed_chip_index));
-				const Rect bounds = _chip_layout->GetRenderer(denomination).GetDisplayBoundsAt(
-					target.x + target.width * 0.5F,
-					target.y + target.height * 0.5F,
-					chip_display_height);
-				_drag_anchor_x = 2.0F * (bounds.x + bounds.width * 0.5F) /
-					static_cast<float>(extent.width) - 1.0F - ndc_x;
-				_drag_anchor_y = 2.0F * (bounds.y + bounds.height * 0.5F) /
-					static_cast<float>(extent.height) - 1.0F - ndc_y;
+				const Rect bounds = _chip_layout->GetRenderer(denomination).GetDisplayBoundsAt(target.x + target.width * 0.5F, target.y + target.height * 0.5F, chip_display_height);
+				_drag_anchor_x = 2.0F * (bounds.x + bounds.width * 0.5F) / static_cast<float>(extent.width) - 1.0F - ndc_x;
+				_drag_anchor_y = 2.0F * (bounds.y + bounds.height * 0.5F) / static_cast<float>(extent.height) - 1.0F - ndc_y;
 				_press_cursor_x = cx;
 				_press_cursor_y = cy;
 			} else {
@@ -425,10 +510,8 @@ namespace roulette {
 						_pressed_chip_index = index;
 						_selected_chip_index = index;
 						const Rect bounds = _chip_layout->GetRenderer(index).GetDisplayBounds(extent);
-						_drag_anchor_x = 2.0F * (bounds.x + bounds.width * 0.5F) /
-							static_cast<float>(extent.width) - 1.0F - ndc_x;
-						_drag_anchor_y = 2.0F * (bounds.y + bounds.height * 0.5F) /
-							static_cast<float>(extent.height) - 1.0F - ndc_y;
+						_drag_anchor_x = 2.0F * (bounds.x + bounds.width * 0.5F) / static_cast<float>(extent.width) - 1.0F - ndc_x;
+						_drag_anchor_y = 2.0F * (bounds.y + bounds.height * 0.5F) / static_cast<float>(extent.height) - 1.0F - ndc_y;
 						_press_cursor_x = cx;
 						_press_cursor_y = cy;
 						break;
@@ -459,9 +542,7 @@ namespace roulette {
 
 		std::optional<std::size_t> hovered_bet;
 		if (_dragged_chip_index || _dragged_placed_chip_index) {
-			const std::size_t denomination = _dragged_placed_chip_index
-				? _chip_layout->GetPlacedChipDenomination(*_dragged_placed_chip_index)
-				: *_dragged_chip_index;
+			const std::size_t denomination = _dragged_placed_chip_index ? _chip_layout->GetPlacedChipDenomination(*_dragged_placed_chip_index) : *_dragged_chip_index;
 			ImageRenderer& renderer = _chip_layout->GetRenderer(denomination);
 
 			const float center_x = cursor_x + _drag_anchor_x * 0.5F * static_cast<float>(extent.width);
@@ -471,9 +552,7 @@ namespace roulette {
 			hovered_bet = _table_layout.BetSpotAt(GetChipHitBounds(_dragged_chip_bounds));
 
 			if (drag_just_released) {
-				const Rect destination_bounds = hovered_bet
-					? _table_layout.GetBetSpots()[*hovered_bet].hit_bounds
-					: renderer.GetDisplayBounds(extent);
+				const Rect destination_bounds = hovered_bet ? _table_layout.GetBetSpots()[*hovered_bet].hit_bounds : renderer.GetDisplayBounds(extent);
 				if (_dragged_placed_chip_index) {
 					_chip_layout->StartPlacedChipDrift(*_dragged_placed_chip_index,
 						_dragged_chip_bounds, destination_bounds, hovered_bet, extent,
@@ -488,9 +567,7 @@ namespace roulette {
 			}
 		}
 
-		if (!_dragged_chip_index && !_dragged_placed_chip_index &&
-			!drag_just_released && !_pressed_chip_index && _selected_chip_index &&
-			!ImGui::GetIO().WantCaptureMouse) {
+		if (!_dragged_chip_index && !_dragged_placed_chip_index && !drag_just_released && !_pressed_chip_index && _selected_chip_index && !ImGui::GetIO().WantCaptureMouse) {
 			ImageRenderer& renderer = _chip_layout->GetRenderer(*_selected_chip_index);
 			const Rect preview_bounds = renderer.GetDisplayBoundsAt(cursor_x, cursor_y, chip_display_height);
 			hovered_bet = _table_layout.BetSpotAt(GetChipHitBounds(preview_bounds));
@@ -500,8 +577,7 @@ namespace roulette {
 			} else if (placed_chip_click && hovered_bet) {
 				_chip_layout->PlaceChip(*_selected_chip_index, *hovered_bet);
 			}
-		} else if (!_dragged_chip_index && !_dragged_placed_chip_index &&
-			!drag_just_released) {
+		} else if (!_dragged_chip_index && !_dragged_placed_chip_index && !drag_just_released) {
 			hovered_bet.reset();
 		}
 

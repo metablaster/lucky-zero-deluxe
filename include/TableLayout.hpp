@@ -29,7 +29,7 @@ namespace roulette {
 	struct LayoutConfig {
 		float margin_left = 16.0F;    ///< Margin between the left window edge and table, in pixels
 		float margin_right = 16.0F;   ///< Margin between the right window edge and table, in pixels
-		float margin_top = 16.0F;     ///< Margin between the top window edge and table, in pixels
+		float margin_top = 32.0F;     ///< Margin between the top window edge and table, in pixels
 		float margin_bottom = 120.0F; ///< Margin between the bottom window edge and table, in pixels
 		float gap = 2.0F;             ///< Spacing between adjacent cells, in pixels
 		bool double_zero = false;     ///< false: single zero only, true: zero and double zero
