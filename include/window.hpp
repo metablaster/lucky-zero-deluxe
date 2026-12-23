@@ -43,12 +43,16 @@ namespace roulette {
 	 */
 	class Window {
 	public:
+		static constexpr float default_chip_drift_speed = ChipLayout::default_drop_speed;    ///< Compatibility alias for drop speed
+		static constexpr float default_chip_return_speed = ChipLayout::default_return_speed; ///< Default invalid-drop return speed
+
 		/**
 		 * @brief Creates the window and all Vulkan and UI state
 		 * @param width Initial client width in pixels
 		 * @param height Initial client height in pixels
 		 * @param title Window title
-		 * @throw std::runtime_error or vkException on failure
+		 * @throw std::invalid_argument if either animation speed is not positive and finite
+		 * @throw std::runtime_error or vkException on initialization failure
 		 */
 		Window(int width, int height, const std::string& title);
 
@@ -84,12 +88,6 @@ namespace roulette {
 		bool SetWindowIcon(const std::string& path);
 
 	private:
-		/** @brief A denomination copy committed to a specific wager target */
-		struct PlacedChip {
-			std::size_t denomination; ///< Index of the palette denomination used for this chip
-			std::size_t bet_index;    ///< Index of the wager target occupied by the chip
-		};
-
 		/**
 		 * @brief Records table, text, image, and UI draw commands inside the render pass
 		 * @param cmd Command buffer in recording state
@@ -113,14 +111,13 @@ namespace roulette {
 		void RenderUI();
 
 		/**
-		 * @brief Handles drag-copy and click-to-place interactions and updates wager hover
+		 * @brief Handles chip selection, placement and dragging, and updates wager hover
 		 * @param extent Current framebuffer extent
 		 * @param chip_display_height Unselected chip height in framebuffer pixels
+		 * @param wager_bounds Hit bounds for current wager spots
 		 */
-		void UpdateChipDrag(VkExtent2D extent, float chip_display_height);
-
-		/** @brief Draws copies placed on the table */
-		void RecordPlacedChips(VkCommandBuffer cmd, VkExtent2D extent, float chip_display_height);
+		void UpdateChipDrag(VkExtent2D extent, float chip_display_height,
+			const std::vector<Rect>& wager_bounds);
 
 		/** @brief GLFW error callback */
 		static void glfwErrorCallback(int code, const char* description);
@@ -151,14 +148,15 @@ namespace roulette {
 
 		std::optional<std::size_t> _dragged_chip_index;           ///< Denomination of the temporary dragged copy
 		std::optional<std::size_t> _pressed_chip_index;           ///< Palette chip pressed but not yet dragged
+		std::optional<std::size_t> _dragged_placed_chip_index;    ///< Existing wager chip being moved
+		std::optional<std::size_t> _pressed_placed_chip_index;    ///< Placed chip pressed but not yet dragged
 		std::optional<std::size_t> _selected_chip_index;          ///< Selected denomination shown raised and enlarged
-		std::vector<PlacedChip> _placed_chips;                    ///< Independent chip copies placed on wager targets
 
-		Rect _dragged_chip_bounds{ };                             ///< Current bounds of the temporary dragged copy
+		Rect _dragged_chip_bounds{ };                             ///< Current bounds of the chip being dragged
 		float _drag_anchor_x = 0.0F;                              ///< Cursor-to-chip-center offset in NDC
 		float _drag_anchor_y = 0.0F;                              ///< Cursor-to-chip-center offset in NDC
-		double _press_cursor_x = 0.0;                             ///< Cursor X when a palette chip was pressed
-		double _press_cursor_y = 0.0;                             ///< Cursor Y when a palette chip was pressed
+		double _press_cursor_x = 0.0;                             ///< Cursor X when a chip was pressed
+		double _press_cursor_y = 0.0;                             ///< Cursor Y when a chip was pressed
 		bool _left_mouse_pressed_last_frame = false;              ///< Tracks click edges for one-shot placement
 	};
 } // namespace roulette

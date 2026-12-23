@@ -20,9 +20,12 @@
 #include <vulkan/vulkan.h>   // Vulkan API
 
 #include <array>             // std::array
+#include <chrono>            // std::chrono::steady_clock
 #include <cstddef>           // std::size_t
 #include <cstdint>           // std::uint8_t
 #include <memory>            // std::unique_ptr
+#include <optional>          // std::optional
+#include <vector>            // std::vector
 
 namespace roulette {
 	enum class ChipDenomination : std::uint8_t {
@@ -35,18 +38,26 @@ namespace roulette {
 
 	class ChipLayout {
 	public:
-		inline static constexpr int chip_count = 5;            ///< Count of chip denominations
-		inline static constexpr float chip_scale = 0.85F;      ///< Scale factor for chip display size relative to the table cell
-		inline static constexpr float default_spacing = 16.0F; ///< Gap between neighboring chips, in pixels
+		using DriftClock = std::chrono::steady_clock;
+
+		inline static constexpr int chip_count = 5;                  ///< Count of chip denominations
+		inline static constexpr float chip_scale = 0.85F;            ///< Scale factor for chip display size relative to the table cell
+		inline static constexpr float default_spacing = 16.0F;       ///< Gap between neighboring chips, in pixels
+		inline static constexpr float default_drop_speed = 250.0F;   ///< Default speed when drifting to a wager, in pixels per second
+		inline static constexpr float default_return_speed = 500.0F; ///< Default speed when returning to the palette, in pixels per second
 
 		/**
 		 * @brief Loads the denomination textures and creates their image renderers
 		 * @param spacing Gap between neighboring chips, in pixels
+		 * @param drop_speed Speed toward a wager spot, in pixels per second
+		 * @param return_speed Speed toward the palette, in pixels per second
+		 * @throw std::invalid_argument if either drift speed is not positive and finite
 		 * @throw vkException or std::runtime_error on failure
 		 */
 		ChipLayout(VkPhysicalDevice physical_device, VkDevice device, VkCommandPool command_pool,
 			VkQueue graphics_queue, VkRenderPass render_pass, VkPipelineCache pipeline_cache,
-			float spacing = default_spacing);
+			float spacing = default_spacing, float drop_speed = default_drop_speed,
+			float return_speed = default_return_speed);
 		~ChipLayout() = default;
 
 		/**
@@ -92,10 +103,101 @@ namespace roulette {
 		/** @brief Records every chip into the active render pass */
 		void Record(VkCommandBuffer cmd, VkExtent2D extent);
 
+		/**
+		 * @brief Starts a copy drifting from the drag position to a wager or palette destination
+		 * @param denomination Palette denomination index
+		 * @param start_bounds Bounds of the dragged copy when released
+		 * @param destination_bounds Bounds of the wager target or palette chip
+		 * @param bet_index Wager target index, or empty when returning to the palette
+		 * @param extent Current swapchain extent
+		 * @param time_point Current monotonic time
+		 */
+		void StartDrift(std::size_t denomination, const Rect& start_bounds, const Rect& destination_bounds,
+			std::optional<std::size_t> bet_index, VkExtent2D extent, DriftClock::time_point time_point);
+
+		/**
+		 * @brief Advances drifts and commits copies that reach wager targets
+		 * @param time_point Current monotonic time
+		 * @param extent Current swapchain extent
+		 * @param wager_bounds Hit bounds for current wager spots
+		 */
+		void AdvanceDrifts(DriftClock::time_point time_point, VkExtent2D extent,
+			const std::vector<Rect>& wager_bounds);
+
+		/** @brief Adds a selected-chip copy directly to a wager target */
+		void PlaceChip(std::size_t denomination, std::size_t bet_index);
+
+		/**
+		 * @brief Finds the topmost placed chip containing a framebuffer point
+		 * @param x_px Horizontal cursor position in framebuffer pixels
+		 * @param y_px Vertical cursor position in framebuffer pixels
+		 * @param display_height Chip height in framebuffer pixels
+		 * @param wager_bounds Hit bounds for current wager spots
+		 * @return Index of the placed chip, or empty when no chip is hit
+		 */
+		[[nodiscard]] std::optional<std::size_t> FindPlacedChipAt(float x_px, float y_px,
+			float display_height, const std::vector<Rect>& wager_bounds) const;
+
+		/** @brief Gets the denomination index of a placed chip */
+		[[nodiscard]] std::size_t GetPlacedChipDenomination(std::size_t chip_index) const;
+
+		/** @brief Gets the wager index of a placed chip */
+		[[nodiscard]] std::size_t GetPlacedChipBetIndex(std::size_t chip_index) const;
+
+		/**
+		 * @brief Animates a placed chip to a new wager or back to the palette
+		 *
+		 * A successful wager drop commits the chip at its destination. A return
+		 * to the palette removes the chip when the animation completes.
+		 * @param chip_index Index of the placed chip being dragged
+		 * @param start_bounds Bounds of the dragged chip when released
+		 * @param destination_bounds Wager target or palette-chip bounds
+		 * @param bet_index Wager target, or empty when returning to the palette
+		 * @param extent Current swapchain extent
+		 * @param time_point Current monotonic time
+		 */
+		void StartPlacedChipDrift(std::size_t chip_index, const Rect& start_bounds,
+			const Rect& destination_bounds, std::optional<std::size_t> bet_index,
+			VkExtent2D extent, DriftClock::time_point time_point);
+
+		/**
+		 * @brief Records placed and drifting copies
+		 * @param cmd Command buffer inside the active render pass
+		 * @param extent Current swapchain extent
+		 * @param display_height Chip height in framebuffer pixels
+		 * @param wager_bounds Hit bounds for current wager spots
+		 * @param dragged_chip_index Placed chip temporarily hidden while it is dragged
+		 */
+		void RecordCopies(VkCommandBuffer cmd, VkExtent2D extent, float display_height,
+			const std::vector<Rect>& wager_bounds,
+			std::optional<std::size_t> dragged_chip_index = std::nullopt);
+
 	private:
+		/** @brief A denomination copy committed to a specific wager target */
+		struct PlacedChip {
+			std::size_t denomination; ///< Palette denomination index
+			std::size_t bet_index;    ///< Index into the current wager bounds
+		};
+
+		/** @brief A denomination copy animating after drag release */
+		struct DriftingChip {
+			std::size_t denomination;             ///< Palette denomination index
+			std::optional<std::size_t> bet_index; ///< Wager target, or empty when returning to the palette
+			DriftClock::time_point started_at;     ///< Animation start time
+			double duration_seconds;              ///< Travel duration based on distance and drift speed
+			float start_x_ndc;                    ///< Starting horizontal position in NDC
+			float start_y_ndc;                    ///< Starting vertical position in NDC
+			float current_x_ndc;                  ///< Current horizontal position in NDC
+			float current_y_ndc;                  ///< Current vertical position in NDC
+		};
+
 		std::array<std::unique_ptr<Texture>, chip_count> _textures;        ///< Chip images, kept alive for their renderers
 		std::array<std::unique_ptr<ImageRenderer>, chip_count> _renderers; ///< Renderers for the palette chips
 		float _spacing = default_spacing;                                  ///< Horizontal gap between adjacent palette chips, in pixels
+		float _drop_speed = default_drop_speed;                            ///< Drift speed toward wager spots, in pixels per second
+		float _return_speed = default_return_speed;                        ///< Drift speed toward the palette, in pixels per second
+		std::vector<PlacedChip> _placed_chips;                             ///< Copies that have reached wager spots
+		std::vector<DriftingChip> _drifting_chips;                         ///< Copies animating after drag release
 	};
 } // namespace roulette
 

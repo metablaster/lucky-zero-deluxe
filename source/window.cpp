@@ -28,12 +28,14 @@
 #include <vulkan/vk_enum_string_helper.h> // string_VkResult
 
 #include <algorithm>                      // std::find_if, std::min
+#include <cmath>                          // std::isfinite
 #include <cstddef>                        // offsetof
 #include <iostream>                       // std::cerr, std::endl
 #include <iterator>                       // std::size
 #include <optional>                       // std::nullopt
-#include <stdexcept>                      // std::runtime_error
+#include <stdexcept>                      // std::invalid_argument, std::runtime_error
 #include <variant>                        // std::get_if
+#include <vector>                         // std::vector
 
 namespace roulette {
 	namespace {
@@ -59,6 +61,10 @@ namespace roulette {
 	} // namespace
 
 	Window::Window(int width, int height, const std::string& title) {
+		if (!std::isfinite(ChipLayout::default_drop_speed) || ChipLayout::default_drop_speed <= 0.0F || !std::isfinite(ChipLayout::default_return_speed) || ChipLayout::default_return_speed <= 0.0F) {
+			throw std::invalid_argument("Chip drift speeds must be positive and finite");
+		}
+
 		glfwSetErrorCallback(Window::glfwErrorCallback);
 
 		if (glfwVulkanSupported() != GLFW_TRUE) {
@@ -102,7 +108,8 @@ namespace roulette {
 
 			_frame_renderer.emplace(*_context, *_swapchain);
 			_chip_layout.emplace(_context->GetPhysicalDevice(), _context->GetDevice(), _context->GetCommandPool(),
-				_context->GetGraphicsQueue(), _swapchain->GetRenderPass(), _context->GetPipelineCache(), ChipLayout::default_spacing);
+				_context->GetGraphicsQueue(), _swapchain->GetRenderPass(), _context->GetPipelineCache(),
+				ChipLayout::default_spacing, ChipLayout::default_drop_speed, ChipLayout::default_return_speed);
 
 			_cell_mesh.emplace(_context->GetAllocator());
 
@@ -215,6 +222,14 @@ namespace roulette {
 	void Window::RecordFrame(VkCommandBuffer cmd, VkExtent2D extent) {
 		// Runs after the image is acquired, so UI and drag state only advance for frames that are drawn
 		_table_layout.rebuild(static_cast<float>(extent.width), static_cast<float>(extent.height));
+
+		const auto& bet_spots = _table_layout.GetBetSpots();
+		std::vector<Rect> wager_bounds;
+		wager_bounds.reserve(bet_spots.size());
+		for (const BetSpot& bet_spot : bet_spots) {
+			wager_bounds.push_back(bet_spot.hit_bounds);
+		}
+
 		const auto one_pocket = std::find_if(_table_layout.GetCells().begin(), _table_layout.GetCells().end(),
 			[](const TableCell& cell) {
 			const auto* pocket = std::get_if<Pocket>(&cell.GetId());
@@ -231,7 +246,8 @@ namespace roulette {
 		_chip_layout->Layout(static_cast<float>(extent.width), static_cast<float>(extent.height),
 			_table_layout.GetConfig().margin_bottom, chip_display_height, extent);
 
-		UpdateChipDrag(extent, chip_display_height);
+		UpdateChipDrag(extent, chip_display_height, wager_bounds);
+		_chip_layout->AdvanceDrifts(ChipLayout::DriftClock::now(), extent, wager_bounds);
 
 		if (_selected_chip_index) {
 			ImageRenderer& selected_chip = _chip_layout->GetRenderer(*_selected_chip_index);
@@ -254,9 +270,15 @@ namespace roulette {
 
 		_font_renderer->Record(cmd, extent);
 		_chip_layout->Record(cmd, extent);
-		RecordPlacedChips(cmd, extent, chip_display_height);
-		if (_dragged_chip_index) {
-			_chip_layout->GetRenderer(*_dragged_chip_index).RecordAt(cmd, extent, _dragged_chip_bounds);
+		_chip_layout->RecordCopies(cmd, extent, chip_display_height, wager_bounds,
+			_dragged_placed_chip_index);
+		if (_dragged_placed_chip_index) {
+			_chip_layout->GetRenderer(
+				_chip_layout->GetPlacedChipDenomination(*_dragged_placed_chip_index))
+				.RecordAt(cmd, extent, _dragged_chip_bounds);
+		} else if (_dragged_chip_index) {
+			_chip_layout->GetRenderer(*_dragged_chip_index)
+				.RecordAt(cmd, extent, _dragged_chip_bounds);
 		}
 
 		RenderUI();
@@ -336,14 +358,15 @@ namespace roulette {
 			ImGuiCond_FirstUseEver,
 			ImVec2(0.5F, 0.5F));
 
-		ImGui::Begin("Controls");
+		ImGui::Begin("Debug");
 		ImGui::Text("Framerate: %.1f FPS", ImGui::GetIO().Framerate);
 		ImGui::End();
 
 		ImGui::Render();
 	}
 
-	void Window::UpdateChipDrag(VkExtent2D extent, float chip_display_height) {
+	void Window::UpdateChipDrag(VkExtent2D extent, float chip_display_height,
+		const std::vector<Rect>& wager_bounds) {
 		double cx = 0.0;
 		double cy = 0.0;
 		glfwGetCursorPos(_window, &cx, &cy);
@@ -355,16 +378,22 @@ namespace roulette {
 
 		if (width == 0 || height == 0 || extent.width == 0 || extent.height == 0) {
 			_dragged_chip_index.reset();
+			_dragged_placed_chip_index.reset();
 			_pressed_chip_index.reset();
+			_pressed_placed_chip_index.reset();
 			_dragged_chip_bounds = { };
 			_table_layout.SetHoveredBet(std::nullopt);
 			_left_mouse_pressed_last_frame = pressed;
 			return;
 		}
 
-		const bool was_dragging = _dragged_chip_index.has_value();
+		const bool was_dragging = _dragged_chip_index.has_value() ||
+			_dragged_placed_chip_index.has_value();
 		const bool just_pressed = pressed && !_left_mouse_pressed_last_frame;
-		const bool just_released = was_dragging && !pressed;
+		const bool mouse_just_released = !pressed && _left_mouse_pressed_last_frame;
+		const bool drag_just_released = was_dragging && !pressed;
+		const bool placed_chip_click = mouse_just_released &&
+			_pressed_placed_chip_index.has_value() && !was_dragging;
 		const float ndc_x = static_cast<float>(2.0 * cx / width - 1.0);
 		const float ndc_y = static_cast<float>(2.0 * cy / height - 1.0);
 		const float cursor_x = (ndc_x + 1.0F) * 0.5F * static_cast<float>(extent.width);
@@ -372,22 +401,52 @@ namespace roulette {
 
 		// The WantCaptureMouse check stops a drag from starting when the click lands on an ImGui control.
 		// Once a drag has started, it continues even if the cursor moves over the controls
-		if (just_pressed && !_dragged_chip_index && !ImGui::GetIO().WantCaptureMouse) {
-			for (std::size_t index = 0; index < ChipLayout::chip_count; ++index) {
-				if (_chip_layout->GetRenderer(index).contains(ndc_x, ndc_y, extent)) {
-					_pressed_chip_index = index;
-					_selected_chip_index = index;
-					const Rect bounds = _chip_layout->GetRenderer(index).GetDisplayBounds(extent);
-					_drag_anchor_x = 2.0F * (bounds.x + bounds.width * 0.5F) / static_cast<float>(extent.width) - 1.0F - ndc_x;
-					_drag_anchor_y = 2.0F * (bounds.y + bounds.height * 0.5F) / static_cast<float>(extent.height) - 1.0F - ndc_y;
-					_press_cursor_x = cx;
-					_press_cursor_y = cy;
-					break;
+		if (just_pressed && !was_dragging && !ImGui::GetIO().WantCaptureMouse) {
+			_pressed_placed_chip_index = _chip_layout->FindPlacedChipAt(
+				cursor_x, cursor_y, chip_display_height, wager_bounds);
+			if (_pressed_placed_chip_index) {
+				const std::size_t denomination =
+					_chip_layout->GetPlacedChipDenomination(*_pressed_placed_chip_index);
+				const Rect& target = wager_bounds.at(
+					_chip_layout->GetPlacedChipBetIndex(*_pressed_placed_chip_index));
+				const Rect bounds = _chip_layout->GetRenderer(denomination).GetDisplayBoundsAt(
+					target.x + target.width * 0.5F,
+					target.y + target.height * 0.5F,
+					chip_display_height);
+				_drag_anchor_x = 2.0F * (bounds.x + bounds.width * 0.5F) /
+					static_cast<float>(extent.width) - 1.0F - ndc_x;
+				_drag_anchor_y = 2.0F * (bounds.y + bounds.height * 0.5F) /
+					static_cast<float>(extent.height) - 1.0F - ndc_y;
+				_press_cursor_x = cx;
+				_press_cursor_y = cy;
+			} else {
+				for (std::size_t index = 0; index < ChipLayout::chip_count; ++index) {
+					if (_chip_layout->GetRenderer(index).contains(ndc_x, ndc_y, extent)) {
+						_pressed_chip_index = index;
+						_selected_chip_index = index;
+						const Rect bounds = _chip_layout->GetRenderer(index).GetDisplayBounds(extent);
+						_drag_anchor_x = 2.0F * (bounds.x + bounds.width * 0.5F) /
+							static_cast<float>(extent.width) - 1.0F - ndc_x;
+						_drag_anchor_y = 2.0F * (bounds.y + bounds.height * 0.5F) /
+							static_cast<float>(extent.height) - 1.0F - ndc_y;
+						_press_cursor_x = cx;
+						_press_cursor_y = cy;
+						break;
+					}
 				}
 			}
 		}
 
-		if (pressed && _pressed_chip_index && !_dragged_chip_index) {
+		if (pressed && _pressed_placed_chip_index && !_dragged_placed_chip_index) {
+			constexpr double drag_threshold_px = 5.0;
+			const double dx = cx - _press_cursor_x;
+			const double dy = cy - _press_cursor_y;
+
+			if (dx * dx + dy * dy >= drag_threshold_px * drag_threshold_px) {
+				_dragged_placed_chip_index = _pressed_placed_chip_index;
+				_pressed_placed_chip_index.reset();
+			}
+		} else if (pressed && _pressed_chip_index && !_dragged_chip_index) {
 			constexpr double drag_threshold_px = 5.0;
 			const double dx = cx - _press_cursor_x;
 			const double dy = cy - _press_cursor_y;
@@ -396,13 +455,14 @@ namespace roulette {
 				_dragged_chip_index = _pressed_chip_index;
 				_pressed_chip_index.reset();
 			}
-		} else if (!pressed) {
-			_pressed_chip_index.reset();
 		}
 
 		std::optional<std::size_t> hovered_bet;
-		if (_dragged_chip_index) {
-			ImageRenderer& renderer = _chip_layout->GetRenderer(*_dragged_chip_index);
+		if (_dragged_chip_index || _dragged_placed_chip_index) {
+			const std::size_t denomination = _dragged_placed_chip_index
+				? _chip_layout->GetPlacedChipDenomination(*_dragged_placed_chip_index)
+				: *_dragged_chip_index;
+			ImageRenderer& renderer = _chip_layout->GetRenderer(denomination);
 
 			const float center_x = cursor_x + _drag_anchor_x * 0.5F * static_cast<float>(extent.width);
 			const float center_y = cursor_y + _drag_anchor_y * 0.5F * static_cast<float>(extent.height);
@@ -410,46 +470,48 @@ namespace roulette {
 			_dragged_chip_bounds = renderer.GetDisplayBoundsAt(center_x, center_y, chip_display_height);
 			hovered_bet = _table_layout.BetSpotAt(GetChipHitBounds(_dragged_chip_bounds));
 
-			if (just_released) {
-				if (hovered_bet) {
-					_placed_chips.push_back({ *_dragged_chip_index, *hovered_bet });
+			if (drag_just_released) {
+				const Rect destination_bounds = hovered_bet
+					? _table_layout.GetBetSpots()[*hovered_bet].hit_bounds
+					: renderer.GetDisplayBounds(extent);
+				if (_dragged_placed_chip_index) {
+					_chip_layout->StartPlacedChipDrift(*_dragged_placed_chip_index,
+						_dragged_chip_bounds, destination_bounds, hovered_bet, extent,
+						ChipLayout::DriftClock::now());
+					_dragged_placed_chip_index.reset();
+				} else {
+					_chip_layout->StartDrift(*_dragged_chip_index, _dragged_chip_bounds,
+						destination_bounds, hovered_bet, extent, ChipLayout::DriftClock::now());
+					_dragged_chip_index.reset();
 				}
-				_dragged_chip_index.reset();
 				_dragged_chip_bounds = { };
 			}
 		}
 
-		if (!_dragged_chip_index && !_pressed_chip_index && !just_released && _selected_chip_index && !ImGui::GetIO().WantCaptureMouse) {
+		if (!_dragged_chip_index && !_dragged_placed_chip_index &&
+			!drag_just_released && !_pressed_chip_index && _selected_chip_index &&
+			!ImGui::GetIO().WantCaptureMouse) {
 			ImageRenderer& renderer = _chip_layout->GetRenderer(*_selected_chip_index);
 			const Rect preview_bounds = renderer.GetDisplayBoundsAt(cursor_x, cursor_y, chip_display_height);
 			hovered_bet = _table_layout.BetSpotAt(GetChipHitBounds(preview_bounds));
 
-			if (just_pressed && hovered_bet) {
-				_placed_chips.push_back({ *_selected_chip_index, *hovered_bet });
+			if (just_pressed && !_pressed_placed_chip_index && hovered_bet) {
+				_chip_layout->PlaceChip(*_selected_chip_index, *hovered_bet);
+			} else if (placed_chip_click && hovered_bet) {
+				_chip_layout->PlaceChip(*_selected_chip_index, *hovered_bet);
 			}
-		} else if (!_dragged_chip_index && !just_released) {
+		} else if (!_dragged_chip_index && !_dragged_placed_chip_index &&
+			!drag_just_released) {
 			hovered_bet.reset();
+		}
+
+		if (!pressed) {
+			_pressed_chip_index.reset();
+			_pressed_placed_chip_index.reset();
 		}
 
 		_table_layout.SetHoveredBet(hovered_bet);
 		_left_mouse_pressed_last_frame = pressed;
-	}
-
-	void Window::RecordPlacedChips(VkCommandBuffer cmd, VkExtent2D extent, float chip_display_height) {
-		const auto& bet_spots = _table_layout.GetBetSpots();
-		for (const PlacedChip& chip : _placed_chips) {
-			if (chip.bet_index >= bet_spots.size()) {
-				throw std::runtime_error("Placed chip wager is missing from the table layout");
-			}
-
-			const Rect& target_bounds = bet_spots[chip.bet_index].hit_bounds;
-			ImageRenderer& renderer = _chip_layout->GetRenderer(chip.denomination);
-			const Rect chip_bounds = renderer.GetDisplayBoundsAt(
-				target_bounds.x + target_bounds.width * 0.5F,
-				target_bounds.y + target_bounds.height * 0.5F,
-				chip_display_height);
-			renderer.RecordAt(cmd, extent, chip_bounds);
-		}
 	}
 
 	void Window::glfwErrorCallback(int code, const char* description) {
