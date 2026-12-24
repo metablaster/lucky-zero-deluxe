@@ -34,7 +34,9 @@
 #include <iostream>                       // std::cerr, std::endl
 #include <iterator>                       // std::size
 #include <optional>                       // std::nullopt
+#include <random>                         // std::random_device, std::mt19937, std::uniform_int_distribution
 #include <stdexcept>                      // std::invalid_argument, std::runtime_error
+#include <utility>                        // std::move
 #include <variant>                        // std::get_if
 #include <vector>                         // std::vector
 
@@ -108,8 +110,13 @@ namespace roulette {
 			}
 
 			_frame_renderer.emplace(*_context, *_swapchain);
+			_image_pipeline.emplace(_context->GetDevice(), _swapchain->GetRenderPass(),
+				_context->GetPipelineCache());
+			_wheel_controller.emplace(_context->GetPhysicalDevice(), _context->GetDevice(),
+				_context->GetCommandPool(), _context->GetGraphicsQueue(), *_image_pipeline,
+				WheelDefinition::DefaultFor(_table_layout.GetConfig().double_zero ? WheelLayout::American : WheelLayout::European));
 			_chip_layout.emplace(_context->GetPhysicalDevice(), _context->GetDevice(), _context->GetCommandPool(),
-				_context->GetGraphicsQueue(), _swapchain->GetRenderPass(), _context->GetPipelineCache(),
+				_context->GetGraphicsQueue(), *_image_pipeline,
 				ChipLayout::default_spacing, ChipLayout::default_drop_speed, ChipLayout::default_return_speed);
 
 			_cell_mesh.emplace(_context->GetAllocator());
@@ -164,6 +171,9 @@ namespace roulette {
 		} catch (const vkException&) {
 			destroy();
 			throw;
+		} catch (const std::invalid_argument&) {
+			destroy();
+			throw;
 		} catch (const std::runtime_error&) {
 			destroy();
 			throw;
@@ -196,6 +206,9 @@ namespace roulette {
 		} catch (const vkException&) {
 			destroy();
 			throw;
+		} catch (const std::invalid_argument&) {
+			destroy();
+			throw;
 		} catch (const std::runtime_error&) {
 			destroy();
 			throw;
@@ -220,8 +233,53 @@ namespace roulette {
 		}
 	}
 
+	void Window::SpinWheel() {
+		if (!_wheel_controller) {
+			throw std::logic_error("Wheel controller is not initialized");
+		}
+
+		static constexpr int start = 0;
+		static const int end = _table_layout.GetConfig().double_zero ? 37 : 36; // 37 represents American double zero
+
+		static std::random_device rd;
+		static std::mt19937 gen(rd());
+		std::uniform_int_distribution<int> dist(start, end);
+		const int result = dist(gen);
+		std::cout << "Spinning wheel to land on pocket " << result << std::endl;
+		_wheel_controller->Spin(result);
+	}
+
+	void Window::SetWheelDefinition(WheelDefinition definition) {
+		if (!_wheel_controller) {
+			throw std::logic_error("Wheel controller is not initialized");
+		}
+
+		_show_wheel_config_window = false;
+		_wheel_config_error.clear();
+		_pending_wheel_definition = std::move(definition);
+	}
+
+	void Window::ApplyPendingWheelDefinition() {
+		if (!_pending_wheel_definition) {
+			return;
+		}
+
+		WheelDefinition definition = std::move(*_pending_wheel_definition);
+		_pending_wheel_definition.reset();
+		const bool american_layout = definition.layout == WheelLayout::American;
+		_wheel_controller->SetWheel(std::move(definition));
+
+		auto table_config = _table_layout.GetConfig();
+		if (table_config.double_zero != american_layout) {
+			table_config.double_zero = american_layout;
+			_table_layout.SetConfig(table_config);
+			ClearChipBets();
+		}
+	}
+
 	void Window::RecordFrame(VkCommandBuffer cmd, VkExtent2D extent) {
 		// Runs after the image is acquired, so UI and drag state only advance for frames that are drawn
+		ApplyPendingWheelDefinition();
 		_table_layout.rebuild(static_cast<float>(extent.width), static_cast<float>(extent.height));
 
 		const auto& bet_spots = _table_layout.GetBetSpots();
@@ -246,12 +304,14 @@ namespace roulette {
 			ChipLayout::chip_scale * std::min(pocket_bounds.width, pocket_bounds.height);
 		_chip_layout->Layout(static_cast<float>(extent.width), static_cast<float>(extent.height),
 			_table_layout.GetConfig().margin_bottom, chip_display_height, extent);
+		_wheel_controller->Layout(extent, _table_layout.GetConfig().margin_right);
+		_wheel_controller->Update(WheelController::Clock::now());
 
 		UpdateChipDrag(extent, chip_display_height, wager_bounds);
 		_chip_layout->AdvanceDrifts(ChipLayout::DriftClock::now(), extent, wager_bounds);
 
 		if (_selected_chip_index) {
-			ImageRenderer& selected_chip = _chip_layout->GetRenderer(*_selected_chip_index);
+			ImageSprite& selected_chip = _chip_layout->GetSprite(*_selected_chip_index);
 			const Rect bounds = selected_chip.GetDisplayBounds(extent);
 			selected_chip.SetDisplayHeight(chip_display_height * selected_chip_scale);
 			selected_chip.SetCenter(
@@ -270,15 +330,16 @@ namespace roulette {
 		}
 
 		_font_renderer->Record(cmd, extent);
+		_wheel_controller->Record(cmd, extent);
 		_chip_layout->Record(cmd, extent);
 		_chip_layout->RecordCopies(cmd, extent, chip_display_height, wager_bounds,
 			_dragged_placed_chip_index);
 		if (_dragged_placed_chip_index) {
-			_chip_layout->GetRenderer(
+			_chip_layout->GetSprite(
 							_chip_layout->GetPlacedChipDenomination(*_dragged_placed_chip_index))
 				.RecordAt(cmd, extent, _dragged_chip_bounds);
 		} else if (_dragged_chip_index) {
-			_chip_layout->GetRenderer(*_dragged_chip_index)
+			_chip_layout->GetSprite(*_dragged_chip_index)
 				.RecordAt(cmd, extent, _dragged_chip_bounds);
 		}
 
@@ -363,6 +424,10 @@ namespace roulette {
 				if (ImGui::MenuItem("Close")) {
 					glfwSetWindowShouldClose(_window, GLFW_TRUE);
 				}
+				if (ImGui::MenuItem("Spin", nullptr, false,
+						!_wheel_controller->IsSpinning())) {
+					_wheel_controller.value().Spin(17); // Arbitrary pocket for testing
+				}
 				ImGui::EndMenu();
 			}
 
@@ -371,23 +436,34 @@ namespace roulette {
 					const bool american_layout = _table_layout.GetConfig().double_zero;
 					if (ImGui::MenuItem("European", nullptr, !american_layout)) {
 						if (american_layout) {
-							auto config = _table_layout.GetConfig();
-							config.double_zero = false;
-							_table_layout.SetConfig(config);
-							ClearChipBets();
+							SetWheelDefinition(
+								WheelDefinition::DefaultFor(WheelLayout::European));
 						}
 					}
 					if (ImGui::MenuItem("American", nullptr, american_layout)) {
 						if (!american_layout) {
-							auto config = _table_layout.GetConfig();
-							config.double_zero = true;
-							_table_layout.SetConfig(config);
-							ClearChipBets();
+							SetWheelDefinition(
+								WheelDefinition::DefaultFor(WheelLayout::American));
 						}
 					}
 					ImGui::EndMenu();
 				}
-				ImGui::MenuItem("Debug", nullptr, &_show_debug_window);
+				if (ImGui::BeginMenu("Debug")) {
+					if (ImGui::MenuItem("Frame Rate", nullptr, _show_debug_window)) {
+						_show_debug_window = !_show_debug_window;
+					}
+					if (ImGui::MenuItem("Wheel configuration", nullptr, _show_wheel_config_window)) {
+						_show_wheel_config_window = !_show_wheel_config_window;
+						if (_show_wheel_config_window && _wheel_controller) {
+							_wheel_config_draft = _wheel_config_has_opened ?
+								_wheel_controller->GetConfig() :
+								_wheel_controller->GetDefaultConfig();
+							_wheel_config_has_opened = true;
+							_wheel_config_error.clear();
+						}
+					}
+					ImGui::EndMenu();
+				}
 				ImGui::EndMenu();
 			}
 
@@ -407,6 +483,145 @@ namespace roulette {
 			ImGui::SetNextWindowPos(window_center, ImGuiCond_FirstUseEver, ImVec2(0.5F, 0.5F));
 			if (ImGui::Begin("Debug", &_show_debug_window)) {
 				ImGui::Text("Framerate: %.1f FPS", ImGui::GetIO().Framerate);
+			}
+			ImGui::End();
+		}
+
+		if (_show_wheel_config_window) {
+			ImGui::SetNextWindowPos(window_center, ImGuiCond_FirstUseEver, ImVec2(0.5F, 0.5F));
+			ImGui::SetNextWindowSize(ImVec2(765.0F, 505.0F), ImGuiCond_FirstUseEver);
+			if (ImGui::Begin("Wheel Configuration", &_show_wheel_config_window)) {
+				if (!_wheel_controller) {
+					ImGui::TextUnformatted("Wheel controller is not initialized.");
+				} else {
+					const auto float_slider_row = [this](const char* label, const char* id,
+						float& value, float min_value, float max_value, const char* format) {
+						ImGui::TableNextRow();
+						ImGui::TableNextColumn();
+						ImGui::TextUnformatted(label);
+						ImGui::TableNextColumn();
+						ImGui::SetNextItemWidth(-112.0F);
+						bool changed = ImGui::SliderFloat(
+							id, &value, min_value, max_value, format);
+						ImGui::SameLine();
+						ImGui::PushID(id);
+						ImGui::SetNextItemWidth(104.0F);
+						changed |= ImGui::InputFloat(
+							"##ManualValue", &value, 0.0F, 0.0F, format);
+						ImGui::PopID();
+						if (changed) {
+							_wheel_config_error.clear();
+						}
+						return changed;
+					};
+
+					const auto direction_slider_row = [this](const char* label, const char* id,
+						float& direction) {
+						int direction_index = direction > 0.0F ? 1 : 0;
+						ImGui::TableNextRow();
+						ImGui::TableNextColumn();
+						ImGui::TextUnformatted(label);
+						ImGui::TableNextColumn();
+						ImGui::SetNextItemWidth(-1.0F);
+						if (ImGui::SliderInt(id, &direction_index, 0, 1,
+								direction_index == 0 ? "Counterclockwise (-1)" : "Clockwise (+1)")) {
+							direction = direction_index == 0 ? -1.0F : 1.0F;
+							_wheel_config_error.clear();
+						}
+					};
+
+					if (ImGui::BeginTable("WheelConfigTable", 2,
+							ImGuiTableFlags_BordersInnerV |
+							ImGuiTableFlags_RowBg |
+							ImGuiTableFlags_ScrollY |
+							ImGuiTableFlags_SizingStretchProp,
+							ImVec2(0.0F, 420.0F))) {
+						ImGui::TableSetupColumn("Configuration", ImGuiTableColumnFlags_WidthFixed, 250.0F);
+						ImGui::TableSetupColumn("Value", ImGuiTableColumnFlags_WidthStretch);
+
+						(void)float_slider_row("Center X in right margin", "##WheelCenterX",
+							_wheel_config_draft.center_x_in_right_margin_fraction, 0.0F, 1.0F, "%.3f");
+						(void)float_slider_row("Center Y in window", "##WheelCenterY",
+							_wheel_config_draft.center_y_in_window_fraction, 0.0F, 1.0F, "%.3f");
+						(void)float_slider_row("Wheel diameter fraction", "##WheelDiameter",
+							_wheel_config_draft.diameter_in_right_margin_fraction, 0.01F, 1.0F, "%.3f");
+						(void)float_slider_row("Rotor diameter fraction (0 = auto)", "##RotorDiameter",
+							_wheel_config_draft.rotor_diameter_fraction, 0.0F, 1.0F, "%.3f");
+						(void)float_slider_row("Rotor center X offset fraction", "##RotorOffsetX",
+							_wheel_config_draft.rotor_offset_x_fraction, -0.5F, 0.5F, "%.3f");
+						(void)float_slider_row("Rotor center Y offset fraction", "##RotorOffsetY",
+							_wheel_config_draft.rotor_offset_y_fraction, -0.5F, 0.5F, "%.3f");
+						ImGui::TableNextRow();
+						ImGui::TableNextColumn();
+						ImGui::TextUnformatted("Ball initially visible");
+						ImGui::TableNextColumn();
+						if (ImGui::Checkbox("##BallInitiallyVisible",
+								&_wheel_config_draft.ball_initially_visible)) {
+							_wheel_config_error.clear();
+						}
+						(void)float_slider_row("Ball start radius fraction", "##BallStartRadius",
+							_wheel_config_draft.ball_start_radius_fraction, 0.001F, 0.5F, "%.3f");
+						(void)float_slider_row("Ball end radius fraction", "##BallEndRadius",
+							_wheel_config_draft.ball_end_radius_fraction, 0.0F, 0.5F, "%.3f");
+						(void)float_slider_row("Ball size fraction", "##BallSize",
+							_wheel_config_draft.ball_size_fraction, 0.001F, 1.0F, "%.3f");
+						(void)float_slider_row("Zero pocket angle (degrees)", "##ZeroPocketAngle",
+							_wheel_config_draft.zero_pocket_angle_degrees, -360.0F, 360.0F, "%.1f");
+						(void)float_slider_row("Ball start angle (degrees)", "##BallStartAngle",
+							_wheel_config_draft.ball_start_angle_degrees, -360.0F, 360.0F, "%.1f");
+						(void)float_slider_row("Rotor initial speed", "##RotorInitialSpeed",
+							_wheel_config_draft.rotor_initial_speed, 0.01F, 50.0F, "%.2f");
+						(void)float_slider_row("Rotor deceleration", "##RotorDeceleration",
+							_wheel_config_draft.rotor_deceleration, 0.01F, 20.0F, "%.2f");
+						(void)float_slider_row("Ball initial speed", "##BallInitialSpeed",
+							_wheel_config_draft.ball_initial_speed, 0.01F, 50.0F, "%.2f");
+						(void)float_slider_row("Ball deceleration", "##BallDeceleration",
+							_wheel_config_draft.ball_deceleration, 0.01F, 20.0F, "%.2f");
+						direction_slider_row("Rotor direction", "##RotorDirection",
+							_wheel_config_draft.rotor_direction);
+						direction_slider_row("Ball direction", "##BallDirection",
+							_wheel_config_draft.ball_direction);
+						ImGui::EndTable();
+					}
+
+					if (!_wheel_config_error.empty()) {
+						ImGui::TextColored(
+							ImVec4(1.0F, 0.35F, 0.35F, 1.0F), "%s", _wheel_config_error.c_str());
+					}
+
+					if (ImGui::Button("OK")) {
+						try {
+							_wheel_controller->SetConfig(_wheel_config_draft);
+							_wheel_config_error.clear();
+							_show_wheel_config_window = false;
+						} catch (const std::invalid_argument& error) {
+							_wheel_config_error = error.what();
+						} catch (const std::logic_error& error) {
+							_wheel_config_error = error.what();
+						}
+					}
+					if (ImGui::Button("Apply")) {
+						try {
+							_wheel_controller->SetConfig(_wheel_config_draft);
+							_wheel_config_error.clear();
+							_show_wheel_config_window = false;
+						} catch (const std::invalid_argument& error) {
+							_wheel_config_error = error.what();
+						} catch (const std::logic_error& error) {
+							_wheel_config_error = error.what();
+						}
+					}
+					ImGui::SameLine();
+					if (ImGui::Button("Default")) {
+						_wheel_config_draft = _wheel_controller->GetDefaultConfig();
+						_wheel_config_error.clear();
+					}
+					ImGui::SameLine();
+					if (ImGui::Button("Cancel")) {
+						_wheel_config_error.clear();
+						_show_wheel_config_window = false;
+					}
+				}
 			}
 			ImGui::End();
 		}
@@ -448,10 +663,9 @@ namespace roulette {
 	void Window::ClearChipBets() {
 		_chip_layout->ClearTableChips();
 		_dragged_chip_index.reset();
-		_pressed_chip_index.reset();
 		_dragged_placed_chip_index.reset();
-		_pressed_placed_chip_index.reset();
 		_dragged_chip_bounds = { };
+		_image_controller.Reset();
 		_table_layout.SetHoveredBet(std::nullopt);
 	}
 
@@ -469,91 +683,66 @@ namespace roulette {
 		if (width == 0 || height == 0 || extent.width == 0 || extent.height == 0) {
 			_dragged_chip_index.reset();
 			_dragged_placed_chip_index.reset();
-			_pressed_chip_index.reset();
-			_pressed_placed_chip_index.reset();
 			_dragged_chip_bounds = { };
+			_image_controller.Reset(pressed);
 			_table_layout.SetHoveredBet(std::nullopt);
-			_left_mouse_pressed_last_frame = pressed;
 			return;
 		}
 
-		const bool was_dragging = _dragged_chip_index.has_value() ||
-								  _dragged_placed_chip_index.has_value();
-		const bool just_pressed = pressed && !_left_mouse_pressed_last_frame;
-		const bool mouse_just_released = !pressed && _left_mouse_pressed_last_frame;
-		const bool drag_just_released = was_dragging && !pressed;
-		const bool placed_chip_click = mouse_just_released &&
-									   _pressed_placed_chip_index.has_value() &&
-									   !was_dragging;
 		const float ndc_x = static_cast<float>(2.0 * cx / width - 1.0);
 		const float ndc_y = static_cast<float>(2.0 * cy / height - 1.0);
 		const float cursor_x = (ndc_x + 1.0F) * 0.5F * static_cast<float>(extent.width);
 		const float cursor_y = (ndc_y + 1.0F) * 0.5F * static_cast<float>(extent.height);
 
-		// The WantCaptureMouse check stops a drag from starting when the click lands on an ImGui control.
-		// Once a drag has started, it continues even if the cursor moves over the controls
-		if (just_pressed && !was_dragging && !ImGui::GetIO().WantCaptureMouse) {
-			_pressed_placed_chip_index = _chip_layout->FindPlacedChipAt(
-				cursor_x, cursor_y, chip_display_height, wager_bounds);
-			if (_pressed_placed_chip_index) {
-				const std::size_t denomination =
-					_chip_layout->GetPlacedChipDenomination(*_pressed_placed_chip_index);
-				const Rect& target = wager_bounds.at(
-					_chip_layout->GetPlacedChipBetIndex(*_pressed_placed_chip_index));
-				const Rect bounds = _chip_layout->GetRenderer(denomination).GetDisplayBoundsAt(target.x + target.width * 0.5F, target.y + target.height * 0.5F, chip_display_height);
-				_drag_anchor_x = 2.0F * (bounds.x + bounds.width * 0.5F) / static_cast<float>(extent.width) - 1.0F - ndc_x;
-				_drag_anchor_y = 2.0F * (bounds.y + bounds.height * 0.5F) / static_cast<float>(extent.height) - 1.0F - ndc_y;
-				_press_cursor_x = cx;
-				_press_cursor_y = cy;
-			} else {
-				for (std::size_t index = 0; index < ChipLayout::chip_count; ++index) {
-					if (_chip_layout->GetRenderer(index).contains(ndc_x, ndc_y, extent)) {
-						_pressed_chip_index = index;
-						_selected_chip_index = index;
-						const Rect bounds = _chip_layout->GetRenderer(index).GetDisplayBounds(extent);
-						_drag_anchor_x = 2.0F * (bounds.x + bounds.width * 0.5F) / static_cast<float>(extent.width) - 1.0F - ndc_x;
-						_drag_anchor_y = 2.0F * (bounds.y + bounds.height * 0.5F) / static_cast<float>(extent.height) - 1.0F - ndc_y;
-						_press_cursor_x = cx;
-						_press_cursor_y = cy;
-						break;
-					}
-				}
-			}
+		std::vector<ImageTarget> targets;
+		targets.reserve(ChipLayout::chip_count + _chip_layout->GetPlacedChipCount());
+		for (std::size_t index = 0; index < ChipLayout::chip_count; ++index) {
+			ImageSprite& sprite = _chip_layout->GetSprite(index);
+			targets.push_back({ index, &sprite, sprite.GetDisplayBounds(extent), true, true, true });
+		}
+		for (std::size_t index = 0; index < _chip_layout->GetPlacedChipCount(); ++index) {
+			const std::size_t denomination = _chip_layout->GetPlacedChipDenomination(index);
+			ImageSprite& sprite = _chip_layout->GetSprite(denomination);
+			targets.push_back({ ChipLayout::chip_count + index,
+				&sprite,
+				_chip_layout->GetPlacedChipBounds(index, chip_display_height, wager_bounds),
+				true,
+				true,
+				true });
 		}
 
-		if (pressed && _pressed_placed_chip_index && !_dragged_placed_chip_index) {
-			constexpr double drag_threshold_px = 5.0;
-			const double dx = cx - _press_cursor_x;
-			const double dy = cy - _press_cursor_y;
+		const ImageControllerFrame interaction = _image_controller.Update(targets,
+			cursor_x, cursor_y, pressed, ImGui::GetIO().WantCaptureMouse);
+		const ImageInteractionEvent* event = interaction.event ? &*interaction.event : nullptr;
 
-			if (dx * dx + dy * dy >= drag_threshold_px * drag_threshold_px) {
-				_dragged_placed_chip_index = _pressed_placed_chip_index;
-				_pressed_placed_chip_index.reset();
+		if (event && event->type == ImageInteractionEvent::Type::Pressed) {
+			if (event->target_id < ChipLayout::chip_count) {
+				_selected_chip_index = event->target_id;
 			}
-		} else if (pressed && _pressed_chip_index && !_dragged_chip_index) {
-			constexpr double drag_threshold_px = 5.0;
-			const double dx = cx - _press_cursor_x;
-			const double dy = cy - _press_cursor_y;
 
-			if (dx * dx + dy * dy >= drag_threshold_px * drag_threshold_px) {
-				_dragged_chip_index = _pressed_chip_index;
-				_pressed_chip_index.reset();
+			_drag_anchor_x = 2.0F * (event->bounds.x + event->bounds.width * 0.5F) / static_cast<float>(extent.width) - 1.0F - ndc_x;
+			_drag_anchor_y = 2.0F * (event->bounds.y + event->bounds.height * 0.5F) / static_cast<float>(extent.height) - 1.0F - ndc_y;
+		} else if (event && event->type == ImageInteractionEvent::Type::DragStarted) {
+			if (event->target_id < ChipLayout::chip_count) {
+				_dragged_chip_index = event->target_id;
+			} else {
+				_dragged_placed_chip_index = event->target_id - ChipLayout::chip_count;
 			}
 		}
 
 		std::optional<std::size_t> hovered_bet;
 		if (_dragged_chip_index || _dragged_placed_chip_index) {
 			const std::size_t denomination = _dragged_placed_chip_index ? _chip_layout->GetPlacedChipDenomination(*_dragged_placed_chip_index) : *_dragged_chip_index;
-			ImageRenderer& renderer = _chip_layout->GetRenderer(denomination);
+			ImageSprite& sprite = _chip_layout->GetSprite(denomination);
 
 			const float center_x = cursor_x + _drag_anchor_x * 0.5F * static_cast<float>(extent.width);
 			const float center_y = cursor_y + _drag_anchor_y * 0.5F * static_cast<float>(extent.height);
 
-			_dragged_chip_bounds = renderer.GetDisplayBoundsAt(center_x, center_y, chip_display_height);
+			_dragged_chip_bounds = sprite.GetDisplayBoundsAt(center_x, center_y, chip_display_height);
 			hovered_bet = _table_layout.BetSpotAt(GetChipHitBounds(_dragged_chip_bounds));
 
-			if (drag_just_released) {
-				const Rect destination_bounds = hovered_bet ? _table_layout.GetBetSpots()[*hovered_bet].hit_bounds : renderer.GetDisplayBounds(extent);
+			if (event && event->type == ImageInteractionEvent::Type::DragReleased) {
+				const Rect destination_bounds = hovered_bet ? _table_layout.GetBetSpots()[*hovered_bet].hit_bounds : sprite.GetDisplayBounds(extent);
 				if (_dragged_placed_chip_index) {
 					_chip_layout->StartPlacedChipDrift(*_dragged_placed_chip_index,
 						_dragged_chip_bounds, destination_bounds, hovered_bet, extent,
@@ -568,27 +757,25 @@ namespace roulette {
 			}
 		}
 
-		if (!_dragged_chip_index && !_dragged_placed_chip_index && !drag_just_released && !_pressed_chip_index && _selected_chip_index && !ImGui::GetIO().WantCaptureMouse) {
-			ImageRenderer& renderer = _chip_layout->GetRenderer(*_selected_chip_index);
-			const Rect preview_bounds = renderer.GetDisplayBoundsAt(cursor_x, cursor_y, chip_display_height);
+		const bool drag_released = event &&
+								   event->type == ImageInteractionEvent::Type::DragReleased;
+		const bool clicked_placed_chip = event &&
+										 event->type == ImageInteractionEvent::Type::Clicked &&
+										 event->target_id >= ChipLayout::chip_count;
+		if (!_dragged_chip_index && !_dragged_placed_chip_index && !drag_released && !interaction.target_active && _selected_chip_index && !ImGui::GetIO().WantCaptureMouse) {
+			ImageSprite& sprite = _chip_layout->GetSprite(*_selected_chip_index);
+			const Rect preview_bounds = sprite.GetDisplayBoundsAt(cursor_x, cursor_y, chip_display_height);
 			hovered_bet = _table_layout.BetSpotAt(GetChipHitBounds(preview_bounds));
 
-			if (just_pressed && !_pressed_placed_chip_index && hovered_bet) {
-				_chip_layout->PlaceChip(*_selected_chip_index, *hovered_bet);
-			} else if (placed_chip_click && hovered_bet) {
+			if (((interaction.just_pressed && event == nullptr) || clicked_placed_chip) &&
+				hovered_bet) {
 				_chip_layout->PlaceChip(*_selected_chip_index, *hovered_bet);
 			}
-		} else if (!_dragged_chip_index && !_dragged_placed_chip_index && !drag_just_released) {
+		} else if (!_dragged_chip_index && !_dragged_placed_chip_index && !drag_released) {
 			hovered_bet.reset();
 		}
 
-		if (!pressed) {
-			_pressed_chip_index.reset();
-			_pressed_placed_chip_index.reset();
-		}
-
 		_table_layout.SetHoveredBet(hovered_bet);
-		_left_mouse_pressed_last_frame = pressed;
 	}
 
 	void Window::glfwErrorCallback(int code, const char* description) {
@@ -630,7 +817,9 @@ namespace roulette {
 		}
 
 		_cell_mesh.reset();
+		_wheel_controller.reset();
 		_chip_layout.reset();
+		_image_pipeline.reset();
 		_frame_renderer.reset();
 		_swapchain.reset();
 		_context.reset();

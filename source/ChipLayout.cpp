@@ -31,7 +31,7 @@ namespace roulette {
 	}
 
 	ChipLayout::ChipLayout(VkPhysicalDevice physical_device, VkDevice device, VkCommandPool command_pool,
-		VkQueue graphics_queue, VkRenderPass render_pass, VkPipelineCache pipeline_cache,
+		VkQueue graphics_queue, ImagePipeline& image_pipeline,
 		float spacing, float drop_speed, float return_speed) :
 		_drop_speed(drop_speed),
 		_return_speed(return_speed) {
@@ -44,8 +44,7 @@ namespace roulette {
 		for (std::size_t index = 0; index < _textures.size(); ++index) {
 			_textures[index] = std::make_unique<Texture>(
 				physical_device, device, command_pool, graphics_queue, chip_paths[index]);
-			_renderers[index] = std::make_unique<ImageRenderer>(
-				render_pass, pipeline_cache, *_textures[index]);
+			_sprites[index] = std::make_unique<ImageSprite>(image_pipeline, *_textures[index]);
 		}
 	}
 
@@ -58,42 +57,42 @@ namespace roulette {
 		std::array<float, chip_count> display_widths{ };
 		float total_width = _spacing * static_cast<float>(chip_count - 1);
 
-		for (std::size_t index = 0; index < _renderers.size(); ++index) {
+		for (std::size_t index = 0; index < _sprites.size(); ++index) {
 			const Texture& texture = *_textures[index];
 			display_widths[index] = display_height *
 									static_cast<float>(texture.GetWidth()) /
 									static_cast<float>(texture.GetHeight());
 			total_width += display_widths[index];
-			_renderers[index]->SetDisplayHeight(display_height);
+			_sprites[index]->SetDisplayHeight(display_height);
 		}
 
 		float left = (available_width - total_width) * 0.5F;
 		const float center_y = available_height - area_height * 0.5F;
 
-		for (std::size_t index = 0; index < _renderers.size(); ++index) {
-			_renderers[index]->SetCenter(left + display_widths[index] * 0.5F, center_y, extent);
+		for (std::size_t index = 0; index < _sprites.size(); ++index) {
+			_sprites[index]->SetCenter(left + display_widths[index] * 0.5F, center_y, extent);
 			left += display_widths[index] + _spacing;
 		}
 	}
 
-	ImageRenderer& ChipLayout::GetRenderer(std::size_t index) {
-		return *_renderers.at(index);
+	ImageSprite& ChipLayout::GetSprite(std::size_t index) {
+		return *_sprites.at(index);
 	}
 
-	const ImageRenderer& ChipLayout::GetRenderer(std::size_t index) const {
-		return *_renderers.at(index);
+	const ImageSprite& ChipLayout::GetSprite(std::size_t index) const {
+		return *_sprites.at(index);
 	}
 
 	void ChipLayout::Record(VkCommandBuffer cmd, VkExtent2D extent) {
-		for (const auto& renderer : _renderers) {
-			renderer->Record(cmd, extent);
+		for (const auto& sprite : _sprites) {
+			sprite->Record(cmd, extent);
 		}
 	}
 
 	void ChipLayout::StartDrift(std::size_t denomination, const Rect& start_bounds,
 		const Rect& destination_bounds, std::optional<std::size_t> bet_index,
 		VkExtent2D extent, DriftClock::time_point time_point) {
-		if (denomination >= _renderers.size()) {
+		if (denomination >= _sprites.size()) {
 			throw std::out_of_range("Chip denomination index is outside the palette");
 		}
 		if (extent.width == 0 || extent.height == 0) {
@@ -137,7 +136,7 @@ namespace roulette {
 				destination_x = target.x + target.width * 0.5F;
 				destination_y = target.y + target.height * 0.5F;
 			} else {
-				const Rect home_bounds = _renderers[animation->denomination]->GetDisplayBounds(extent);
+				const Rect home_bounds = _sprites[animation->denomination]->GetDisplayBounds(extent);
 				destination_x = home_bounds.x + home_bounds.width * 0.5F;
 				destination_y = home_bounds.y + home_bounds.height * 0.5F;
 			}
@@ -169,7 +168,7 @@ namespace roulette {
 	}
 
 	void ChipLayout::PlaceChip(std::size_t denomination, std::size_t bet_index) {
-		if (denomination >= _renderers.size()) {
+		if (denomination >= _sprites.size()) {
 			throw std::out_of_range("Chip denomination index is outside the palette");
 		}
 
@@ -181,34 +180,22 @@ namespace roulette {
 		_drifting_chips.clear();
 	}
 
-	std::optional<std::size_t> ChipLayout::FindPlacedChipAt(float x_px, float y_px,
-		float display_height, const std::vector<Rect>& wager_bounds) const {
-		for (std::size_t offset = _placed_chips.size(); offset > 0; --offset) {
-			const std::size_t chip_index = offset - 1;
-			const PlacedChip& chip = _placed_chips[chip_index];
-			if (chip.bet_index >= wager_bounds.size()) {
-				throw std::runtime_error("Placed chip wager is missing from the table layout");
-			}
-
-			const Rect& target = wager_bounds[chip.bet_index];
-			const Rect bounds = _renderers[chip.denomination]->GetDisplayBoundsAt(
-				target.x + target.width * 0.5F,
-				target.y + target.height * 0.5F,
-				display_height);
-			if (bounds.contains(x_px, y_px)) {
-				return chip_index;
-			}
+	Rect ChipLayout::GetPlacedChipBounds(std::size_t chip_index, float display_height,
+		const std::vector<Rect>& wager_bounds) const {
+		const PlacedChip& chip = _placed_chips.at(chip_index);
+		if (chip.bet_index >= wager_bounds.size()) {
+			throw std::runtime_error("Placed chip wager is missing from the table layout");
 		}
 
-		return std::nullopt;
+		const Rect& target = wager_bounds[chip.bet_index];
+		return _sprites[chip.denomination]->GetDisplayBoundsAt(
+			target.x + target.width * 0.5F,
+			target.y + target.height * 0.5F,
+			display_height);
 	}
 
 	std::size_t ChipLayout::GetPlacedChipDenomination(std::size_t chip_index) const {
 		return _placed_chips.at(chip_index).denomination;
-	}
-
-	std::size_t ChipLayout::GetPlacedChipBetIndex(std::size_t chip_index) const {
-		return _placed_chips.at(chip_index).bet_index;
 	}
 
 	void ChipLayout::StartPlacedChipDrift(std::size_t chip_index, const Rect& start_bounds,
@@ -232,8 +219,8 @@ namespace roulette {
 			}
 
 			const Rect& target = wager_bounds[chip.bet_index];
-			ImageRenderer& renderer = *_renderers[chip.denomination];
-			renderer.RecordAt(cmd, extent, renderer.GetDisplayBoundsAt(target.x + target.width * 0.5F, target.y + target.height * 0.5F, display_height));
+			ImageSprite& sprite = *_sprites[chip.denomination];
+			sprite.RecordAt(cmd, extent, sprite.GetDisplayBoundsAt(target.x + target.width * 0.5F, target.y + target.height * 0.5F, display_height));
 		}
 
 		for (const DriftingChip& chip : _drifting_chips) {
@@ -241,9 +228,9 @@ namespace roulette {
 				(chip.current_x_ndc + 1.0F) * 0.5F * static_cast<float>(extent.width);
 			const float center_y =
 				(chip.current_y_ndc + 1.0F) * 0.5F * static_cast<float>(extent.height);
-			ImageRenderer& renderer = *_renderers[chip.denomination];
-			renderer.RecordAt(cmd, extent,
-				renderer.GetDisplayBoundsAt(center_x, center_y, display_height));
+			ImageSprite& sprite = *_sprites[chip.denomination];
+			sprite.RecordAt(cmd, extent,
+				sprite.GetDisplayBoundsAt(center_x, center_y, display_height));
 		}
 	}
 } // namespace roulette

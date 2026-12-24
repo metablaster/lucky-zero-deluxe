@@ -14,18 +14,17 @@
 #ifndef CHIP_LAYOUT_HPP
 #define CHIP_LAYOUT_HPP
 
-#include "ImageRenderer.hpp" // ImageRenderer
-#include "texture.hpp"       // Texture
+#include "ImageSprite.hpp" // ImageSprite
 
-#include <vulkan/vulkan.h>   // Vulkan API
+#include <vulkan/vulkan.h> // Vulkan API
 
-#include <array>             // std::array
-#include <chrono>            // std::chrono::steady_clock
-#include <cstddef>           // std::size_t
-#include <cstdint>           // std::uint8_t
-#include <memory>            // std::unique_ptr
-#include <optional>          // std::optional
-#include <vector>            // std::vector
+#include <array>           // std::array
+#include <chrono>          // std::chrono::steady_clock
+#include <cstddef>         // std::size_t
+#include <cstdint>         // std::uint8_t
+#include <memory>          // std::unique_ptr
+#include <optional>        // std::optional
+#include <vector>          // std::vector
 
 namespace roulette {
 	enum class ChipDenomination : std::uint8_t {
@@ -47,7 +46,7 @@ namespace roulette {
 		inline static constexpr float default_return_speed = 500.0F; ///< Default speed when returning to the palette, in pixels per second
 
 		/**
-		 * @brief Loads the denomination textures and creates their image renderers
+		 * @brief Loads the denomination textures and creates their image sprites
 		 * @param spacing Gap between neighboring chips, in pixels
 		 * @param drop_speed Speed toward a wager spot, in pixels per second
 		 * @param return_speed Speed toward the palette, in pixels per second
@@ -55,7 +54,7 @@ namespace roulette {
 		 * @throw vkException or std::runtime_error on failure
 		 */
 		ChipLayout(VkPhysicalDevice physical_device, VkDevice device, VkCommandPool command_pool,
-			VkQueue graphics_queue, VkRenderPass render_pass, VkPipelineCache pipeline_cache,
+			VkQueue graphics_queue, ImagePipeline& image_pipeline,
 			float spacing = default_spacing, float drop_speed = default_drop_speed,
 			float return_speed = default_return_speed);
 		~ChipLayout() = default;
@@ -94,11 +93,11 @@ namespace roulette {
 		void Layout(float available_width, float available_height, float area_height,
 			float display_height, VkExtent2D extent);
 
-		/** @brief Gets the image renderer for a denomination by row index */
-		[[nodiscard]] ImageRenderer& GetRenderer(std::size_t index);
+		/** @brief Gets the sprite for a denomination by row index */
+		[[nodiscard]] ImageSprite& GetSprite(std::size_t index);
 
-		/** @brief Gets the image renderer for a denomination by row index */
-		[[nodiscard]] const ImageRenderer& GetRenderer(std::size_t index) const;
+		/** @brief Gets the sprite for a denomination by row index */
+		[[nodiscard]] const ImageSprite& GetSprite(std::size_t index) const;
 
 		/** @brief Records every chip into the active render pass */
 		void Record(VkCommandBuffer cmd, VkExtent2D extent);
@@ -130,22 +129,17 @@ namespace roulette {
 		/** @brief Removes all placed chips and active chip drifts from the table */
 		void ClearTableChips() noexcept;
 
-		/**
-		 * @brief Finds the topmost placed chip containing a framebuffer point
-		 * @param x_px Horizontal cursor position in framebuffer pixels
-		 * @param y_px Vertical cursor position in framebuffer pixels
-		 * @param display_height Chip height in framebuffer pixels
-		 * @param wager_bounds Hit bounds for current wager spots
-		 * @return Index of the placed chip, or empty when no chip is hit
-		 */
-		[[nodiscard]] std::optional<std::size_t> FindPlacedChipAt(float x_px, float y_px,
-			float display_height, const std::vector<Rect>& wager_bounds) const;
+		/** @brief Gets the number of chips currently committed to wager spots */
+		[[nodiscard]] std::size_t GetPlacedChipCount() const noexcept {
+			return _placed_chips.size();
+		}
+
+		/** @brief Gets the framebuffer bounds of a placed chip */
+		[[nodiscard]] Rect GetPlacedChipBounds(std::size_t chip_index, float display_height,
+			const std::vector<Rect>& wager_bounds) const;
 
 		/** @brief Gets the denomination index of a placed chip */
 		[[nodiscard]] std::size_t GetPlacedChipDenomination(std::size_t chip_index) const;
-
-		/** @brief Gets the wager index of a placed chip */
-		[[nodiscard]] std::size_t GetPlacedChipBetIndex(std::size_t chip_index) const;
 
 		/**
 		 * @brief Animates a placed chip to a new wager or back to the palette
@@ -194,13 +188,13 @@ namespace roulette {
 			float current_y_ndc;                  ///< Current vertical position in NDC
 		};
 
-		std::array<std::unique_ptr<Texture>, chip_count> _textures;        ///< Chip images, kept alive for their renderers
-		std::array<std::unique_ptr<ImageRenderer>, chip_count> _renderers; ///< Renderers for the palette chips
-		float _spacing = default_spacing;                                  ///< Horizontal gap between adjacent palette chips, in pixels
-		float _drop_speed = default_drop_speed;                            ///< Drift speed toward wager spots, in pixels per second
-		float _return_speed = default_return_speed;                        ///< Drift speed toward the palette, in pixels per second
-		std::vector<PlacedChip> _placed_chips;                             ///< Copies that have reached wager spots
-		std::vector<DriftingChip> _drifting_chips;                         ///< Copies animating after drag release
+		std::array<std::unique_ptr<Texture>, chip_count> _textures;    ///< Chip images, kept alive for their sprites
+		std::array<std::unique_ptr<ImageSprite>, chip_count> _sprites; ///< Palette sprites sharing Window's image pipeline
+		float _spacing = default_spacing;                              ///< Horizontal gap between adjacent palette chips, in pixels
+		float _drop_speed = default_drop_speed;                        ///< Drift speed toward wager spots, in pixels per second
+		float _return_speed = default_return_speed;                    ///< Drift speed toward the palette, in pixels per second
+		std::vector<PlacedChip> _placed_chips;                         ///< Copies that have reached wager spots
+		std::vector<DriftingChip> _drifting_chips;                     ///< Copies animating after drag release
 	};
 } // namespace roulette
 

@@ -817,6 +817,71 @@
 			]
 		},
 		{
+			"label": "compile/link: compile current file and link gui executable",
+			"detail": "Link GUI executable from object files",
+			"linux": {
+				"command": "${input:compiler}",
+				"args": [
+					// Linker flags
+					"${input:linkerFixedFlags}",
+					"${input:linkerVariantFlags}",
+					"${input:linkerPlatformFlags}",
+					"${input:linkerConsoleFlags}",
+					// Inputs
+					"${input:intermediateDir}/*.o",
+					// Custom libs
+					"-L${input:buildDir}",
+					"-Wl,-rpath=${input:buildDir}",
+					"-lglfw",
+					"-lvulkan",
+					"-limgui",
+					// "-lstb",
+					// Output
+					"--output=${input:buildDir}/${input:defaultProjectName}"
+				]
+			},
+			"windows": {
+				"command": "${input:linker}",
+				"args": [
+					// Linker flags
+					"${input:linkerFixedFlags}",
+					"${input:linkerVariantFlags}",
+					"${input:linkerPlatformFlags}",
+					"${input:linkerConsoleFlags}",
+					// Linker libs
+					"${input:linkerDefaultLibs}",
+					"${input:linkerVariantLibs}",
+					// Custom linker libs
+					//"libname.lib",
+					"/LIBPATH:${input:buildDir}",
+					"/LIBPATH:${input:msvcBoostDir}\\stage\\lib",
+					// Inputs
+					"${input:intermediateDir}\\*.obj",
+					// Outputs
+					// TODO: input variable for linker outputs, it's same for dynamic link
+					"/LTCGOUT:${input:intermediateDir}\\${input:defaultProjectName}.iobj",
+					"/ILK:${input:intermediateDir}\\${input:defaultProjectName}.ilk",
+					"/MANIFESTUAC: \"level='asInvoker'\" \"uiAccess='false'\"",
+					"/ManifestFile:${input:intermediateDir}\\${input:defaultProjectName}.exe.intermediate.manifest",
+					"/PDB:${input:buildDir}\\${input:defaultProjectName}.pdb",
+					"/OUT:${input:buildDir}\\${input:defaultProjectName}.exe"
+				]
+			},
+			"presentation": {
+				"showReuseMessage": true,
+			},
+			"runOptions": {
+				"instanceLimit": 1,
+				"reevaluateOnRerun": true,
+				"runOn": "default"
+			},
+			"dependsOrder": "sequence",
+			"dependsOn": [
+				// "asm: assemble all
+				"cpp: compile file"
+			]
+		},
+		{
 			// TODO: Are preprocessor defines eligible for libTool?
 			"label": "link: static library",
 			"detail": "Link static library from object files",

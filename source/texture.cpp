@@ -7,7 +7,7 @@
  */
 
 /**
- * @file ImageRenderer.cpp
+ * @file texture.cpp
  * @brief Texture class definition
  */
 
@@ -33,8 +33,8 @@ namespace roulette {
 
 		// Force 4 channels so the data matches VK_FORMAT_R8G8B8A8_SRGB
 		std::unique_ptr<stbi_uc, decltype(&stbi_image_free)> pixels(
-			stbi_load(path.c_str(), &width, &height, &channels, STBI_rgb_alpha),
-			&stbi_image_free);
+			stbi_load(path.c_str(), &width, &height, &channels, STBI_rgb_alpha), &stbi_image_free);
+
 		if (pixels == nullptr) {
 			destroy();
 			throw std::runtime_error("Failed to load image " + path + ": " + stbi_failure_reason());
@@ -43,6 +43,7 @@ namespace roulette {
 		_width = static_cast<std::uint32_t>(width);
 		_height = static_cast<std::uint32_t>(height);
 		_alpha.resize(static_cast<std::size_t>(_width) * _height);
+
 		for (std::size_t i = 0; i < _alpha.size(); ++i) {
 			_alpha[i] = pixels.get()[i * 4 + 3];
 		}
@@ -200,6 +201,7 @@ namespace roulette {
 			u * static_cast<float>(_width) - 0.5F, 0.0F, static_cast<float>(_width - 1));
 		const float sample_y = std::clamp(
 			v * static_cast<float>(_height) - 0.5F, 0.0F, static_cast<float>(_height - 1));
+
 		const std::uint32_t x0 = static_cast<std::uint32_t>(std::floor(sample_x));
 		const std::uint32_t y0 = static_cast<std::uint32_t>(std::floor(sample_y));
 		const std::uint32_t x1 = std::min(x0 + 1, _width - 1);
@@ -210,6 +212,7 @@ namespace roulette {
 		const auto alpha_at = [this](std::uint32_t x, std::uint32_t y) {
 			return static_cast<float>(_alpha[static_cast<std::size_t>(y) * _width + x]);
 		};
+
 		const float top_alpha = alpha_at(x0, y0) * (1.0F - tx) + alpha_at(x1, y0) * tx;
 		const float bottom_alpha = alpha_at(x0, y1) * (1.0F - tx) + alpha_at(x1, y1) * tx;
 		return top_alpha * (1.0F - ty) + bottom_alpha * ty > 0.0F;

@@ -46,12 +46,12 @@
 // #define STB_TRUETYPE_IMPLEMENTATION (defined in impl.cpp)
 #include <stb/stb_truetype.h> // FontRenderer.cpp
 
-#include <algorithm>          // window.cpp (std::clamp)
+#include <algorithm>          // window.cpp (std::clamp), ImageSprite.cpp (std::clamp, std::max)
 #include <array>              // TableLayout.cpp (std::array)
 #include <bitset>             // TableLayout.hpp (std::bitset)
 #include <cassert>            // window.cpp (assert)
 #include <chrono>             // log.cpp
-#include <cmath>              // ImageRenderer.cpp (std::abs)
+#include <cmath>              // ChipLayout.cpp (std::hypot, std::isfinite)
 #include <cstddef>            // texture.cpp (std::size_t)
 #include <cstdint>            // window.cpp (UINT32_MAX)
 #include <cstdlib>            // log.cpp
@@ -65,8 +65,9 @@
 #include <iostream>           // log.cpp
 #include <iterator>           // VulkanContext.cpp (std::istreambuf_iterator)
 #include <limits>             // Swapchain.cpp (std::numeric_limits)
-#include <memory>             // ImageRenderer (std::unique_ptr)
+#include <memory>             // ImagePipeline (std::unique_ptr)
 #include <optional>           // VulkanContext.cpp (std::optional)
+#include <random>             // window.cpp std::random_device, std::mt19937, std::uniform_int_distribution
 #include <set>                // VulkanContext.cpp (std::set)
 #include <source_location>    // log.cpp
 #include <sstream>            // log.cpp
