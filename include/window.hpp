@@ -1,6 +1,6 @@
 /*
  * Lucky Zero Deluxe - a roulette game
- * This file is part of roulette, see https://github.com/metablaster/lucky-zero-deluxe
+ * This file is part of Lucky Zero Deluxe, see https://github.com/metablaster/lucky-zero-deluxe
  * Released under the GPLv2, see https://github.com/metablaster/lucky-zero-deluxe/blob/master/LICENSE.md
  *
  * Copyright (C) 2026 metablaster zebal@protonmail.ch
@@ -75,8 +75,8 @@ namespace roulette {
 		 */
 		void Run();
 
-		static constexpr int min_width = 900;  ///< Minimum window width in pixels
-		static constexpr int min_height = 450; ///< Minimum window height in pixels
+		static constexpr int min_width = 1'400; ///< Minimum window width in pixels
+		static constexpr int min_height = 500;  ///< Minimum window height in pixels
 
 		/**
 		 * @brief Set the Window icon

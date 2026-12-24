@@ -1,6 +1,6 @@
 /*
  * Lucky Zero Deluxe - a roulette game
- * This file is part of roulette, see https://github.com/metablaster/lucky-zero-deluxe
+ * This file is part of Lucky Zero Deluxe, see https://github.com/metablaster/lucky-zero-deluxe
  * Released under the GPLv2, see https://github.com/metablaster/lucky-zero-deluxe/blob/master/LICENSE.md
  *
  * Copyright (C) 2026 metablaster zebal@protonmail.ch
@@ -413,19 +413,14 @@ namespace roulette {
 
 		if (_show_license_window) {
 			ImGui::SetNextWindowPos(window_center, ImGuiCond_FirstUseEver, ImVec2(0.5F, 0.5F));
-			ImGui::SetNextWindowSize(ImVec2(730.0F, 186.0F), ImGuiCond_FirstUseEver);
+			ImGui::SetNextWindowSize(ImVec2(620.0F, 186.0F), ImGuiCond_FirstUseEver);
 			if (ImGui::Begin("License", &_show_license_window)) {
 				static char license_text[] =
 					"Lucky Zero Deluxe is licensed under the GNU General Public License, version 2\n"
-					"See: https://github.com/metablaster/lucky-zero-deluxe/blob/master/LICENSE.md\n"
-					"Copyright (C) 2026 metablaster zebal@protonmail.ch\n"
-					"Encode Sans Condensed font is licensed under the SIL Open Font License, version 1.1\n"
-					"See: https://github.com/expo/google-fonts/blob/main/font-packages/encode-sans-condensed/LICENSE_FONT\n"
-					"Copyright 2012 The Encode Project Authors (impallari@gmail.com)\n"
-					"Undo arrow icon license: https://icon-icons.com/licenses/free-personal\n"
-					"Remover icon by Double-J Design\n"
-					"See: license: https://creativecommons.org/licenses/by/4.0/\n"
-					"Source: https://icon-icons.com/icon/block/20022";
+					"see: https://github.com/metablaster/lucky-zero-deluxe/blob/master/LICENSE.md\n\n"
+					"Copyright (C) 2026 metablaster zebal@protonmail.ch\n\n"
+					"Fonts, images and various other assets have their own license\n"
+					"see: https://github.com/metablaster/lucky-zero-deluxe/blob/master/ASSETS_LICENSE.md\n";
 				ImGui::InputTextMultiline("##LicenseText", license_text, sizeof(license_text),
 					ImVec2(-1.0F, 150.0F), ImGuiInputTextFlags_ReadOnly);
 			}
