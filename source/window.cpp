@@ -455,19 +455,22 @@ namespace roulette {
 					const bool is_american = _table_layout.GetConfig().double_zero;
 					const WheelSkin active_skin = _wheel_controller->GetSkin();
 					if (ImGui::BeginMenu("European", !is_american)) {
-						if (ImGui::MenuItem(
-								"Black", nullptr, active_skin == WheelSkin::EuropeanBlack)) {
+						if (ImGui::MenuItem("Black (default)", nullptr, active_skin == WheelSkin::EuropeanBlack)) {
 							SetWheelDefinition(WheelDefinition::EuropeanBlack());
 						}
-						if (ImGui::MenuItem(
-								"Wood", nullptr, active_skin == WheelSkin::EuropeanWood)) {
+						if (ImGui::MenuItem("Silver", nullptr, active_skin == WheelSkin::EuropeanSilver)) {
+							SetWheelDefinition(WheelDefinition::EuropeanSilver());
+						}
+						if (ImGui::MenuItem("Wood", nullptr, active_skin == WheelSkin::EuropeanWood)) {
 							SetWheelDefinition(WheelDefinition::EuropeanWood());
 						}
 						ImGui::EndMenu(); // European
 					}
 					if (ImGui::BeginMenu("American", is_american)) {
-						if (ImGui::MenuItem(
-								"Wood", nullptr, active_skin == WheelSkin::AmericanWood)) {
+						if (ImGui::MenuItem("Wood 2 (default)", nullptr, active_skin == WheelSkin::AmericanWood2)) {
+							SetWheelDefinition(WheelDefinition::AmericanWood());
+						}
+						if (ImGui::MenuItem("Wood", nullptr, active_skin == WheelSkin::AmericanWood)) {
 							SetWheelDefinition(WheelDefinition::AmericanWood());
 						}
 						ImGui::EndMenu(); // American
@@ -579,9 +582,9 @@ namespace roulette {
 						(void) float_slider_row("Rotor diameter fraction (0 = auto)", "##RotorDiameter",
 							_wheel_config_draft.rotor_diameter_fraction, 0.0F, 1.0F, "%.3f");
 						(void) float_slider_row("Rotor center X offset fraction", "##RotorOffsetX",
-							_wheel_config_draft.rotor_offset_x_fraction, -0.5F, 0.5F, "%.4f");
+							_wheel_config_draft.rotor_offset_x_fraction, -0.5F, 0.5F, "%.3f");
 						(void) float_slider_row("Rotor center Y offset fraction", "##RotorOffsetY",
-							_wheel_config_draft.rotor_offset_y_fraction, -0.5F, 0.5F, "%.4f");
+							_wheel_config_draft.rotor_offset_y_fraction, -0.5F, 0.5F, "%.3f");
 						ImGui::TableNextRow();
 						ImGui::TableNextColumn();
 						ImGui::TextUnformatted("Ball initially visible");

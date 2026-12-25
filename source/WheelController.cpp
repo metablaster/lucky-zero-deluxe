@@ -243,7 +243,7 @@ namespace roulette {
 			case WheelLayout::European:
 				return EuropeanBlack();
 			case WheelLayout::American:
-				return AmericanWood();
+				return AmericanWood2();
 			default:
 				throw std::invalid_argument("Unsupported roulette wheel layout");
 		}
@@ -256,8 +256,23 @@ namespace roulette {
 		definition.stator_path = "assets/wheels/european_black_stator.png";
 		definition.pocket_order_clockwise.assign(
 			european_pocket_order.begin(), european_pocket_order.end());
-		definition.config.zero_pocket_angle_degrees = 188.5F;
+		definition.config.zero_pocket_angle_degrees = 188.1F;
+		definition.config.ball_start_radius_fraction = 0.419F;
 		definition.config.ball_end_radius_fraction = 0.22F;
+		definition.config.ball_size_fraction = 0.025F;
+		return definition;
+	}
+
+	WheelDefinition WheelDefinition::EuropeanSilver() {
+		WheelDefinition definition;
+		definition.skin = WheelSkin::EuropeanSilver;
+		definition.rotor_path = "assets/wheels/european_silver_rotor.png";
+		definition.stator_path = "assets/wheels/european_silver_stator.png";
+		definition.pocket_order_clockwise.assign(
+			european_pocket_order.begin(), european_pocket_order.end());
+		definition.config.zero_pocket_angle_degrees = 269.9F;
+		definition.config.ball_start_radius_fraction = 0.449F;
+		definition.config.ball_end_radius_fraction = 0.242F;
 		definition.config.ball_size_fraction = 0.025F;
 		return definition;
 	}
@@ -270,8 +285,7 @@ namespace roulette {
 		definition.stator_path = "assets/wheels/european_wood_stator.png";
 		definition.pocket_order_clockwise.assign(
 			european_pocket_order.begin(), european_pocket_order.end());
-		definition.config.zero_pocket_angle_degrees = 270.0F;
-		definition.config.ball_start_radius_fraction = 0.45F;
+		definition.config.zero_pocket_angle_degrees = 269.9F;
 		definition.config.ball_end_radius_fraction = 0.285F;
 		definition.config.ball_size_fraction = 0.028F;
 		return definition;
@@ -285,10 +299,19 @@ namespace roulette {
 		definition.stator_path = "assets/wheels/american_wood_stator.png";
 		definition.pocket_order_clockwise.assign(
 			american_pocket_order.begin(), american_pocket_order.end());
-		definition.config.zero_pocket_angle_degrees = 90.0F;
-		definition.config.ball_start_radius_fraction = 0.45F;
-		definition.config.ball_end_radius_fraction = 0.27F;
-		definition.config.ball_size_fraction = 0.03F;
+		definition.config.zero_pocket_angle_degrees = 89.9F;
+		return definition;
+	}
+
+	WheelDefinition WheelDefinition::AmericanWood2() {
+		WheelDefinition definition;
+		definition.layout = WheelLayout::American;
+		definition.skin = WheelSkin::AmericanWood2;
+		definition.rotor_path = "assets/wheels/american_wood_rotor_2.png";
+		definition.stator_path = "assets/wheels/american_wood_stator_2.png";
+		definition.pocket_order_clockwise.assign(
+			american_pocket_order.begin(), american_pocket_order.end());
+		definition.config.zero_pocket_angle_degrees = 72.2F;
 		return definition;
 	}
 
@@ -341,18 +364,21 @@ namespace roulette {
 		ValidateDefinition(candidate);
 		const bool ball_initial_visibility_changed =
 			config.ball_initially_visible != _definition.config.ball_initially_visible;
+		const bool ball_start_position_changed =
+			config.ball_start_radius_fraction != _definition.config.ball_start_radius_fraction || config.ball_start_angle_degrees != _definition.config.ball_start_angle_degrees;
 		const bool reset_to_start_position = config.reset_to_start_position;
 		config.reset_to_start_position = false;
 		_definition.config = std::move(config);
 
-		if (ball_initial_visibility_changed) {
-			_ball_visible = _definition.config.ball_initially_visible;
-			if (_ball_visible) {
-				_ball_radius_fraction = _definition.config.ball_start_radius_fraction;
-				_ball_angle_radians = DegreesToRadians(
-					_definition.config.ball_start_angle_degrees);
-				UpdateBallPosition();
-			}
+		if (!_definition.config.ball_initially_visible && ball_initial_visibility_changed) {
+			_ball_visible = false;
+		} else if (_definition.config.ball_initially_visible &&
+				   (ball_initial_visibility_changed || ball_start_position_changed)) {
+			_ball_visible = true;
+			_ball_radius_fraction = _definition.config.ball_start_radius_fraction;
+			_ball_angle_radians = DegreesToRadians(
+				_definition.config.ball_start_angle_degrees);
+			UpdateBallPosition();
 		}
 		if (reset_to_start_position) {
 			ResetToStartPosition(_definition.config.ball_initially_visible);

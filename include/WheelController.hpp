@@ -35,10 +35,12 @@ namespace roulette {
 
 	/** @brief Built-in wheel artwork profile currently in use */
 	enum class WheelSkin {
-		EuropeanBlack, ///< European wheel with black rotor artwork
-		EuropeanWood,  ///< European wheel with wood rotor artwork
-		AmericanWood,  ///< American wheel with wood rotor artwork
-		Custom         ///< Art paths do not match a built-in profile
+		EuropeanBlack,  ///< European wheel with black rotor artwork
+		EuropeanSilver, ///< European wheel with silver rotor artwork
+		EuropeanWood,   ///< European wheel with wood rotor artwork
+		AmericanWood,   ///< American wheel with wood rotor artwork
+		AmericanWood2,  ///< American wheel with wood 2 rotor artwork
+		Custom          ///< Art paths do not match a built-in profile
 	};
 
 	/**
@@ -56,9 +58,9 @@ namespace roulette {
 		float rotor_diameter_fraction = 0.0F;           ///< Rotor diameter relative to stator; zero uses the source-image ratio
 		float rotor_offset_x_fraction = 0.0F;           ///< Rotor image center offset from stator center, as a fraction of stator diameter
 		float rotor_offset_y_fraction = 0.0F;           ///< Rotor image center offset from stator center, as a fraction of stator diameter
-		float ball_start_radius_fraction = 0.39F;       ///< Ball orbit radius at spin start, relative to stator diameter
-		float ball_end_radius_fraction = 0.22F;         ///< Ball radius at the selected pocket, relative to stator diameter
-		float ball_size_fraction = 0.035F;              ///< Ball image height relative to stator diameter
+		float ball_start_radius_fraction = 0.45F;       ///< Ball orbit radius at spin start, relative to stator diameter
+		float ball_end_radius_fraction = 0.27F;         ///< Ball radius at the selected pocket, relative to stator diameter
+		float ball_size_fraction = 0.03F;               ///< Ball image height relative to stator diameter
 		bool ball_initially_visible = false;            ///< Whether to show the ball at its startup position before the first spin
 		bool reset_to_start_position = false;           ///< One-shot request to reset rotor and ball when applying configuration
 		float zero_pocket_angle_degrees = 188.5F;       ///< Center angle of zero in the unrotated rotor image
@@ -98,11 +100,17 @@ namespace roulette {
 		/** @brief Selects the European black-art pair */
 		[[nodiscard]] static WheelDefinition EuropeanBlack();
 
+		/** @brief Selects the European silver-art pair */
+		[[nodiscard]] static WheelDefinition EuropeanSilver();
+
 		/** @brief Selects the European wood-art pair */
 		[[nodiscard]] static WheelDefinition EuropeanWood();
 
 		/** @brief Selects the American wood-art pair */
 		[[nodiscard]] static WheelDefinition AmericanWood();
+
+		/** @brief Selects the American default wood-art pair */
+		[[nodiscard]] static WheelDefinition AmericanWood2();
 	};
 
 	/**
