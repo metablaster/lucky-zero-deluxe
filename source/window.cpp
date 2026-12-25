@@ -238,14 +238,18 @@ namespace roulette {
 			throw std::logic_error("Wheel controller is not initialized");
 		}
 
-		static constexpr int start = 0;
-		static const int end = _table_layout.GetConfig().double_zero ? 37 : 36; // 37 represents American double zero
+		int result = _wheel_controller->GetConfig().debug_spin_number;
+		if (result == -1) {
+			const int end = _table_layout.GetConfig().double_zero ? 37 : 36; // 37 represents American double zero
+			static std::random_device rd;
+			static std::mt19937 gen(rd());
+			std::uniform_int_distribution<int> dist(0, end);
+			result = dist(gen);
+		}
 
-		static std::random_device rd;
-		static std::mt19937 gen(rd());
-		std::uniform_int_distribution<int> dist(start, end);
-		const int result = dist(gen);
+#ifdef ROULETTE_DEBUG
 		std::cout << "Spinning wheel to land on pocket " << result << std::endl;
+#endif
 		_wheel_controller->Spin(result);
 	}
 
@@ -424,9 +428,8 @@ namespace roulette {
 				if (ImGui::MenuItem("Close")) {
 					glfwSetWindowShouldClose(_window, GLFW_TRUE);
 				}
-				if (ImGui::MenuItem("Spin", nullptr, false,
-						!_wheel_controller->IsSpinning())) {
-					_wheel_controller.value().Spin(17); // Arbitrary pocket for testing
+				if (ImGui::MenuItem("Spin", nullptr, false, !_wheel_controller->IsSpinning())) {
+					SpinWheel();
 				}
 				ImGui::EndMenu();
 			}
@@ -448,6 +451,32 @@ namespace roulette {
 					}
 					ImGui::EndMenu();
 				}
+				if (ImGui::BeginMenu("Wheel skin")) {
+					const bool is_american = _table_layout.GetConfig().double_zero;
+					const WheelSkin active_skin = _wheel_controller->GetSkin();
+					if (ImGui::BeginMenu("European", !is_american)) {
+						if (ImGui::MenuItem(
+								"Black", nullptr, active_skin == WheelSkin::EuropeanBlack)) {
+							SetWheelDefinition(WheelDefinition::EuropeanBlack());
+						}
+						if (ImGui::MenuItem(
+								"Wood", nullptr, active_skin == WheelSkin::EuropeanWood)) {
+							SetWheelDefinition(WheelDefinition::EuropeanWood());
+						}
+						ImGui::EndMenu(); // European
+					}
+					if (ImGui::BeginMenu("American", is_american)) {
+						if (ImGui::MenuItem(
+								"Wood", nullptr, active_skin == WheelSkin::AmericanWood)) {
+							SetWheelDefinition(WheelDefinition::AmericanWood());
+						}
+						ImGui::EndMenu(); // American
+					}
+					ImGui::EndMenu();     // Wheel
+				}
+				if (ImGui::BeginMenu("Table skin", false)) {
+					ImGui::EndMenu(); // Table
+				}
 				if (ImGui::BeginMenu("Debug")) {
 					if (ImGui::MenuItem("Frame Rate", nullptr, _show_debug_window)) {
 						_show_debug_window = !_show_debug_window;
@@ -455,9 +484,10 @@ namespace roulette {
 					if (ImGui::MenuItem("Wheel configuration", nullptr, _show_wheel_config_window)) {
 						_show_wheel_config_window = !_show_wheel_config_window;
 						if (_show_wheel_config_window && _wheel_controller) {
-							_wheel_config_draft = _wheel_config_has_opened ?
-								_wheel_controller->GetConfig() :
-								_wheel_controller->GetDefaultConfig();
+							_wheel_config_draft =
+								_wheel_config_has_opened ?
+									_wheel_controller->GetConfig() :
+									_wheel_controller->GetDefaultConfig();
 							_wheel_config_has_opened = true;
 							_wheel_config_error.clear();
 						}
@@ -489,13 +519,14 @@ namespace roulette {
 
 		if (_show_wheel_config_window) {
 			ImGui::SetNextWindowPos(window_center, ImGuiCond_FirstUseEver, ImVec2(0.5F, 0.5F));
-			ImGui::SetNextWindowSize(ImVec2(765.0F, 505.0F), ImGuiCond_FirstUseEver);
+			ImGui::SetNextWindowSize(ImVec2(770.0F, 530.0F), ImGuiCond_FirstUseEver);
 			if (ImGui::Begin("Wheel Configuration", &_show_wheel_config_window)) {
 				if (!_wheel_controller) {
 					ImGui::TextUnformatted("Wheel controller is not initialized.");
 				} else {
-					const auto float_slider_row = [this](const char* label, const char* id,
-						float& value, float min_value, float max_value, const char* format) {
+					const auto float_slider_row =
+						[this](const char* label, const char* id,
+							float& value, float min_value, float max_value, const char* format) {
 						ImGui::TableNextRow();
 						ImGui::TableNextColumn();
 						ImGui::TextUnformatted(label);
@@ -515,8 +546,8 @@ namespace roulette {
 						return changed;
 					};
 
-					const auto direction_slider_row = [this](const char* label, const char* id,
-						float& direction) {
+					const auto direction_slider_row =
+						[this](const char* label, const char* id, float& direction) {
 						int direction_index = direction > 0.0F ? 1 : 0;
 						ImGui::TableNextRow();
 						ImGui::TableNextColumn();
@@ -532,55 +563,84 @@ namespace roulette {
 
 					if (ImGui::BeginTable("WheelConfigTable", 2,
 							ImGuiTableFlags_BordersInnerV |
-							ImGuiTableFlags_RowBg |
-							ImGuiTableFlags_ScrollY |
-							ImGuiTableFlags_SizingStretchProp,
-							ImVec2(0.0F, 420.0F))) {
+								ImGuiTableFlags_RowBg |
+								ImGuiTableFlags_ScrollY |
+								ImGuiTableFlags_SizingStretchProp,
+							ImVec2(0.0F, 460.0F))) {
 						ImGui::TableSetupColumn("Configuration", ImGuiTableColumnFlags_WidthFixed, 250.0F);
 						ImGui::TableSetupColumn("Value", ImGuiTableColumnFlags_WidthStretch);
 
-						(void)float_slider_row("Center X in right margin", "##WheelCenterX",
+						(void) float_slider_row("Center X in right margin", "##WheelCenterX",
 							_wheel_config_draft.center_x_in_right_margin_fraction, 0.0F, 1.0F, "%.3f");
-						(void)float_slider_row("Center Y in window", "##WheelCenterY",
+						(void) float_slider_row("Center Y in window", "##WheelCenterY",
 							_wheel_config_draft.center_y_in_window_fraction, 0.0F, 1.0F, "%.3f");
-						(void)float_slider_row("Wheel diameter fraction", "##WheelDiameter",
+						(void) float_slider_row("Wheel diameter fraction", "##WheelDiameter",
 							_wheel_config_draft.diameter_in_right_margin_fraction, 0.01F, 1.0F, "%.3f");
-						(void)float_slider_row("Rotor diameter fraction (0 = auto)", "##RotorDiameter",
+						(void) float_slider_row("Rotor diameter fraction (0 = auto)", "##RotorDiameter",
 							_wheel_config_draft.rotor_diameter_fraction, 0.0F, 1.0F, "%.3f");
-						(void)float_slider_row("Rotor center X offset fraction", "##RotorOffsetX",
-							_wheel_config_draft.rotor_offset_x_fraction, -0.5F, 0.5F, "%.3f");
-						(void)float_slider_row("Rotor center Y offset fraction", "##RotorOffsetY",
-							_wheel_config_draft.rotor_offset_y_fraction, -0.5F, 0.5F, "%.3f");
+						(void) float_slider_row("Rotor center X offset fraction", "##RotorOffsetX",
+							_wheel_config_draft.rotor_offset_x_fraction, -0.5F, 0.5F, "%.4f");
+						(void) float_slider_row("Rotor center Y offset fraction", "##RotorOffsetY",
+							_wheel_config_draft.rotor_offset_y_fraction, -0.5F, 0.5F, "%.4f");
 						ImGui::TableNextRow();
 						ImGui::TableNextColumn();
 						ImGui::TextUnformatted("Ball initially visible");
 						ImGui::TableNextColumn();
-						if (ImGui::Checkbox("##BallInitiallyVisible",
-								&_wheel_config_draft.ball_initially_visible)) {
+						if (ImGui::Checkbox("##BallInitiallyVisible", &_wheel_config_draft.ball_initially_visible)) {
 							_wheel_config_error.clear();
 						}
-						(void)float_slider_row("Ball start radius fraction", "##BallStartRadius",
+						ImGui::TableNextRow();
+						ImGui::TableNextColumn();
+						ImGui::TextUnformatted("Reset to start position on apply");
+						ImGui::TableNextColumn();
+						if (ImGui::Checkbox("##ResetToStartPosition",
+								&_wheel_config_draft.reset_to_start_position)) {
+							_wheel_config_error.clear();
+						}
+						(void) float_slider_row("Ball start radius fraction", "##BallStartRadius",
 							_wheel_config_draft.ball_start_radius_fraction, 0.001F, 0.5F, "%.3f");
-						(void)float_slider_row("Ball end radius fraction", "##BallEndRadius",
+						(void) float_slider_row("Ball end radius fraction", "##BallEndRadius",
 							_wheel_config_draft.ball_end_radius_fraction, 0.0F, 0.5F, "%.3f");
-						(void)float_slider_row("Ball size fraction", "##BallSize",
+						(void) float_slider_row("Ball size fraction", "##BallSize",
 							_wheel_config_draft.ball_size_fraction, 0.001F, 1.0F, "%.3f");
-						(void)float_slider_row("Zero pocket angle (degrees)", "##ZeroPocketAngle",
+						(void) float_slider_row("Zero pocket angle (degrees)", "##ZeroPocketAngle",
 							_wheel_config_draft.zero_pocket_angle_degrees, -360.0F, 360.0F, "%.1f");
-						(void)float_slider_row("Ball start angle (degrees)", "##BallStartAngle",
+						(void) float_slider_row("Ball start angle (degrees)", "##BallStartAngle",
 							_wheel_config_draft.ball_start_angle_degrees, -360.0F, 360.0F, "%.1f");
-						(void)float_slider_row("Rotor initial speed", "##RotorInitialSpeed",
+						(void) float_slider_row("Rotor initial speed", "##RotorInitialSpeed",
 							_wheel_config_draft.rotor_initial_speed, 0.01F, 50.0F, "%.2f");
-						(void)float_slider_row("Rotor deceleration", "##RotorDeceleration",
+						(void) float_slider_row("Rotor deceleration", "##RotorDeceleration",
 							_wheel_config_draft.rotor_deceleration, 0.01F, 20.0F, "%.2f");
-						(void)float_slider_row("Ball initial speed", "##BallInitialSpeed",
+						(void) float_slider_row("Ball initial speed", "##BallInitialSpeed",
 							_wheel_config_draft.ball_initial_speed, 0.01F, 50.0F, "%.2f");
-						(void)float_slider_row("Ball deceleration", "##BallDeceleration",
+						(void) float_slider_row("Ball deceleration", "##BallDeceleration",
 							_wheel_config_draft.ball_deceleration, 0.01F, 20.0F, "%.2f");
 						direction_slider_row("Rotor direction", "##RotorDirection",
 							_wheel_config_draft.rotor_direction);
 						direction_slider_row("Ball direction", "##BallDirection",
 							_wheel_config_draft.ball_direction);
+						ImGui::TableNextRow();
+						ImGui::TableNextColumn();
+						ImGui::TextUnformatted("Forced spin number (-1 = random)");
+						ImGui::TableNextColumn();
+						const int max_spin_number =
+							_wheel_controller->GetLayout() == WheelLayout::American ? 37 : 36;
+						ImGui::SetNextItemWidth(-112.0F);
+						bool debug_spin_number_changed = ImGui::SliderInt(
+							"##DebugSpinNumber",
+							&_wheel_config_draft.debug_spin_number,
+							-1,
+							max_spin_number,
+							"%d");
+						ImGui::SameLine();
+						ImGui::PushID("##DebugSpinNumber");
+						ImGui::SetNextItemWidth(104.0F);
+						debug_spin_number_changed |= ImGui::InputInt(
+							"##ManualValue", &_wheel_config_draft.debug_spin_number, 0, 0);
+						ImGui::PopID();
+						if (debug_spin_number_changed) {
+							_wheel_config_error.clear();
+						}
 						ImGui::EndTable();
 					}
 
@@ -592,6 +652,7 @@ namespace roulette {
 					if (ImGui::Button("OK")) {
 						try {
 							_wheel_controller->SetConfig(_wheel_config_draft);
+							_wheel_config_draft.reset_to_start_position = false;
 							_wheel_config_error.clear();
 							_show_wheel_config_window = false;
 						} catch (const std::invalid_argument& error) {
@@ -600,11 +661,12 @@ namespace roulette {
 							_wheel_config_error = error.what();
 						}
 					}
+					ImGui::SameLine();
 					if (ImGui::Button("Apply")) {
 						try {
 							_wheel_controller->SetConfig(_wheel_config_draft);
+							_wheel_config_draft.reset_to_start_position = false;
 							_wheel_config_error.clear();
-							_show_wheel_config_window = false;
 						} catch (const std::invalid_argument& error) {
 							_wheel_config_error = error.what();
 						} catch (const std::logic_error& error) {

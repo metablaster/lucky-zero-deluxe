@@ -157,34 +157,34 @@ namespace roulette {
 			};
 
 			require_config(std::isfinite(config.center_x_in_right_margin_fraction) &&
-					config.center_x_in_right_margin_fraction >= 0.0F &&
-					config.center_x_in_right_margin_fraction <= 1.0F,
+							   config.center_x_in_right_margin_fraction >= 0.0F &&
+							   config.center_x_in_right_margin_fraction <= 1.0F,
 				"Wheel configuration: center_x_in_right_margin_fraction must be between 0 and 1");
 			require_config(std::isfinite(config.center_y_in_window_fraction) &&
-					config.center_y_in_window_fraction >= 0.0F &&
-					config.center_y_in_window_fraction <= 1.0F,
+							   config.center_y_in_window_fraction >= 0.0F &&
+							   config.center_y_in_window_fraction <= 1.0F,
 				"Wheel configuration: center_y_in_window_fraction must be between 0 and 1");
 			require_config(IsPositiveFinite(config.diameter_in_right_margin_fraction) &&
-					config.diameter_in_right_margin_fraction <= 1.0F,
+							   config.diameter_in_right_margin_fraction <= 1.0F,
 				"Wheel configuration: diameter_in_right_margin_fraction must be greater than 0 and at most 1");
 			require_config(std::isfinite(config.rotor_diameter_fraction) &&
-					config.rotor_diameter_fraction >= 0.0F &&
-					config.rotor_diameter_fraction <= 1.0F,
+							   config.rotor_diameter_fraction >= 0.0F &&
+							   config.rotor_diameter_fraction <= 1.0F,
 				"Wheel configuration: rotor_diameter_fraction must be between 0 and 1 (0 uses the source-image ratio)");
 			require_config(std::isfinite(config.rotor_offset_x_fraction),
 				"Wheel configuration: rotor_offset_x_fraction must be finite");
 			require_config(std::isfinite(config.rotor_offset_y_fraction),
 				"Wheel configuration: rotor_offset_y_fraction must be finite");
 			require_config(std::isfinite(config.ball_start_radius_fraction) &&
-					config.ball_start_radius_fraction > 0.0F &&
-					config.ball_start_radius_fraction <= 0.5F,
+							   config.ball_start_radius_fraction > 0.0F &&
+							   config.ball_start_radius_fraction <= 0.5F,
 				"Wheel configuration: ball_start_radius_fraction must be greater than 0 and at most 0.5");
 			require_config(std::isfinite(config.ball_end_radius_fraction) &&
-					config.ball_end_radius_fraction >= 0.0F &&
-					config.ball_end_radius_fraction < config.ball_start_radius_fraction,
+							   config.ball_end_radius_fraction >= 0.0F &&
+							   config.ball_end_radius_fraction < config.ball_start_radius_fraction,
 				"Wheel configuration: ball_end_radius_fraction must be nonnegative and less than ball_start_radius_fraction");
 			require_config(IsPositiveFinite(config.ball_size_fraction) &&
-					config.ball_size_fraction <= 1.0F,
+							   config.ball_size_fraction <= 1.0F,
 				"Wheel configuration: ball_size_fraction must be greater than 0 and at most 1");
 			require_config(std::isfinite(config.zero_pocket_angle_degrees),
 				"Wheel configuration: zero_pocket_angle_degrees must be finite");
@@ -202,6 +202,10 @@ namespace roulette {
 				"Wheel configuration: rotor_direction must be -1 (counterclockwise) or +1 (clockwise)");
 			require_config(config.ball_direction == -1.0F || config.ball_direction == 1.0F,
 				"Wheel configuration: ball_direction must be -1 (counterclockwise) or +1 (clockwise)");
+			require_config(config.debug_spin_number >= -1 && config.debug_spin_number <= (is_american ? 37 : 36),
+				is_american ?
+					"Wheel configuration: debug_spin_number must be -1 or between 0 and 37 for an American wheel" :
+					"Wheel configuration: debug_spin_number must be -1 or between 0 and 36 for a European wheel");
 
 			const float rotor_duration = config.rotor_initial_speed / config.rotor_deceleration;
 			const float ball_duration = config.ball_initial_speed / config.ball_deceleration;
@@ -237,7 +241,7 @@ namespace roulette {
 	WheelDefinition WheelDefinition::DefaultFor(WheelLayout layout) {
 		switch (layout) {
 			case WheelLayout::European:
-				return EuropeanWood();
+				return EuropeanBlack();
 			case WheelLayout::American:
 				return AmericanWood();
 			default:
@@ -247,23 +251,28 @@ namespace roulette {
 
 	WheelDefinition WheelDefinition::EuropeanBlack() {
 		WheelDefinition definition;
+		definition.skin = WheelSkin::EuropeanBlack;
 		definition.rotor_path = "assets/wheels/european_black_rotor.png";
 		definition.stator_path = "assets/wheels/european_black_stator.png";
+		definition.pocket_order_clockwise.assign(
+			european_pocket_order.begin(), european_pocket_order.end());
 		definition.config.zero_pocket_angle_degrees = 188.5F;
 		definition.config.ball_end_radius_fraction = 0.22F;
+		definition.config.ball_size_fraction = 0.025F;
 		return definition;
 	}
 
 	WheelDefinition WheelDefinition::EuropeanWood() {
 		WheelDefinition definition;
 		definition.layout = WheelLayout::European;
+		definition.skin = WheelSkin::EuropeanWood;
 		definition.rotor_path = "assets/wheels/european_wood_rotor.png";
 		definition.stator_path = "assets/wheels/european_wood_stator.png";
 		definition.pocket_order_clockwise.assign(
 			european_pocket_order.begin(), european_pocket_order.end());
 		definition.config.zero_pocket_angle_degrees = 270.0F;
-		definition.config.ball_end_radius_fraction = 0.29F;
 		definition.config.ball_start_radius_fraction = 0.45F;
+		definition.config.ball_end_radius_fraction = 0.285F;
 		definition.config.ball_size_fraction = 0.028F;
 		return definition;
 	}
@@ -271,13 +280,14 @@ namespace roulette {
 	WheelDefinition WheelDefinition::AmericanWood() {
 		WheelDefinition definition;
 		definition.layout = WheelLayout::American;
+		definition.skin = WheelSkin::AmericanWood;
 		definition.rotor_path = "assets/wheels/american_wood_rotor.png";
 		definition.stator_path = "assets/wheels/american_wood_stator.png";
 		definition.pocket_order_clockwise.assign(
 			american_pocket_order.begin(), american_pocket_order.end());
 		definition.config.zero_pocket_angle_degrees = 90.0F;
-		definition.config.ball_end_radius_fraction = 0.32F;
 		definition.config.ball_start_radius_fraction = 0.45F;
+		definition.config.ball_end_radius_fraction = 0.27F;
 		definition.config.ball_size_fraction = 0.03F;
 		return definition;
 	}
@@ -317,15 +327,8 @@ namespace roulette {
 
 		_spinning = false;
 		_laid_out = false;
-		_rotor_angle_radians = 0.0F;
-		_rotor_start_angle_radians = 0.0F;
-		_rotor_sprite->SetRotation(0.0F);
-		_ball_radius_fraction = _definition.config.ball_start_radius_fraction;
-		_ball_angle_radians = DegreesToRadians(_definition.config.ball_start_angle_degrees);
-		_ball_visible = _definition.config.ball_initially_visible;
-		_has_spun = false;
 
-		UpdateBallPosition();
+		ResetToStartPosition(_definition.config.ball_initially_visible);
 	}
 
 	void WheelController::SetConfig(WheelConfig config) {
@@ -336,10 +339,35 @@ namespace roulette {
 		WheelDefinition candidate = _definition;
 		candidate.config = config;
 		ValidateDefinition(candidate);
+		const bool ball_initial_visibility_changed =
+			config.ball_initially_visible != _definition.config.ball_initially_visible;
+		const bool reset_to_start_position = config.reset_to_start_position;
+		config.reset_to_start_position = false;
 		_definition.config = std::move(config);
-		if (!_has_spun) {
+
+		if (ball_initial_visibility_changed) {
 			_ball_visible = _definition.config.ball_initially_visible;
+			if (_ball_visible) {
+				_ball_radius_fraction = _definition.config.ball_start_radius_fraction;
+				_ball_angle_radians = DegreesToRadians(
+					_definition.config.ball_start_angle_degrees);
+				UpdateBallPosition();
+			}
 		}
+		if (reset_to_start_position) {
+			ResetToStartPosition(_definition.config.ball_initially_visible);
+		}
+	}
+
+	void WheelController::ResetToStartPosition(bool ball_visible) noexcept {
+		_spinning = false;
+		_rotor_angle_radians = 0.0F;
+		_rotor_start_angle_radians = 0.0F;
+		_rotor_sprite->SetRotation(0.0F);
+		_ball_radius_fraction = _definition.config.ball_start_radius_fraction;
+		_ball_angle_radians = DegreesToRadians(_definition.config.ball_start_angle_degrees);
+		_ball_visible = ball_visible;
+		UpdateBallPosition();
 	}
 
 	void WheelController::Layout(VkExtent2D extent, float right_margin_pixels) {
@@ -409,6 +437,9 @@ namespace roulette {
 			std::distance(pocket_order.begin(), pocket));
 
 		const WheelConfig& config = _definition.config;
+		_ball_angle_radians = DegreesToRadians(config.ball_start_angle_degrees);
+		_ball_radius_fraction = config.ball_start_radius_fraction;
+
 		const float rotor_duration = config.rotor_initial_speed / config.rotor_deceleration;
 		const float ball_duration = config.ball_initial_speed / config.ball_deceleration;
 
@@ -504,9 +535,7 @@ namespace roulette {
 				scaled_end_acceleration
 		};
 
-		_ball_radius_fraction = config.ball_start_radius_fraction;
 		_spin_start_time = Clock::now();
-		_has_spun = true;
 		_spinning = true;
 
 		Update(Clock::now());

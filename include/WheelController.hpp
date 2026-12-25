@@ -33,6 +33,14 @@ namespace roulette {
 		American  ///< Double-zero layout with 38 pockets
 	};
 
+	/** @brief Built-in wheel artwork profile currently in use */
+	enum class WheelSkin {
+		EuropeanBlack, ///< European wheel with black rotor artwork
+		EuropeanWood,  ///< European wheel with wood rotor artwork
+		AmericanWood,  ///< American wheel with wood rotor artwork
+		Custom         ///< Art paths do not match a built-in profile
+	};
+
 	/**
 	 * @brief Visual and motion tuning for a roulette wheel
 	 *
@@ -52,14 +60,16 @@ namespace roulette {
 		float ball_end_radius_fraction = 0.22F;         ///< Ball radius at the selected pocket, relative to stator diameter
 		float ball_size_fraction = 0.035F;              ///< Ball image height relative to stator diameter
 		bool ball_initially_visible = false;            ///< Whether to show the ball at its startup position before the first spin
+		bool reset_to_start_position = false;           ///< One-shot request to reset rotor and ball when applying configuration
 		float zero_pocket_angle_degrees = 188.5F;       ///< Center angle of zero in the unrotated rotor image
 		float ball_start_angle_degrees = -90.0F;        ///< Ball's initial angle on the stator
-		float rotor_initial_speed = 7.0F;               ///< Rotor angular speed at spin start
-		float rotor_deceleration = 0.5F;                ///< Rotor angular deceleration
-		float ball_initial_speed = 20.0F;               ///< Ball angular speed at spin start
-		float ball_deceleration = 3.0F;                 ///< Ball angular deceleration
+		float rotor_initial_speed = 3.0F;               ///< Rotor angular speed at spin start
+		float rotor_deceleration = 0.2F;                ///< Rotor angular deceleration
+		float ball_initial_speed = 10.0F;               ///< Ball angular speed at spin start
+		float ball_deceleration = 1.0F;                 ///< Ball angular deceleration
 		float rotor_direction = -1.0F;                  ///< -1 counterclockwise, +1 clockwise
 		float ball_direction = 1.0F;                    ///< -1 counterclockwise, +1 clockwise
+		int debug_spin_number = -1;                     ///< Forced result for debugging; -1 selects a random pocket
 	};
 
 	/**
@@ -71,6 +81,7 @@ namespace roulette {
 	 */
 	struct WheelDefinition {
 		WheelLayout layout = WheelLayout::European; ///< Pocket layout associated with this wheel
+		WheelSkin skin = WheelSkin::Custom;         ///< Artwork identity used by the Skin menu
 		std::string rotor_path;                     ///< Image path for the rotating inner wheel
 		std::string stator_path;                    ///< Image path for the stationary outer wheel
 		std::vector<Pocket> pocket_order_clockwise; ///< Pocket identities ordered clockwise from zero
@@ -210,7 +221,15 @@ namespace roulette {
 			return _definition.layout;
 		}
 
+		/** @brief Returns the artwork identity stored in the active wheel definition */
+		[[nodiscard]] WheelSkin GetSkin() const noexcept {
+			return _definition.skin;
+		}
+
 	private:
+		/** @brief Resets rotor and ball animation state to the configured start pose */
+		void ResetToStartPosition(bool ball_visible) noexcept;
+
 		/** @brief Updates the ball sprite center from its current polar position */
 		void UpdateBallPosition() noexcept;
 
@@ -241,7 +260,6 @@ namespace roulette {
 		float _ball_radius_fraction = 0.0F;               ///< Current ball radius as a fraction of stator diameter
 		float _ball_angle_radians = 0.0F;                 ///< Current ball angle in screen-space radians
 		bool _ball_visible = false;                       ///< Whether the ball sprite is currently drawn
-		bool _has_spun = false;                           ///< Whether this wheel has started a spin since it was loaded
 		float _rotor_angle_radians = 0.0F;                ///< Current rotor angle in screen-space radians
 		float _rotor_start_angle_radians = 0.0F;          ///< Rotor angle when the active spin started
 		float _pocket_angle_radians = 0.0F;               ///< Selected pocket angle relative to the rotor
