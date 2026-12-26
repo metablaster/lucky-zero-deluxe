@@ -199,6 +199,9 @@ namespace roulette {
 			return _winning;
 		}
 
+		/** @brief Checks whether this cell's winning blink duration has elapsed */
+		[[nodiscard]] bool IsWinningAnimationComplete() const noexcept;
+
 		/**
 		 * @brief Tests whether a mouse position falls inside the cell
 		 * @param mouse_x X coordinate of the mouse

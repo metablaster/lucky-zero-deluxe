@@ -180,6 +180,9 @@ namespace roulette {
 		std::optional<std::size_t> _dragged_placed_chip_index;    ///< Existing wager chip being moved
 		std::optional<std::size_t> _selected_chip_index;          ///< Selected denomination shown raised and enlarged
 		std::optional<WheelDefinition> _pending_wheel_definition; ///< Wheel change applied before recording the next frame
+		std::optional<Pocket> _spin_result;                       ///< Pocket to highlight when the active spin completes
+		bool _winning_highlight_active = false;                   ///< Whether the ball result is currently blinking on the table
+		bool _wager_interaction_locked = false;                   ///< Whether chip dragging and wager hover are disabled during spin resolution
 
 		Rect _dragged_chip_bounds{ };                             ///< Current bounds of the chip being dragged
 		float _drag_anchor_x = 0.0F;                              ///< Cursor-to-chip-center offset in NDC

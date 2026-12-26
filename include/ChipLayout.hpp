@@ -15,6 +15,7 @@
 #define CHIP_LAYOUT_HPP
 
 #include "ImageSprite.hpp" // ImageSprite
+#include "TableLayout.hpp" // BetSpot
 
 #include <vulkan/vulkan.h> // Vulkan API
 
@@ -121,9 +122,30 @@ namespace roulette {
 		/** @brief Removes all placed chips and active chip drifts from the table */
 		void ClearTableChips() noexcept;
 
+		/**
+		 * @brief Removes losing wagers and returns winning chips to their palette sprites
+		 * @param winning_pocket Pocket selected by the completed ball animation
+		 * @param bet_spots Wager definitions used by the current table layout
+		 * @param display_height Height of a chip in framebuffer pixels
+		 * @param extent Current swapchain extent
+		 * @param time_point Current monotonic time
+		 * @param dragged_chip_index Placed chip currently being dragged, if any
+		 * @param dragged_chip_bounds Current bounds of the dragged placed chip
+		 * @throw std::invalid_argument if the framebuffer extent is empty
+		 * @throw std::runtime_error if a chip refers to a missing wager spot
+		 */
+		void ResolveWinningBets(Pocket winning_pocket, const std::vector<BetSpot>& bet_spots,
+			float display_height, VkExtent2D extent, DriftClock::time_point time_point,
+			std::optional<std::size_t> dragged_chip_index, const Rect& dragged_chip_bounds);
+
 		/** @brief Gets the number of chips currently committed to wager spots */
 		[[nodiscard]] std::size_t GetPlacedChipCount() const noexcept {
 			return _placed_chips.size();
+		}
+
+		/** @brief Checks whether any chip drift animation is still active */
+		[[nodiscard]] bool HasDriftingChips() const noexcept {
+			return !_drifting_chips.empty();
 		}
 
 		/** @brief Gets the framebuffer bounds of a placed chip */

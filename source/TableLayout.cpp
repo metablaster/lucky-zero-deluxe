@@ -385,6 +385,60 @@ namespace roulette {
 		}
 	}
 
+	void TableLayout::SetWinningPocket(std::optional<Pocket> pocket) noexcept {
+		for (TableCell& cell : _cells) {
+			cell.SetWinning(false);
+		}
+
+		if (!pocket) {
+			return;
+		}
+
+		const std::size_t pocket_index = std::to_underlying(*pocket);
+		for (TableCell& cell : _cells) {
+			const auto* cell_pocket = std::get_if<Pocket>(&cell.GetId());
+			if (cell_pocket != nullptr && *cell_pocket == *pocket) {
+				cell.SetWinning(true);
+				break;
+			}
+		}
+
+		const int number = static_cast<int>(pocket_index);
+		if (number < 1 || number > 36) {
+			return;
+		}
+
+		for (const BetSpot& spot : _bet_spots) {
+			if (!spot.display_cell || !spot.pockets.test(pocket_index)) {
+				continue;
+			}
+
+			for (TableCell& cell : _cells) {
+				const auto* bet_cell = std::get_if<OutsideBetCell>(&cell.GetId());
+				if (bet_cell != nullptr && *bet_cell == *spot.display_cell) {
+					cell.SetWinning(true);
+					break;
+				}
+			}
+		}
+	}
+
+	bool TableLayout::IsWinningHighlightComplete() const noexcept {
+		bool found_winning_cell = false;
+		for (const TableCell& cell : _cells) {
+			if (!cell.IsWinning()) {
+				continue;
+			}
+
+			found_winning_cell = true;
+			if (!cell.IsWinningAnimationComplete()) {
+				return false;
+			}
+		}
+
+		return found_winning_cell;
+	}
+
 	bool TableLayout::IsRed(int number) noexcept {
 		switch (number) {
 			case 1:
@@ -572,17 +626,14 @@ namespace roulette {
 				hit_size, bottom_bounds.width);
 			const float center_x = top_bounds.x + top_bounds.width * 0.5F;
 
-			for (float y : {
-					 top_bounds.y + hit_size * 0.5F,
-					 bottom_bounds.y + bottom_bounds.height }) {
-				BetSpot& spot = AddSpot(BetType::Street,
-					HorizontalLineAt(center_x - street_hit_width * 0.5F,
-						center_x + street_hit_width * 0.5F, y),
-					std::nullopt);
+			const float bottom_edge = bottom_bounds.y + bottom_bounds.height;
+			BetSpot& spot = AddSpot(BetType::Street,
+				HorizontalLineAt(center_x - street_hit_width * 0.5F,
+					center_x + street_hit_width * 0.5F, bottom_edge),
+				std::nullopt);
 
-				for (int row = 0; row < number_row_count; ++row) {
-					AddPocket(spot, GetPocket(row, column));
-				}
+			for (int row = 0; row < number_row_count; ++row) {
+				AddPocket(spot, GetPocket(row, column));
 			}
 		}
 
@@ -592,15 +643,13 @@ namespace roulette {
 			const Rect& bottom_bounds = number_cells[number_row_count - 1][column]->GetBounds();
 			const float center_x = (left_bounds.x + left_bounds.width + right_bounds.x) * 0.5F;
 
-			for (float y : {
-					 left_bounds.y + hit_size * 0.5F,
-					 bottom_bounds.y + bottom_bounds.height }) {
-				BetSpot& spot = AddSpot(BetType::SixLine, TargetAt(center_x, y), std::nullopt);
+			const float bottom_edge = bottom_bounds.y + bottom_bounds.height;
+			BetSpot& spot = AddSpot(
+				BetType::SixLine, TargetAt(center_x, bottom_edge), std::nullopt);
 
-				for (int row = 0; row < number_row_count; ++row) {
-					AddPocket(spot, GetPocket(row, column));
-					AddPocket(spot, GetPocket(row, column + 1));
-				}
+			for (int row = 0; row < number_row_count; ++row) {
+				AddPocket(spot, GetPocket(row, column));
+				AddPocket(spot, GetPocket(row, column + 1));
 			}
 		}
 

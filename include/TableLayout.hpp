@@ -139,7 +139,8 @@ namespace roulette {
 		 *
 		 * Split, street, and six-line bets require at least half the rectangle's
 		 * width and height to overlap their hit region.
-		 * Bottom-edge street/six-line bets must also reach the gap below the number grid.
+		 * Street and six-line bets are only available along the bottom edge of
+		 * the number grid and must reach the gap below it.
 		 * Standard corner bets require overlap with all four pocket cells,
 		 * Zero-containing corner bets, American trios, and basket bets instead require
 		 * the chip to cover their target center.
@@ -162,6 +163,15 @@ namespace roulette {
 		 * @param bet_index Index to highlight, or empty to clear all hover highlights
 		 */
 		void SetHoveredBet(std::optional<std::size_t> bet_index) noexcept;
+
+		/**
+		 * @brief Highlights a winning pocket and the outside bets covering it
+		 * @param pocket Winning pocket, or empty to clear winning highlights
+		 */
+		void SetWinningPocket(std::optional<Pocket> pocket) noexcept;
+
+		/** @brief Checks whether all active winning-cell blink animations have elapsed */
+		[[nodiscard]] bool IsWinningHighlightComplete() const noexcept;
 
 		/**
 		 * @brief Checks whether a number is red on a roulette wheel

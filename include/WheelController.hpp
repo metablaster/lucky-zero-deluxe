@@ -224,6 +224,11 @@ namespace roulette {
 			return _spinning;
 		}
 
+		/** @brief Returns whether the ball has reached and stopped at its selected pocket */
+		[[nodiscard]] bool HasBallLanded() const noexcept {
+			return _ball_landed;
+		}
+
 		/** @brief Returns the active wheel's pocket layout */
 		[[nodiscard]] WheelLayout GetLayout() const noexcept {
 			return _definition.layout;
@@ -268,6 +273,7 @@ namespace roulette {
 		float _ball_radius_fraction = 0.0F;               ///< Current ball radius as a fraction of stator diameter
 		float _ball_angle_radians = 0.0F;                 ///< Current ball angle in screen-space radians
 		bool _ball_visible = false;                       ///< Whether the ball sprite is currently drawn
+		bool _ball_landed = false;                        ///< Whether the ball has reached its selected pocket this spin
 		float _rotor_angle_radians = 0.0F;                ///< Current rotor angle in screen-space radians
 		float _rotor_start_angle_radians = 0.0F;          ///< Rotor angle when the active spin started
 		float _pocket_angle_radians = 0.0F;               ///< Selected pocket angle relative to the rotor

@@ -348,6 +348,7 @@ namespace roulette {
 
 		_spinning = false;
 		_laid_out = false;
+		_ball_landed = false;
 
 		ResetToStartPosition(_definition.config.ball_initially_visible);
 	}
@@ -388,6 +389,7 @@ namespace roulette {
 
 	void WheelController::ResetToStartPosition(bool ball_visible) noexcept {
 		_spinning = false;
+		_ball_landed = false;
 		_rotor_angle_radians = 0.0F;
 		_rotor_start_angle_radians = 0.0F;
 		_rotor_sprite->SetRotation(0.0F);
@@ -466,6 +468,7 @@ namespace roulette {
 		const WheelConfig& config = _definition.config;
 		_ball_angle_radians = DegreesToRadians(config.ball_start_angle_degrees);
 		_ball_radius_fraction = config.ball_start_radius_fraction;
+		_ball_landed = false;
 
 		const float rotor_duration = config.rotor_initial_speed / config.rotor_deceleration;
 		const float ball_duration = config.ball_initial_speed / config.ball_deceleration;
@@ -595,6 +598,7 @@ namespace roulette {
 				(config.ball_end_radius_fraction - config.ball_start_radius_fraction) *
 				eased_progress;
 		} else {
+			_ball_landed = true;
 			_ball_angle_radians = _rotor_angle_radians + _pocket_angle_radians;
 			_ball_radius_fraction = _definition.config.ball_end_radius_fraction;
 		}

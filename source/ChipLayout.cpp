@@ -180,6 +180,79 @@ namespace roulette {
 		_drifting_chips.clear();
 	}
 
+	void ChipLayout::ResolveWinningBets(Pocket winning_pocket,
+		const std::vector<BetSpot>& bet_spots, float display_height, VkExtent2D extent,
+		DriftClock::time_point time_point, std::optional<std::size_t> dragged_chip_index,
+		const Rect& dragged_chip_bounds) {
+		if (extent.width == 0 || extent.height == 0) {
+			throw std::invalid_argument("Cannot resolve wager chips with a zero-sized extent");
+		}
+
+		const std::size_t pocket_index = std::to_underlying(winning_pocket);
+		if (pocket_index >= 38) {
+			throw std::invalid_argument("Winning pocket is outside the roulette pocket range");
+		}
+
+		const auto is_winning_bet = [&](std::size_t bet_index) {
+			if (bet_index >= bet_spots.size()) {
+				throw std::runtime_error("Wager chip refers to a missing table bet spot");
+			}
+			return bet_spots[bet_index].pockets.test(pocket_index);
+		};
+
+		for (std::size_t index = 0; index < _placed_chips.size(); ++index) {
+			const PlacedChip& chip = _placed_chips[index];
+			if (!is_winning_bet(chip.bet_index)) {
+				continue;
+			}
+
+			const BetSpot& spot = bet_spots[chip.bet_index];
+			ImageSprite& sprite = *_sprites[chip.denomination];
+			const Rect start_bounds =
+				dragged_chip_index == index && dragged_chip_bounds.width > 0.0F ?
+					dragged_chip_bounds :
+					sprite.GetDisplayBoundsAt(
+						spot.hit_bounds.x + spot.hit_bounds.width * 0.5F,
+						spot.hit_bounds.y + spot.hit_bounds.height * 0.5F,
+						display_height);
+			StartDrift(chip.denomination, start_bounds, sprite.GetDisplayBounds(extent),
+				std::nullopt, extent, time_point);
+		}
+		_placed_chips.clear();
+
+		for (auto animation = _drifting_chips.begin(); animation != _drifting_chips.end();) {
+			if (!animation->bet_index) {
+				++animation;
+				continue;
+			}
+			if (!is_winning_bet(*animation->bet_index)) {
+				animation = _drifting_chips.erase(animation);
+				continue;
+			}
+
+			const Rect home_bounds = _sprites[animation->denomination]->GetDisplayBounds(extent);
+			const float current_x =
+				(animation->current_x_ndc + 1.0F) * 0.5F * static_cast<float>(extent.width);
+			const float current_y =
+				(animation->current_y_ndc + 1.0F) * 0.5F * static_cast<float>(extent.height);
+			const float home_x = home_bounds.x + home_bounds.width * 0.5F;
+			const float home_y = home_bounds.y + home_bounds.height * 0.5F;
+
+			animation->bet_index.reset();
+			animation->started_at = time_point;
+			animation->duration_seconds =
+				std::hypot(home_x - current_x, home_y - current_y) /
+				static_cast<double>(_return_speed);
+			animation->start_x_ndc =
+				2.0F * current_x / static_cast<float>(extent.width) - 1.0F;
+			animation->start_y_ndc =
+				2.0F * current_y / static_cast<float>(extent.height) - 1.0F;
+			animation->current_x_ndc = animation->start_x_ndc;
+			animation->current_y_ndc = animation->start_y_ndc;
+			++animation;
+		}
+	}
+
 	Rect ChipLayout::GetPlacedChipBounds(std::size_t chip_index, float display_height,
 		const std::vector<Rect>& wager_bounds) const {
 		const PlacedChip& chip = _placed_chips.at(chip_index);
