@@ -8,7 +8,7 @@
 
 /**
  * @file ImagePipeline.cpp
- * @brief Shared image rendering pipeline definition
+ * @brief ImagePipeline class definition
  */
 
 #include "pch.hpp"           // Precompiled header
@@ -87,13 +87,13 @@ namespace roulette {
 			_pipeline = std::make_unique<Pipeline>(
 				_device, render_pass, pipeline_cache, config);
 		} catch (...) {
-			destroy();
+			Destroy();
 			throw;
 		}
 	}
 
 	ImagePipeline::~ImagePipeline() {
-		destroy();
+		Destroy();
 	}
 
 	void ImagePipeline::Record(VkCommandBuffer cmd, VkExtent2D extent,
@@ -122,7 +122,7 @@ namespace roulette {
 		scissor.extent = extent;
 		vkCmdSetScissor(cmd, 0, 1, &scissor);
 
-		_pipeline->bind(cmd);
+		_pipeline->Bind(cmd);
 		vkCmdBindDescriptorSets(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS,
 			_pipeline_layout, 0, 1, &texture_set, 0, nullptr);
 		vkCmdPushConstants(cmd, _pipeline_layout, VK_SHADER_STAGE_VERTEX_BIT,
@@ -167,7 +167,7 @@ namespace roulette {
 		return vkFreeDescriptorSets(_device, _descriptor_pool, 1, &texture_set);
 	}
 
-	void ImagePipeline::destroy() noexcept {
+	void ImagePipeline::Destroy() noexcept {
 		_pipeline.reset();
 
 		if (_descriptor_pool != VK_NULL_HANDLE) {

@@ -53,14 +53,10 @@ namespace roulette {
 			const QuadMesh& quad_mesh,
 			std::size_t max_cells);
 
-		/**
-		 * @brief Copy constructor disabled
-		 */
+		/** @brief Copy constructor disabled */
 		TableRenderer(const TableRenderer&) = delete;
 
-		/**
-		 * @brief Copy assignment disabled
-		 */
+		/** @brief Copy assignment disabled */
 		TableRenderer& operator=(const TableRenderer&) = delete;
 
 		/**
@@ -78,7 +74,7 @@ namespace roulette {
 		 * @param extent Size of the render target in pixels, used for the viewport, scissor, and projection
 		 * @note Does nothing if no instances have been uploaded or if either extent dimension is zero
 		 */
-		void record(VkCommandBuffer cmd, VkExtent2D extent) const;
+		void Record(VkCommandBuffer cmd, VkExtent2D extent) const;
 
 		/**
 		 * @brief Returns the number of instances uploaded by the last UpdateInstances() call

@@ -87,17 +87,17 @@ namespace roulette {
 		}
 
 		if (instances.size() > 0) {
-			_instance_buffer.write(instances.data(), instances.size() * sizeof(CellInstance));
+			_instance_buffer.Write(instances.data(), instances.size() * sizeof(CellInstance));
 			_instance_count = instances.size();
 		}
 	}
 
-	void TableRenderer::record(VkCommandBuffer cmd, VkExtent2D extent) const {
+	void TableRenderer::Record(VkCommandBuffer cmd, VkExtent2D extent) const {
 		if (_instance_count == 0 || extent.width == 0 || extent.height == 0) {
 			return;
 		}
 
-		_pipeline.bind(cmd);
+		_pipeline.Bind(cmd);
 
 		VkViewport viewport{ };
 		viewport.width = static_cast<float>(extent.width);

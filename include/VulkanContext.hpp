@@ -58,14 +58,10 @@ namespace roulette {
 		 */
 		~VulkanContext();
 
-		/**
-		 * @brief Copy constructor disabled
-		 */
+		/** @brief Copy constructor disabled */
 		VulkanContext(const VulkanContext&) = delete;
 
-		/**
-		 * @brief Copy assignment disabled
-		 */
+		/** @brief Copy assignment disabled */
 		VulkanContext& operator=(const VulkanContext&) = delete;
 
 		/** @return The Vulkan instance handle */
@@ -148,10 +144,8 @@ namespace roulette {
 		/** @brief Writes the pipeline cache data back to disk */
 		void SavePipelineCache();
 
-		/**
-		 * @brief Release all resources
-		 */
-		void destroy();
+		/** @brief Release all resources */
+		void Destroy();
 
 		VkInstance _instance = VK_NULL_HANDLE;                      ///< Vulkan instance
 		VkDebugUtilsMessengerEXT _debug_messenger = VK_NULL_HANDLE; ///< Debug messenger, destroy before instance

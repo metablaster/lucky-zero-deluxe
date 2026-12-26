@@ -24,13 +24,13 @@ namespace roulette {
 	/**
 	 * @brief Describes how a graphics pipeline should be built
 	 *
-	 * Shaders are loaded from precompiled SPIR-V files
+	 * Shaders are loaded from precompiled SPIR-V files.
 	 * The layout is not owned by the Pipeline, so the caller must keep it alive for
-	 * as long as the pipeline exists and destroy it afterwards
+	 * as long as the pipeline exists and destroy it afterwards.
 	 */
 	struct PipelineConfig {
-		std::string vertex_shader;                                          ///< Path to the compiled vertex shader (.spv)
-		std::string fragment_shader;                                        ///< Path to the compiled fragment shader (.spv)
+		std::string vertex_shader;                                          ///< Path to the compiled vertex shader (*.spv)
+		std::string fragment_shader;                                        ///< Path to the compiled fragment shader (*.spv)
 		VkPipelineLayout layout = VK_NULL_HANDLE;                           ///< Descriptor and push constant layout, not owned
 		std::vector<VkVertexInputBindingDescription> bindings;              ///< Vertex buffer bindings, empty
 		std::vector<VkVertexInputAttributeDescription> attributes;          ///< Vertex attributes, empty
@@ -44,8 +44,8 @@ namespace roulette {
 	 * @brief Owns a Vulkan graphics pipeline
 	 *
 	 * The viewport and scissor are dynamic state, so they must be set with
-	 * vkCmdSetViewport and vkCmdSetScissor before drawing with this pipeline
-	 * The pipeline is non-copyable and releases its VkPipeline on destruction
+	 * vkCmdSetViewport and vkCmdSetScissor before drawing with this pipeline.
+	 * The pipeline is non-copyable and releases its VkPipeline on destruction.
 	 */
 	class Pipeline {
 	public:
@@ -55,7 +55,7 @@ namespace roulette {
 		 * @param render_pass Render pass the pipeline is used with, subpass 0 is used
 		 * @param cache Pipeline cache to speed up creation, VK_NULL_HANDLE is allowed
 		 * @param config Shader paths, layout, vertex input and fixed-function state
-		 * @throw std::runtime_error If a shader file cannot be read
+		 * @throw std::runtime_error if a shader file cannot be read
 		 * @throw vkException if shader module or pipeline creation fails
 		 */
 		Pipeline(VkDevice device, VkRenderPass render_pass,
@@ -66,21 +66,17 @@ namespace roulette {
 		 */
 		~Pipeline();
 
-		/**
-		 * @brief Copy constructor disabled
-		 */
+		/** @brief Copy constructor disabled */
 		Pipeline(const Pipeline&) = delete;
 
-		/**
-		 * @brief Copy assignment disabled
-		 */
+		/** @brief Copy assignment disabled */
 		Pipeline& operator=(const Pipeline&) = delete;
 
 		/**
 		 * @brief Binds this pipeline for graphics work in a command buffer
 		 * @param cmd Command buffer in the recording state
 		 */
-		void bind(VkCommandBuffer cmd) const;
+		void Bind(VkCommandBuffer cmd) const;
 
 		/**
 		 * @brief Gets the underlying Vulkan pipeline handle
@@ -100,9 +96,9 @@ namespace roulette {
 
 		/**
 		 * @brief Reads a compiled SPIR-V file into memory
-		 * @param path Path to the .spv file
+		 * @param path Path to the *.spv file
 		 * @return File contents as bytes
-		 * @throw std::runtime_error If the file read failed
+		 * @throw std::runtime_error if the file read failed
 		 */
 		static std::vector<std::uint32_t> ReadSpirvFile(const std::string& path);
 
@@ -111,7 +107,7 @@ namespace roulette {
 		 * @param device Logical device that owns the module
 		 * @param code SPIR-V bytecode
 		 * @return The new VkShaderModule, the caller must destroy it
-		 * @throw vkException If module creation fails
+		 * @throw vkException if module creation fails
 		 */
 		static VkShaderModule CreateShaderModule(VkDevice device, const std::vector<std::uint32_t>& code);
 
@@ -119,7 +115,7 @@ namespace roulette {
 		/**
 		 * @brief Release all resources, the layout is not destroyed here
 		 */
-		void destroy();
+		void Destroy();
 
 		VkDevice _device;                          ///< Device that owns the pipeline
 		VkPipeline _pipeline = VK_NULL_HANDLE;     ///< Vulkan pipeline handle

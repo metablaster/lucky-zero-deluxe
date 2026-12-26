@@ -61,19 +61,19 @@ namespace roulette {
 			CreateRenderPass();
 			CreateFramebuffers();
 		} catch (const vkException&) {
-			destroy();
+			Destroy();
 			throw;
 		} catch (const std::runtime_error&) {
-			destroy();
+			Destroy();
 			throw;
 		}
 	}
 
 	Swapchain::~Swapchain() {
-		destroy();
+		Destroy();
 	}
 
-	bool Swapchain::recreate() {
+	bool Swapchain::Recreate() {
 		// Pause while minimized, since a zero-sized swapchain is invalid
 		if (!WaitForFramebuffer()) {
 			return false; // window was closed, not an error
@@ -104,12 +104,12 @@ namespace roulette {
 		return true;
 	}
 
-	VkResult Swapchain::acquire(VkSemaphore image_available, std::uint32_t& image_index) const {
+	VkResult Swapchain::Acquire(VkSemaphore image_available, std::uint32_t& image_index) const {
 		return vkAcquireNextImageKHR(_context.GetDevice(), _swapchain, std::numeric_limits<std::uint64_t>::max(),
 			image_available, VK_NULL_HANDLE, &image_index);
 	}
 
-	VkResult Swapchain::present(VkQueue present_queue, std::uint32_t image_index, VkSemaphore render_finished) const {
+	VkResult Swapchain::Present(VkQueue present_queue, std::uint32_t image_index, VkSemaphore render_finished) const {
 		VkPresentInfoKHR info{ };
 		info.sType = VK_STRUCTURE_TYPE_PRESENT_INFO_KHR;
 		info.waitSemaphoreCount = 1;
@@ -381,7 +381,7 @@ namespace roulette {
 		return extent;
 	}
 
-	void Swapchain::destroy() {
+	void Swapchain::Destroy() {
 		VkDevice device = _context.GetDevice();
 		const VkResult result = vkDeviceWaitIdle(device);
 		if (result != VK_SUCCESS) {

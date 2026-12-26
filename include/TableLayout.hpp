@@ -87,7 +87,7 @@ namespace roulette {
 		 * @param window_width Width of the window in pixels
 		 * @param window_height Height of the window in pixels
 		 */
-		void rebuild(float window_width, float window_height);
+		void Rebuild(float window_width, float window_height);
 
 		/**
 		 * @brief Replaces the layout settings and recreates the cells

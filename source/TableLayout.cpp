@@ -97,7 +97,7 @@ namespace roulette {
 		BuildCells();
 	}
 
-	void TableLayout::rebuild(float window_width, float window_height) {
+	void TableLayout::Rebuild(float window_width, float window_height) {
 		_window_width = window_width;
 		_window_height = window_height;
 
@@ -233,7 +233,7 @@ namespace roulette {
 		BuildCells();
 
 		if (_laid_out) {
-			rebuild(_window_width, _window_height);
+			Rebuild(_window_width, _window_height);
 		}
 	}
 

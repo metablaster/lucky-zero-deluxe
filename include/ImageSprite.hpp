@@ -8,7 +8,7 @@
 
 /**
  * @file ImageSprite.hpp
- * @brief Textured image instance declaration
+ * @brief ImageSprite class declaration
  */
 
 #ifndef IMAGE_SPRITE_HPP
@@ -27,7 +27,7 @@ namespace roulette {
 	class ImageSprite {
 	public:
 		/**
-		 * @brief Creates a drawable image instance for a texture
+		 * @brief Creates a drawable image instance from a texture
 		 * @param pipeline Shared renderer that must outlive the sprite
 		 * @param texture Image data that must outlive the sprite
 		 */

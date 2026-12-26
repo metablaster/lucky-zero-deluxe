@@ -64,8 +64,8 @@ namespace roulette {
 	 * @brief Tracks pointer interaction with clickable and draggable image targets
 	 *
 	 * The controller reports events but does not mutate sprite positions or decide
-	 * application behavior. Targets are tested in reverse order, so later targets
-	 * are treated as visually on top.
+	 * application behavior.
+	 * Targets are tested in reverse order, so later targets are treated as visually on top.
 	 */
 	class ImageController {
 	public:

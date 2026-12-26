@@ -36,7 +36,7 @@ namespace roulette {
 			stbi_load(path.c_str(), &width, &height, &channels, STBI_rgb_alpha), &stbi_image_free);
 
 		if (pixels == nullptr) {
-			destroy();
+			Destroy();
 			throw std::runtime_error("Failed to load image " + path + ": " + stbi_failure_reason());
 		}
 
@@ -59,7 +59,7 @@ namespace roulette {
 		void* data = nullptr;
 		VkResult result = vkMapMemory(_device, staging_mem, 0, size, 0, &data);
 		if (result != VK_SUCCESS) {
-			destroy();
+			Destroy();
 			throw vkException("Failed to create texture image", result);
 		}
 
@@ -82,7 +82,7 @@ namespace roulette {
 
 		result = vkCreateImage(_device, &ici, nullptr, &_image);
 		if (result != VK_SUCCESS) {
-			destroy();
+			Destroy();
 			throw vkException("Failed to create texture image", result);
 		}
 
@@ -96,7 +96,7 @@ namespace roulette {
 
 		result = vkAllocateMemory(_device, &mai, nullptr, &_memory);
 		if (result != VK_SUCCESS) {
-			destroy();
+			Destroy();
 			throw vkException("Failed to allocate texture memory", result);
 		}
 
@@ -167,7 +167,7 @@ namespace roulette {
 
 		result = vkCreateImageView(_device, &ivci, nullptr, &_view);
 		if (result != VK_SUCCESS) {
-			destroy();
+			Destroy();
 			throw vkException("Failed to create texture image view", result);
 		}
 
@@ -183,13 +183,13 @@ namespace roulette {
 
 		result = vkCreateSampler(_device, &sci, nullptr, &_sampler);
 		if (result != VK_SUCCESS) {
-			destroy();
+			Destroy();
 			throw vkException("Failed to create sampler", result);
 		}
 	}
 
 	Texture::~Texture() {
-		destroy();
+		Destroy();
 	}
 
 	bool Texture::IsVisibleAt(float u, float v) const noexcept {
@@ -229,7 +229,7 @@ namespace roulette {
 
 		VkResult result = vkCreateBuffer(_device, &bci, nullptr, &buffer);
 		if (result != VK_SUCCESS) {
-			destroy();
+			Destroy();
 			throw vkException("Failed to create buffer", result);
 		}
 
@@ -243,13 +243,13 @@ namespace roulette {
 
 		result = vkAllocateMemory(_device, &mai, nullptr, &memory);
 		if (result != VK_SUCCESS) {
-			destroy();
+			Destroy();
 			throw vkException("Failed to allocate buffer memory", result);
 		}
 
 		result = vkBindBufferMemory(_device, buffer, memory, 0);
 		if (result != VK_SUCCESS) {
-			destroy();
+			Destroy();
 			throw vkException("Failed to allocate buffer memory", result);
 		}
 	}
@@ -264,11 +264,11 @@ namespace roulette {
 			}
 		}
 
-		destroy();
+		Destroy();
 		throw std::runtime_error("No suitable memory type found");
 	}
 
-	void Texture::destroy() {
+	void Texture::Destroy() {
 		if (_sampler != VK_NULL_HANDLE) {
 			vkDestroySampler(_device, _sampler, nullptr);
 			_sampler = VK_NULL_HANDLE;

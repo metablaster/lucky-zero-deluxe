@@ -26,8 +26,8 @@ namespace roulette {
 	/**
 	 * @brief Shared Vulkan pipeline and descriptor resources for image sprites
 	 *
-	 * This object must outlive every ImageSprite created from it. Sprites return
-	 * their texture descriptor sets to its pool before they are destroyed.
+	 * This object must outlive every ImageSprite created from it.
+	 * Sprites return their texture descriptor sets to its pool before they are destroyed.
 	 */
 	class ImagePipeline {
 	public:
@@ -62,9 +62,8 @@ namespace roulette {
 		 * @param bounds Sprite bounds in framebuffer pixels
 		 * @param rotation_radians Clockwise screen rotation in radians
 		 */
-		void Record(VkCommandBuffer cmd, VkExtent2D extent,
-			VkDescriptorSet texture_set, const Rect& bounds,
-			float rotation_radians) const;
+		void Record(VkCommandBuffer cmd, VkExtent2D extent, VkDescriptorSet texture_set,
+			const Rect& bounds, float rotation_radians) const;
 
 		/** @brief Allocates and updates a descriptor set for a texture */
 		[[nodiscard]] VkDescriptorSet CreateTextureSet(const Texture& texture);
@@ -74,7 +73,7 @@ namespace roulette {
 
 	private:
 		/** @brief Releases Vulkan handles in dependency order */
-		void destroy() noexcept;
+		void Destroy() noexcept;
 
 		VkDevice _device;                                   ///< Logical device owning these resources
 		VkDescriptorSetLayout _set_layout = VK_NULL_HANDLE; ///< Shared sampler layout

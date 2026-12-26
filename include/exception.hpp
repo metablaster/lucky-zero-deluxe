@@ -28,28 +28,28 @@ namespace roulette {
 		std::string _message; ///< Exception message
 
 	public:
-		/* Destructor */
+		/** @brief Destructor */
 		~vkException() = default;
 
-		/* Default constructor */
+		/** @brief Default constructor */
 		vkException() = delete;
 
-		/* Construct from VkResult */
+		/** @brief Construct from VkResult */
 		vkException(const std::string& message, const VkResult& result);
 
-		/** Copy constructor */
+		/** @brief Copy constructor */
 		vkException(const vkException& other) = default;
 
-		/** Move constructor */
+		/** @brief Move constructor */
 		vkException(vkException&& other) = default;
 
-		/** Copy assignment */
+		/** @brief Copy assignment */
 		vkException& operator=(const vkException&) = default;
 
-		/** Move assignment */
+		/** @brief Move assignment */
 		vkException& operator=(vkException&&) = default;
 
-		/* Get the error string */
+		/** @brief Get the error string */
 		[[nodiscard]] inline const std::string& message() const {
 			return _message;
 		}

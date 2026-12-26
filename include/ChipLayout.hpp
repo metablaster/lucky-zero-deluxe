@@ -59,24 +59,16 @@ namespace roulette {
 			float return_speed = default_return_speed);
 		~ChipLayout() = default;
 
-		/**
-		 * @brief Copy constructor disabled
-		 */
+		/** @brief Copy constructor disabled */
 		ChipLayout(const ChipLayout&) = delete;
 
-		/**
-		 * @brief Copy assignment disabled
-		 */
+		/** @brief Copy assignment disabled */
 		ChipLayout& operator=(const ChipLayout&) = delete;
 
-		/**
-		 * @brief Move constructor disabled
-		 */
+		/** @brief Move constructor disabled */
 		ChipLayout(ChipLayout&&) = delete;
 
-		/**
-		 * @brief Move assignment disabled
-		 */
+		/** @brief Move assignment disabled */
 		ChipLayout& operator=(ChipLayout&&) = delete;
 
 		/** @brief Sets the gap between neighboring chips, clamping negative values to zero */

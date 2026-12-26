@@ -37,8 +37,8 @@ namespace roulette {
 	 * @brief Loads an SDF font atlas and draws arbitrary printable ASCII text
 	 *
 	 * The atlas contains printable ASCII (U+0020 through U+007E), allowing
-	 * labels such as roulette numbers and side bets. Cell labels are rendered
-	 * before the chip image so its alpha naturally composites over the text.
+	 * labels such as roulette numbers and side bets.
+	 * Cell labels are rendered before the chip image so its alpha naturally composites over the text.
 	 * The Vulkan context must outlive this renderer.
 	 */
 	class FontRenderer {
@@ -144,7 +144,7 @@ namespace roulette {
 		void EnsureVertexCapacity(std::size_t vertex_count);
 
 		/** @brief Releases owned resources and safely handles partial initialization */
-		void destroy() noexcept;
+		void Destroy() noexcept;
 
 		static constexpr std::uint32_t first_codepoint = 32;           ///< First atlas codepoint (space)
 		static constexpr std::size_t glyph_count = 95;                 ///< Number of printable ASCII glyphs

@@ -30,7 +30,7 @@ namespace roulette {
 		_device(device),
 		_layout(config.layout) {
 		if (_layout == VK_NULL_HANDLE) {
-			// destroy(); not needed
+			// Destroy(); not needed
 			throw std::invalid_argument("Pipeline layout must not be VK_NULL_HANDLE");
 		}
 
@@ -41,7 +41,7 @@ namespace roulette {
 			vert_code = Pipeline::ReadSpirvFile(config.vertex_shader);
 			frag_code = Pipeline::ReadSpirvFile(config.fragment_shader);
 		} catch (...) {
-			// destroy(); not needed
+			// Destroy(); not needed
 			throw;
 		}
 
@@ -54,7 +54,7 @@ namespace roulette {
 		} catch (...) {
 			vkDestroyShaderModule(device, vert_module, nullptr);
 			vkDestroyShaderModule(device, frag_module, nullptr);
-			// destroy(); not needed
+			// Destroy(); not needed
 			throw;
 		}
 
@@ -144,16 +144,16 @@ namespace roulette {
 		vkDestroyShaderModule(device, frag_module, nullptr);
 
 		if (result != VK_SUCCESS) {
-			// destroy(); not needed
+			// Destroy(); not needed
 			throw vkException("Failed to create graphics pipeline", result);
 		}
 	}
 
 	Pipeline::~Pipeline() {
-		destroy();
+		Destroy();
 	}
 
-	void Pipeline::bind(VkCommandBuffer cmd) const {
+	void Pipeline::Bind(VkCommandBuffer cmd) const {
 		vkCmdBindPipeline(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, _pipeline);
 	}
 
@@ -183,7 +183,6 @@ namespace roulette {
 		}
 
 		file.close();
-
 		return code;
 	}
 
@@ -202,7 +201,7 @@ namespace roulette {
 		return module;
 	}
 
-	void Pipeline::destroy() {
+	void Pipeline::Destroy() {
 		if (_pipeline != VK_NULL_HANDLE) {
 			vkDestroyPipeline(_device, _pipeline, nullptr);
 			_pipeline = VK_NULL_HANDLE;

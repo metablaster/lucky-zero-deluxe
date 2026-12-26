@@ -17,7 +17,9 @@
 
 #include "Swapchain.hpp"                  // Swapchain
 #include "VulkanContext.hpp"              // VulkanContext
-#include "color.hpp"                      // Color
+#ifdef ROULETTE_DEBUG
+	#include "color.hpp"                  // Color
+#endif
 #include "exception.hpp"                  // vkException
 
 #include <vulkan/vk_enum_string_helper.h> // string_VkResult
@@ -36,16 +38,16 @@ namespace roulette {
 			CreateCommandBuffers();
 			CreateRenderFinishedSemaphores();
 		} catch (const vkException&) {
-			destroy();
+			Destroy();
 			throw;
 		} catch (const std::runtime_error&) {
-			destroy();
+			Destroy();
 			throw;
 		}
 	}
 
 	FrameRenderer::~FrameRenderer() {
-		destroy();
+		Destroy();
 	}
 
 	VkResult FrameRenderer::DrawFrame(const RecordFunc& record) {
@@ -57,7 +59,7 @@ namespace roulette {
 		}
 
 		std::uint32_t index = 0;
-		result = _swapchain.acquire(_image_available, index);
+		result = _swapchain.Acquire(_image_available, index);
 		switch (result) {
 			case VK_SUCCESS:
 			case VK_SUBOPTIMAL_KHR:
@@ -93,7 +95,7 @@ namespace roulette {
 			throw vkException("Failed to submit draw command buffer", result);
 		}
 
-		result = _swapchain.present(_context.GetPresentQueue(), index, _render_finished[index]);
+		result = _swapchain.Present(_context.GetPresentQueue(), index, _render_finished[index]);
 		if (result != VK_SUCCESS && result != VK_SUBOPTIMAL_KHR && result != VK_ERROR_OUT_OF_DATE_KHR) {
 			throw vkException("Failed to present swapchain image", result);
 		}
@@ -101,7 +103,7 @@ namespace roulette {
 		return result;
 	}
 
-	void FrameRenderer::recreate() {
+	void FrameRenderer::Recreate() {
 		VkResult result = vkDeviceWaitIdle(_context.GetDevice());
 		if (result != VK_SUCCESS) {
 			throw vkException("Failed to wait for device idle", result);
@@ -227,7 +229,7 @@ namespace roulette {
 		}
 	}
 
-	void FrameRenderer::destroy() {
+	void FrameRenderer::Destroy() {
 		VkDevice device = _context.GetDevice();
 
 		VkResult result = vkDeviceWaitIdle(device);

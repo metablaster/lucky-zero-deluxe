@@ -27,8 +27,8 @@ namespace roulette {
 		VkBufferUsageFlags usage, bool host_visible, VmaAllocationCreateFlags flags) :
 		_allocator(allocator),
 		_size(size) {
-		if (size == 0) {
-			throw std::invalid_argument("AllocatedBuffer size must be greater than zero");
+		if (size <= 0) {
+			throw std::invalid_argument("AllocatedBuffer::AllocatedBuffer size must be greater than zero");
 		}
 
 		VkBufferCreateInfo buffer_info{ };
@@ -42,20 +42,22 @@ namespace roulette {
 		alloc_create_info.flags = flags;
 
 		if (host_visible) {
-			alloc_create_info.flags |= VMA_ALLOCATION_CREATE_HOST_ACCESS_SEQUENTIAL_WRITE_BIT | VMA_ALLOCATION_CREATE_MAPPED_BIT;
+			alloc_create_info.flags |=
+				VMA_ALLOCATION_CREATE_HOST_ACCESS_SEQUENTIAL_WRITE_BIT | VMA_ALLOCATION_CREATE_MAPPED_BIT;
 		}
 
 		VmaAllocationInfo alloc_info{ };
-		const VkResult result = vmaCreateBuffer(_allocator, &buffer_info, &alloc_create_info, &_buffer, &_allocation, &alloc_info);
+		const VkResult result = vmaCreateBuffer(
+			_allocator, &buffer_info, &alloc_create_info, &_buffer, &_allocation, &alloc_info);
 		if (result != VK_SUCCESS) {
-			throw vkException("Failed to create buffer", result);
+			throw vkException("AllocatedBuffer::AllocatedBuffer failed to create buffer", result);
 		}
 
 		VkMemoryPropertyFlags props;
 		vmaGetAllocationMemoryProperties(allocator, _allocation, &props);
 		bool is_host_visible = (props & VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT) != 0;
 		if (is_host_visible != host_visible) {
-			throw std::invalid_argument("Host visibility mismatch");
+			throw std::invalid_argument("AllocatedBuffer::AllocatedBuffer host visibility mismatch");
 		}
 
 		// Non-null only when VMA_ALLOCATION_CREATE_MAPPED_BIT was honoured
@@ -63,7 +65,7 @@ namespace roulette {
 	}
 
 	AllocatedBuffer::~AllocatedBuffer() {
-		destroy();
+		Destroy();
 	}
 
 	AllocatedBuffer::AllocatedBuffer(AllocatedBuffer&& other) noexcept :
@@ -76,7 +78,7 @@ namespace roulette {
 
 	AllocatedBuffer& AllocatedBuffer::operator=(AllocatedBuffer&& other) noexcept {
 		if (this != &other) {
-			destroy();
+			Destroy();
 			_allocator = std::exchange(other._allocator, VK_NULL_HANDLE);
 			_buffer = std::exchange(other._buffer, VK_NULL_HANDLE);
 			_allocation = std::exchange(other._allocation, VK_NULL_HANDLE);
@@ -87,7 +89,7 @@ namespace roulette {
 		return *this;
 	}
 
-	void AllocatedBuffer::write(const void* data, VkDeviceSize bytes, VkDeviceSize offset) {
+	void AllocatedBuffer::Write(const void* data, VkDeviceSize bytes, VkDeviceSize offset) {
 		if (_mapped == nullptr) {
 			throw std::logic_error("AllocatedBuffer::Write called on a buffer that is not mapped");
 		}
@@ -107,11 +109,11 @@ namespace roulette {
 		// Flushing is a no-op for HOST_COHERENT memory, so it is always safe to call
 		VkResult result = vmaFlushAllocation(_allocator, _allocation, offset, bytes);
 		if (result != VK_SUCCESS) {
-			throw vkException("Failed to flush buffer allocation", result);
+			throw vkException("AllocatedBuffer::Write failed to flush buffer allocation", result);
 		}
 	}
 
-	void AllocatedBuffer::destroy() noexcept {
+	void AllocatedBuffer::Destroy() noexcept {
 		if (_allocator != VK_NULL_HANDLE && _buffer != VK_NULL_HANDLE) {
 			vmaDestroyBuffer(_allocator, _buffer, _allocation);
 

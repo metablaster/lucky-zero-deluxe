@@ -32,8 +32,7 @@ Exception to reference we're using `@` instead of `\` to prefix commands.
 
 Add sufficient comments to function definitions that are long or complex.
 
-You'll notice sentences are not terminated with a dot anywhere except in public facing
-markdowns, instead a new sentence is on its own line starting with a capital letter.
+Inline and single sentence comments do not require a dot.
 
 [Table of Contents](#table-of-contents)
 
@@ -81,7 +80,8 @@ In order, constructor/destructor, followed by operators, followed by the rest of
 class methods and finally class variables.
 
 All class methods are defined outside the class header in cpp file and are ordered
-same as in class.
+same as in class.\
+Inline methods can be defined in class or outside class but in header.
 
 ## Line length
 
@@ -94,7 +94,7 @@ VSCode settings in repo provide rulers that help to maintain that.
 
 Each class its own file.
 
-Exception to this may be enums or helper classes that complement the main class,\
+Exception to this may be enums or helper classes/structs that complement the main class,\
 enums that are included in multiple files should be defined in their own file.
 
 [Table of Contents](#table-of-contents)
@@ -103,6 +103,8 @@ enums that are included in multiple files should be defined in their own file.
 
 All formatting is handled by `clang-format` bundled with `C/C++` extension which uses
 `.clang-format` file.
+
+However due to settings it's not invoked automatically, press `CTRL+S` to invoke.
 
 ## Other
 

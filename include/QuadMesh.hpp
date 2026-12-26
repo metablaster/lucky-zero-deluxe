@@ -50,14 +50,10 @@ namespace roulette {
 		 */
 		explicit QuadMesh(VmaAllocator allocator);
 
-		/**
-		 * @brief Copy constructor disabled
-		 */
+		/** @brief Copy constructor disabled */
 		QuadMesh(const QuadMesh&) = delete;
 
-		/**
-		 * @brief Copy assignment disabled
-		 */
+		/** @brief Copy assignment disabled */
 		QuadMesh& operator=(const QuadMesh&) = delete;
 
 		/**

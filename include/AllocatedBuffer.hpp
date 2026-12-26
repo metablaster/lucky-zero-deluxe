@@ -23,47 +23,39 @@ namespace roulette {
 	 * @brief RAII wrapper around a VkBuffer and its VMA allocation.
 	 *
 	 * The VmaAllocator passed to the constructor must outlive every AllocatedBuffer
-	 * created with it, because the destructor calls vmaDestroyBuffer()
+	 * created with it, because the destructor calls vmaDestroyBuffer().
 	 *
-	 * The class is non-copyable but movable
-	 * Moving transfers ownership and leaves the source in an empty state
+	 * The class is non-copyable but movable.
+	 * Moving transfers ownership and leaves the source in an empty state.
 	 */
 	class AllocatedBuffer {
 	public:
 		/**
 		 * @brief Creates a buffer and allocates its memory through VMA
 		 *
-		 * @param allocator   VMA allocator, must outlive this buffer
-		 * @param size        Size of the buffer in bytes, must be greater than zero
-		 * @param usage       Vulkan buffer usage flags
-		 * @param host_visible If true, the memory is mapped and writable from the CPU
-		 * 					   To choose, ask who writes the data and how often:
-							   - Per-frame or frequently changing data (uniforms, push-like data, dynamic vertices, and your staging buffers) should be true
-							   - Static geometry or textures that are uploaded once should be false, with a staging copy, this is usually faster for the GPU
-
-		 * @param flags       Additional VMA allocation flags. Host access flags are
-		 *                    combined with these rather than replacing them
+		 * @param allocator		VMA allocator, must outlive this buffer
+		 * @param size			Size of the buffer in bytes, must be greater than zero
+		 * @param usage			Vulkan buffer usage flags
+		 * @param host_visible	If true, the memory is mapped and writable from the CPU.
+		 *						To choose, ask who writes the data and how often:
+		 *						- Per-frame or frequently changing data (uniforms, push-like data, dynamic vertices, and your staging buffers) should be true.
+		 *						- Static geometry or textures that are uploaded once should be false, with a staging copy, this is usually faster for the GPU.
+		 * @param flags			Additional VMA allocation flags.
+		 *						Host access flags are combined with these rather than replacing them.
 		 *
 		 * @throw std::invalid_argument if size is zero or if host_visible input is invalid
 		 * @throw vkException if buffer creation fails
 		 */
-		AllocatedBuffer(VmaAllocator allocator, VkDeviceSize size,
-			VkBufferUsageFlags usage, bool host_visible,
-			VmaAllocationCreateFlags flags = 0);
+		AllocatedBuffer(VmaAllocator allocator, VkDeviceSize size, VkBufferUsageFlags usage,
+			bool host_visible, VmaAllocationCreateFlags flags = 0);
 
-		/**
-		 * @brief Destroys the buffer and frees its allocation, unmaps the memory if mapped
-		 */
+		/** @brief Destroys the buffer and frees its allocation, unmaps the memory if mapped */
 		~AllocatedBuffer();
 
-		/**
-		 * @brief Copy constructor disabled
-		 */
+		/** @brief Copy constructor disabled */
 		AllocatedBuffer(const AllocatedBuffer&) = delete;
 
-		/**
-		 * @brief Copy assignment disabled
-		 */
+		/** @brief Copy assignment disabled */
 		AllocatedBuffer& operator=(const AllocatedBuffer&) = delete;
 
 		/**
@@ -90,7 +82,7 @@ namespace roulette {
 		 * @throw std::invalid_argument if data is null while bytes is non-zero
 		 * @throw std::out_of_range if the range exceeds the buffer size
 		 */
-		void write(const void* data, VkDeviceSize bytes, VkDeviceSize offset = 0);
+		void Write(const void* data, VkDeviceSize bytes, VkDeviceSize offset = 0);
 
 		/**
 		 * @brief Returns the underlying Vulkan buffer handle
@@ -128,7 +120,7 @@ namespace roulette {
 		/**
 		 * @brief Destroys the buffer and allocation if they are valid, then resets the handles
 		 */
-		void destroy() noexcept;
+		void Destroy() noexcept;
 
 		VmaAllocator _allocator{ VK_NULL_HANDLE };   ///< Non-owning, must outlive this buffer
 		VkBuffer _buffer{ VK_NULL_HANDLE };          ///< Vulkan buffer handle

@@ -8,7 +8,7 @@
 
 /**
  * @file ImageSprite.cpp
- * @brief Textured image instance definition
+ * @brief ImageSprite class definition
  */
 
 #include "pch.hpp"                        // Precompiled header

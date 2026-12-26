@@ -50,27 +50,21 @@ namespace roulette {
 		 */
 		FrameRenderer(VulkanContext& context, Swapchain& swapchain);
 
-		/**
-		 * @brief Waits for the device to become idle and releases all owned objects
-		 */
+		/** @brief Waits for the device to become idle and releases all owned objects */
 		~FrameRenderer();
 
-		/**
-		 * @brief Copy constructor disabled
-		 */
+		/** @brief Copy constructor disabled */
 		FrameRenderer(const FrameRenderer&) = delete;
 
-		/**
-		 * @brief Copy assignment disabled
-		 */
+		/** @brief Copy assignment disabled */
 		FrameRenderer& operator=(const FrameRenderer&) = delete;
 
 		/**
 		 * @brief Renders and presents one frame
 		 * @param record Callback that records the draw commands
 		 * @return VK_SUCCESS, VK_SUBOPTIMAL_KHR, or VK_ERROR_OUT_OF_DATE_KHR
-		 *   	   When VK_ERROR_OUT_OF_DATE_KHR is returned from acquire,
-		 *         the frame is skipped and the caller must recreate the swapchain
+		 *		   When VK_ERROR_OUT_OF_DATE_KHR is returned from acquire,
+		 *		   the frame is skipped and the caller must recreate the swapchain
 		 * @throw vkException on unrecoverable Vulkan failure
 		 */
 		VkResult DrawFrame(const RecordFunc& record);
@@ -80,7 +74,7 @@ namespace roulette {
 		 * @note Call after Swapchain::recreate()
 		 * @throw vkException on Vulkan failure
 		 */
-		void recreate();
+		void Recreate();
 
 	private:
 		/** @brief Creates the image-available semaphore and in-flight fence */
@@ -107,10 +101,8 @@ namespace roulette {
 		 */
 		void RecordCommands(VkCommandBuffer cmd, std::uint32_t index, const RecordFunc& record);
 
-		/**
-		 * @brief Release all resources
-		 */
-		void destroy();
+		/** @brief Release all resources */
+		void Destroy();
 
 		VulkanContext& _context;                       ///< Owning context, not owned by FrameRenderer
 		Swapchain& _swapchain;                         ///< Swapchain being rendered to, not owned

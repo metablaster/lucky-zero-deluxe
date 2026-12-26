@@ -21,24 +21,24 @@
 #ifndef GLFW_INCLUDE_VULKAN
 	#define GLFW_INCLUDE_VULKAN
 #endif
-#include <GLFW/glfw3.h> // GLFW API
-#include <imgui/backends/imgui_impl_glfw.h>
-#include <imgui/backends/imgui_impl_vulkan.h>
-#include <imgui/imgui.h>
-#include <stb/stb_image.h>                // stbi_load, stbi_image_free
-#include <vulkan/vk_enum_string_helper.h> // string_VkResult
+#include <GLFW/glfw3.h>                       // GLFW API
+#include <imgui/backends/imgui_impl_glfw.h>   // ImGui_ImplGlfw_InitForVulkan
+#include <imgui/backends/imgui_impl_vulkan.h> // ImGui_ImplVulkan_Init
+#include <imgui/imgui.h>                      // ImGui API
+#include <stb/stb_image.h>                    // stbi_load, stbi_image_free
+#include <vulkan/vk_enum_string_helper.h>     // string_VkResult
 
-#include <algorithm>                      // std::find_if, std::min
-#include <cmath>                          // std::isfinite
-#include <cstddef>                        // offsetof
-#include <iostream>                       // std::cerr, std::endl
-#include <iterator>                       // std::size
-#include <optional>                       // std::nullopt
-#include <random>                         // std::random_device, std::mt19937, std::uniform_int_distribution
-#include <stdexcept>                      // std::invalid_argument, std::runtime_error
-#include <utility>                        // std::move
-#include <variant>                        // std::get_if
-#include <vector>                         // std::vector
+#include <algorithm>                          // std::find_if, std::min
+#include <cmath>                              // std::isfinite
+#include <cstddef>                            // offsetof
+#include <iostream>                           // std::cerr, std::endl
+#include <iterator>                           // std::size
+#include <optional>                           // std::nullopt
+#include <random>                             // std::random_device, std::mt19937, std::uniform_int_distribution
+#include <stdexcept>                          // std::invalid_argument, std::runtime_error
+#include <utility>                            // std::move
+#include <variant>                            // std::get_if
+#include <vector>                             // std::vector
 
 namespace roulette {
 	namespace {
@@ -71,7 +71,7 @@ namespace roulette {
 		glfwSetErrorCallback(Window::glfwErrorCallback);
 
 		if (glfwVulkanSupported() != GLFW_TRUE) {
-			destroy();
+			Destroy();
 			throw std::runtime_error("Vulkan loader or ICD not found");
 		}
 
@@ -80,7 +80,7 @@ namespace roulette {
 
 		_window = glfwCreateWindow(width, height, title.c_str(), nullptr, nullptr);
 		if (_window == nullptr) {
-			destroy();
+			Destroy();
 			throw std::runtime_error("Failed to create GLFW window");
 		}
 
@@ -105,7 +105,7 @@ namespace roulette {
 			_swapchain.emplace(*_context, _window);
 
 			if (!_swapchain.value().WaitForFramebuffer()) {
-				destroy();
+				Destroy();
 				throw std::runtime_error("Window closed before it was shown");
 			}
 
@@ -169,19 +169,19 @@ namespace roulette {
 
 			InitImGui();
 		} catch (const vkException&) {
-			destroy();
+			Destroy();
 			throw;
 		} catch (const std::invalid_argument&) {
-			destroy();
+			Destroy();
 			throw;
 		} catch (const std::runtime_error&) {
-			destroy();
+			Destroy();
 			throw;
 		}
 	}
 
 	Window::~Window() {
-		destroy();
+		Destroy();
 	}
 
 	void Window::Run() {
@@ -204,13 +204,13 @@ namespace roulette {
 				}
 			}
 		} catch (const vkException&) {
-			destroy();
+			Destroy();
 			throw;
 		} catch (const std::invalid_argument&) {
-			destroy();
+			Destroy();
 			throw;
 		} catch (const std::runtime_error&) {
-			destroy();
+			Destroy();
 			throw;
 		}
 	}
@@ -284,7 +284,7 @@ namespace roulette {
 	void Window::RecordFrame(VkCommandBuffer cmd, VkExtent2D extent) {
 		// Runs after the image is acquired, so UI and drag state only advance for frames that are drawn
 		ApplyPendingWheelDefinition();
-		_table_layout.rebuild(static_cast<float>(extent.width), static_cast<float>(extent.height));
+		_table_layout.Rebuild(static_cast<float>(extent.width), static_cast<float>(extent.height));
 
 		const auto& bet_spots = _table_layout.GetBetSpots();
 		std::vector<Rect> wager_bounds;
@@ -326,7 +326,7 @@ namespace roulette {
 
 		// DrawFrame waits for its single in-flight fence before this callback, so prior GPU reads are complete.
 		_table_renderer->UpdateInstances(_table_layout);
-		_table_renderer->record(cmd, extent);
+		_table_renderer->Record(cmd, extent);
 		_font_renderer->BeginFrame();
 
 		for (const TableCell& cell : _table_layout.GetCells()) {
@@ -336,12 +336,9 @@ namespace roulette {
 		_font_renderer->Record(cmd, extent);
 		_wheel_controller->Record(cmd, extent);
 		_chip_layout->Record(cmd, extent);
-		_chip_layout->RecordCopies(cmd, extent, chip_display_height, wager_bounds,
-			_dragged_placed_chip_index);
+		_chip_layout->RecordCopies(cmd, extent, chip_display_height, wager_bounds, _dragged_placed_chip_index);
 		if (_dragged_placed_chip_index) {
-			_chip_layout->GetSprite(
-							_chip_layout->GetPlacedChipDenomination(*_dragged_placed_chip_index))
-				.RecordAt(cmd, extent, _dragged_chip_bounds);
+			_chip_layout->GetSprite(_chip_layout->GetPlacedChipDenomination(*_dragged_placed_chip_index)).RecordAt(cmd, extent, _dragged_chip_bounds);
 		} else if (_dragged_chip_index) {
 			_chip_layout->GetSprite(*_dragged_chip_index)
 				.RecordAt(cmd, extent, _dragged_chip_bounds);
@@ -357,9 +354,9 @@ namespace roulette {
 			return false;
 		}
 
-		_swapchain->recreate();
+		_swapchain->Recreate();
 		ImGui_ImplVulkan_SetMinImageCount(_swapchain->GetImageCount());
-		_frame_renderer->recreate();
+		_frame_renderer->Recreate();
 		return true;
 	}
 
@@ -862,7 +859,7 @@ namespace roulette {
 		}
 	}
 
-	void Window::destroy() {
+	void Window::Destroy() {
 		if (_context) {
 			const VkResult result = vkDeviceWaitIdle(_context->GetDevice());
 			if (result != VK_SUCCESS) {

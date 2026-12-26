@@ -181,16 +181,16 @@ namespace roulette {
 			CreateCommandPool();
 			CreatePipelineCache();
 		} catch (const vkException&) {
-			destroy();
+			Destroy();
 			throw;
 		} catch (const std::runtime_error&) {
-			destroy();
+			Destroy();
 			throw;
 		}
 	}
 
 	VulkanContext::~VulkanContext() {
-		destroy();
+		Destroy();
 	}
 
 	void VulkanContext::CreateInstance(const std::string& program_name) {
@@ -429,7 +429,7 @@ namespace roulette {
 		}
 	}
 
-	void VulkanContext::destroy() {
+	void VulkanContext::Destroy() {
 		if (_device != VK_NULL_HANDLE) {
 			const VkResult result = vkDeviceWaitIdle(_device);
 			if (result != VK_SUCCESS) {

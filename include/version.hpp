@@ -25,6 +25,7 @@ namespace roulette {
 		if (PATCH > 0) {
 			version += " patch " + std::to_string(PATCH);
 		}
+
 		return version;
 	};
 } // namespace roulette

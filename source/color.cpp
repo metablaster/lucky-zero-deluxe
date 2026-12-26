@@ -32,11 +32,11 @@ namespace roulette {
 		}
 	} // namespace
 
-	Color::RGBA Color::HueToRgb(float hue, float saturation, float value, float alpha) {
+	Color::RGBA Color::HsvToRgb(float hue, float saturation, float value, float alpha) {
 		float h = std::fmod(hue, 360.0F);
 		if (h < 0.0F)
 			h += 360.0F;
-		h /= 60.0F; // sector in [0, 6)
+		h /= 60.0F; // Sector in [0, 6]
 
 		saturation = _clamp(saturation);
 		value = _clamp(value);
@@ -82,11 +82,11 @@ namespace roulette {
 		return { r + m, g + m, b + m, _clamp(alpha) };
 	}
 
-	std::string Color::HueToHex(float hue, float saturation, float value, float alpha) {
-		return RgbToHex(HueToRgb(hue, saturation, value, alpha));
+	std::string Color::HsvToHex(float hue, float saturation, float value, float alpha) {
+		return RgbToHex(HsvToRgb(hue, saturation, value, alpha));
 	}
 
-	float Color::RgbToHue(const RGBA& rgba) {
+	float Color::RgbToHsv(const RGBA& rgba) {
 		const float r = _clamp(rgba[0]);
 		const float g = _clamp(rgba[1]);
 		const float b = _clamp(rgba[2]);
@@ -96,7 +96,7 @@ namespace roulette {
 		const float delta = maxC - minC;
 
 		if (delta == 0.0F)
-			return 0.0F; // achromatic
+			return 0.0F; // Achromatic
 
 		float h;
 		if (maxC == r)
@@ -111,8 +111,8 @@ namespace roulette {
 		return h;
 	}
 
-	float Color::HexToHue(const std::string& hex) {
-		return RgbToHue(HexToRgb(hex));
+	float Color::HexToHsv(const std::string& hex) {
+		return RgbToHsv(HexToRgb(hex));
 	}
 
 	std::string Color::RgbToHex(const RGBA& rgba) {
@@ -126,6 +126,7 @@ namespace roulette {
 		} else {
 			std::snprintf(buf, sizeof(buf), "#%02X%02X%02X", r, g, b);
 		}
+
 		return buf;
 	}
 
@@ -139,6 +140,7 @@ namespace roulette {
 				expanded += ch;
 				expanded += ch;
 			}
+
 			hex = expanded;
 		}
 
@@ -152,11 +154,15 @@ namespace roulette {
 		RGBA out{ channel(0), channel(2), channel(4), 1.0F };
 		if (hex.size() == 8)
 			out[3] = channel(6);
+
 		return out;
 	}
 
 	std::uint32_t Color::PackRgba8(const RGBA& rgba) {
-		return static_cast<std::uint32_t>(ToByte(rgba[0])) | (static_cast<std::uint32_t>(ToByte(rgba[1])) << 8) | (static_cast<std::uint32_t>(ToByte(rgba[2])) << 16) | (static_cast<std::uint32_t>(ToByte(rgba[3])) << 24);
+		return static_cast<std::uint32_t>(ToByte(rgba[0])) |
+			   (static_cast<std::uint32_t>(ToByte(rgba[1])) << 8) |
+			   (static_cast<std::uint32_t>(ToByte(rgba[2])) << 16) |
+			   (static_cast<std::uint32_t>(ToByte(rgba[3])) << 24);
 	}
 
 	Color::RGBA Color::UnpackRgba8(std::uint32_t packed) {
@@ -184,18 +190,18 @@ namespace roulette {
 		value.float32[0] = SrgbToLinear(r / 255.0F);
 		value.float32[1] = SrgbToLinear(g / 255.0F);
 		value.float32[2] = SrgbToLinear(b / 255.0F);
-		value.float32[3] = alpha; // alpha is not gamma-encoded, so leave it unchanged
+		value.float32[3] = alpha; // Alpha is not gamma-encoded, so leave it unchanged
 		std::cout << "ToVkClearColorRgb8Linear: r=" << value.float32[0] << ", g="
 				  << value.float32[1] << ", b=" << value.float32[2] << ", alpha=" << alpha << std::endl;
 		return value;
 	}
 
-	VkClearColorValue Color::ToVkClearColorHue(float hue, float saturation, float value, float alpha) {
-		return Color::ToVkClearColor(Color::HueToRgb(hue, saturation, value, alpha));
+	VkClearColorValue Color::ToVkClearColorHsv(float hue, float saturation, float value, float alpha) {
+		return Color::ToVkClearColor(Color::HsvToRgb(hue, saturation, value, alpha));
 	}
 
-	VkClearColorValue Color::ToVkClearColorHueLinear(float hue, float saturation, float value, float alpha) {
-		return Color::ToVkClearColor(Color::SrgbToLinear(Color::HueToRgb(hue, saturation, value, alpha)));
+	VkClearColorValue Color::ToVkClearColorHsvLinear(float hue, float saturation, float value, float alpha) {
+		return Color::ToVkClearColor(Color::SrgbToLinear(Color::HsvToRgb(hue, saturation, value, alpha)));
 	}
 
 	VkClearColorValue Color::ToVkClearColorHex(const std::string& hex) {

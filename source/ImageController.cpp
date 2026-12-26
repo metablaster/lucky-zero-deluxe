@@ -8,7 +8,7 @@
 
 /**
  * @file ImageController.cpp
- * @brief Click and drag interaction definition for image targets
+ * @brief ImageController class definition
  */
 
 #include "pch.hpp"             // Precompiled header
@@ -22,7 +22,7 @@ namespace roulette {
 		frame.just_pressed = pressed && !_pressed_last_frame;
 		frame.just_released = !pressed && _pressed_last_frame;
 
-		auto make_event = [&](ImageInteractionEvent::Type type, const ActiveTarget& target) {
+		auto MakeEvent = [&](ImageInteractionEvent::Type type, const ActiveTarget& target) {
 			frame.event = ImageInteractionEvent{
 				type,
 				target.id,
@@ -50,7 +50,7 @@ namespace roulette {
 					_press_x_px = cursor_x_px;
 					_press_y_px = cursor_y_px;
 					_dragging = false;
-					make_event(ImageInteractionEvent::Type::Pressed, *_active_target);
+					MakeEvent(ImageInteractionEvent::Type::Pressed, *_active_target);
 					break;
 				}
 				// clang-format on
@@ -63,17 +63,17 @@ namespace roulette {
 
 			if (!_dragging && _active_target->draggable && dx * dx + dy * dy >= default_drag_threshold * default_drag_threshold) {
 				_dragging = true;
-				make_event(ImageInteractionEvent::Type::DragStarted, *_active_target);
+				MakeEvent(ImageInteractionEvent::Type::DragStarted, *_active_target);
 			} else if (_dragging) {
-				make_event(ImageInteractionEvent::Type::Dragging, *_active_target);
+				MakeEvent(ImageInteractionEvent::Type::Dragging, *_active_target);
 			}
 		} else if (frame.just_released && _active_target) {
 			if (_dragging) {
-				make_event(ImageInteractionEvent::Type::DragReleased, *_active_target);
+				MakeEvent(ImageInteractionEvent::Type::DragReleased, *_active_target);
 			} else if (_active_target->clickable &&
 					   HitTest(*_active_target->sprite, _active_target->bounds,
 						   cursor_x_px, cursor_y_px)) {
-				make_event(ImageInteractionEvent::Type::Clicked, *_active_target);
+				MakeEvent(ImageInteractionEvent::Type::Clicked, *_active_target);
 			}
 
 			_active_target.reset();

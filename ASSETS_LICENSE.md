@@ -3,7 +3,7 @@
 
 ## Encode Sans Condensed font
 
-- Author: Copyright 2012 The Encode Project Authors impallari at gmail (dot) com, with Reserved Font Name "Encode Sans
+- Author: Copyright 2012 The Encode Project Authors impallari (at) gmail (dot) com, with Reserved Font Name "Encode Sans"
 - [source](https://github.com/expo/google-fonts/tree/main/font-packages/encode-sans-condensed)
 - [license](https://github.com/expo/google-fonts/blob/main/font-packages/encode-sans-condensed/LICENSE_FONT)
 
@@ -36,4 +36,4 @@
   - The wheel has been split into rotor and stator parts to enable animation
 
 Other roulette wheels have been obtained under "for personal & commercial use. No attribution required"\
-The wheels have been split into parts to enable animation.
+The wheels have been split into rotor and stator parts to enable animation.

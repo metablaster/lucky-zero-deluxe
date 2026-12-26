@@ -41,7 +41,7 @@ namespace roulette {
 	 * @brief Owns the GLFW window and the UI, and runs the main loop
 	 *
 	 * Vulkan device setup is delegated to VulkanContext, swapchain management to
-	 * Swapchain and per-frame rendering to FrameRenderer
+	 * Swapchain and per-frame rendering to FrameRenderer.
 	 * Window handles input, ImGui and the event loop
 	 */
 	class Window {
@@ -146,9 +146,9 @@ namespace roulette {
 		void ShutdownImGui();
 
 		/** @brief Releases all resources, safe to call more than once */
-		void destroy();
+		void Destroy();
 
-		// Declared in construction order, destroy() resets them in reverse
+		// Declared in construction order, Destroy() resets them in reverse
 		GLFWwindow* _window = nullptr;                            ///< Window the swapchain presents to
 		std::optional<VulkanContext> _context;                    ///< Owning context
 		std::optional<Swapchain> _swapchain;                      ///< Swapchain, destroy after image views and framebuffers

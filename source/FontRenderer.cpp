@@ -78,13 +78,13 @@ namespace roulette {
 			BuildAtlas(font_path);
 			CreatePipeline(render_pass, pipeline_cache);
 		} catch (...) {
-			destroy();
+			Destroy();
 			throw;
 		}
 	}
 
 	FontRenderer::~FontRenderer() {
-		destroy();
+		Destroy();
 	}
 
 	void FontRenderer::BeginFrame() {
@@ -187,9 +187,9 @@ namespace roulette {
 		}
 
 		EnsureVertexCapacity(_vertices.size());
-		_vertex_buffer->write(_vertices.data(), _vertices.size() * sizeof(TextVertex));
+		_vertex_buffer->Write(_vertices.data(), _vertices.size() * sizeof(TextVertex));
 
-		_pipeline->bind(cmd);
+		_pipeline->Bind(cmd);
 		vkCmdBindDescriptorSets(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, _pipeline_layout,
 			0, 1, &_descriptor_set, 0, nullptr);
 
@@ -397,9 +397,8 @@ namespace roulette {
 			throw vkException("Failed to create SDF atlas image", result);
 		}
 
-		AllocatedBuffer staging(
-			_context.GetAllocator(), pixels.size(), VK_BUFFER_USAGE_TRANSFER_SRC_BIT, true);
-		staging.write(pixels.data(), pixels.size());
+		AllocatedBuffer staging(_context.GetAllocator(), pixels.size(), VK_BUFFER_USAGE_TRANSFER_SRC_BIT, true);
+		staging.Write(pixels.data(), pixels.size());
 
 		VkCommandBufferAllocateInfo allocate_info{ };
 		allocate_info.sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_ALLOCATE_INFO;
@@ -619,7 +618,7 @@ namespace roulette {
 		_vertex_capacity = capacity;
 	}
 
-	void FontRenderer::destroy() noexcept {
+	void FontRenderer::Destroy() noexcept {
 		_pipeline.reset();
 
 		if (_pipeline_layout != VK_NULL_HANDLE) {

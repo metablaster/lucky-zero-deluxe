@@ -119,7 +119,7 @@ namespace roulette {
 				definition.rotor_path.empty() ||
 				definition.stator_path.empty() ||
 				definition.pocket_order_clockwise.size() != (is_european ? 37U : 38U)) {
-				throw std::invalid_argument("Invalid roulette wheel assets or pocket layout");
+				throw std::invalid_argument("Invalid roulette wheel asset or pocket layout");
 			}
 
 			for (std::size_t index = 0;
@@ -131,8 +131,7 @@ namespace roulette {
 					std::find(definition.pocket_order_clockwise.begin(),
 						definition.pocket_order_clockwise.begin() + index, pocket) !=
 						definition.pocket_order_clockwise.begin() + index) {
-					throw std::invalid_argument(
-						"Wheel pocket order contains an invalid or duplicate pocket");
+					throw std::invalid_argument("Wheel pocket order contains an invalid or duplicate pocket");
 				}
 				// clang-format on
 			}
@@ -145,64 +144,63 @@ namespace roulette {
 			if (!has_pocket(Pocket::Zero) ||
 				(is_american && !has_pocket(Pocket::DoubleZero)) ||
 				(is_european && has_pocket(Pocket::DoubleZero))) {
-				throw std::invalid_argument(
-					"Wheel pocket order does not match its European/American layout");
+				throw std::invalid_argument("Wheel pocket order does not match its European/American layout");
 			}
 
 			const WheelConfig& config = definition.config;
-			const auto require_config = [](bool condition, const char* message) {
+			const auto RequireConfig = [](bool condition, const char* message) {
 				if (!condition) {
 					throw std::invalid_argument(message);
 				}
 			};
 
-			require_config(std::isfinite(config.center_x_in_right_margin_fraction) &&
-							   config.center_x_in_right_margin_fraction >= 0.0F &&
-							   config.center_x_in_right_margin_fraction <= 1.0F,
+			RequireConfig(std::isfinite(config.center_x_in_right_margin_fraction) &&
+							  config.center_x_in_right_margin_fraction >= 0.0F &&
+							  config.center_x_in_right_margin_fraction <= 1.0F,
 				"Wheel configuration: center_x_in_right_margin_fraction must be between 0 and 1");
-			require_config(std::isfinite(config.center_y_in_window_fraction) &&
-							   config.center_y_in_window_fraction >= 0.0F &&
-							   config.center_y_in_window_fraction <= 1.0F,
+			RequireConfig(std::isfinite(config.center_y_in_window_fraction) &&
+							  config.center_y_in_window_fraction >= 0.0F &&
+							  config.center_y_in_window_fraction <= 1.0F,
 				"Wheel configuration: center_y_in_window_fraction must be between 0 and 1");
-			require_config(IsPositiveFinite(config.diameter_in_right_margin_fraction) &&
-							   config.diameter_in_right_margin_fraction <= 1.0F,
+			RequireConfig(IsPositiveFinite(config.diameter_in_right_margin_fraction) &&
+							  config.diameter_in_right_margin_fraction <= 1.0F,
 				"Wheel configuration: diameter_in_right_margin_fraction must be greater than 0 and at most 1");
-			require_config(std::isfinite(config.rotor_diameter_fraction) &&
-							   config.rotor_diameter_fraction >= 0.0F &&
-							   config.rotor_diameter_fraction <= 1.0F,
+			RequireConfig(std::isfinite(config.rotor_diameter_fraction) &&
+							  config.rotor_diameter_fraction >= 0.0F &&
+							  config.rotor_diameter_fraction <= 1.0F,
 				"Wheel configuration: rotor_diameter_fraction must be between 0 and 1 (0 uses the source-image ratio)");
-			require_config(std::isfinite(config.rotor_offset_x_fraction),
+			RequireConfig(std::isfinite(config.rotor_offset_x_fraction),
 				"Wheel configuration: rotor_offset_x_fraction must be finite");
-			require_config(std::isfinite(config.rotor_offset_y_fraction),
+			RequireConfig(std::isfinite(config.rotor_offset_y_fraction),
 				"Wheel configuration: rotor_offset_y_fraction must be finite");
-			require_config(std::isfinite(config.ball_start_radius_fraction) &&
-							   config.ball_start_radius_fraction > 0.0F &&
-							   config.ball_start_radius_fraction <= 0.5F,
+			RequireConfig(std::isfinite(config.ball_start_radius_fraction) &&
+							  config.ball_start_radius_fraction > 0.0F &&
+							  config.ball_start_radius_fraction <= 0.5F,
 				"Wheel configuration: ball_start_radius_fraction must be greater than 0 and at most 0.5");
-			require_config(std::isfinite(config.ball_end_radius_fraction) &&
-							   config.ball_end_radius_fraction >= 0.0F &&
-							   config.ball_end_radius_fraction < config.ball_start_radius_fraction,
+			RequireConfig(std::isfinite(config.ball_end_radius_fraction) &&
+							  config.ball_end_radius_fraction >= 0.0F &&
+							  config.ball_end_radius_fraction < config.ball_start_radius_fraction,
 				"Wheel configuration: ball_end_radius_fraction must be nonnegative and less than ball_start_radius_fraction");
-			require_config(IsPositiveFinite(config.ball_size_fraction) &&
-							   config.ball_size_fraction <= 1.0F,
+			RequireConfig(IsPositiveFinite(config.ball_size_fraction) &&
+							  config.ball_size_fraction <= 1.0F,
 				"Wheel configuration: ball_size_fraction must be greater than 0 and at most 1");
-			require_config(std::isfinite(config.zero_pocket_angle_degrees),
+			RequireConfig(std::isfinite(config.zero_pocket_angle_degrees),
 				"Wheel configuration: zero_pocket_angle_degrees must be finite");
-			require_config(std::isfinite(config.ball_start_angle_degrees),
+			RequireConfig(std::isfinite(config.ball_start_angle_degrees),
 				"Wheel configuration: ball_start_angle_degrees must be finite");
-			require_config(IsPositiveFinite(config.rotor_initial_speed),
+			RequireConfig(IsPositiveFinite(config.rotor_initial_speed),
 				"Wheel configuration: rotor_initial_speed must be finite and greater than 0");
-			require_config(IsPositiveFinite(config.rotor_deceleration),
+			RequireConfig(IsPositiveFinite(config.rotor_deceleration),
 				"Wheel configuration: rotor_deceleration must be finite and greater than 0");
-			require_config(IsPositiveFinite(config.ball_initial_speed),
+			RequireConfig(IsPositiveFinite(config.ball_initial_speed),
 				"Wheel configuration: ball_initial_speed must be finite and greater than 0");
-			require_config(IsPositiveFinite(config.ball_deceleration),
+			RequireConfig(IsPositiveFinite(config.ball_deceleration),
 				"Wheel configuration: ball_deceleration must be finite and greater than 0");
-			require_config(config.rotor_direction == -1.0F || config.rotor_direction == 1.0F,
+			RequireConfig(config.rotor_direction == -1.0F || config.rotor_direction == 1.0F,
 				"Wheel configuration: rotor_direction must be -1 (counterclockwise) or +1 (clockwise)");
-			require_config(config.ball_direction == -1.0F || config.ball_direction == 1.0F,
+			RequireConfig(config.ball_direction == -1.0F || config.ball_direction == 1.0F,
 				"Wheel configuration: ball_direction must be -1 (counterclockwise) or +1 (clockwise)");
-			require_config(config.debug_spin_number >= -1 && config.debug_spin_number <= (is_american ? 37 : 36),
+			RequireConfig(config.debug_spin_number >= -1 && config.debug_spin_number <= (is_american ? 37 : 36),
 				is_american ?
 					"Wheel configuration: debug_spin_number must be -1 or between 0 and 37 for an American wheel" :
 					"Wheel configuration: debug_spin_number must be -1 or between 0 and 36 for a European wheel");
@@ -364,8 +362,11 @@ namespace roulette {
 		ValidateDefinition(candidate);
 		const bool ball_initial_visibility_changed =
 			config.ball_initially_visible != _definition.config.ball_initially_visible;
+		// clang-format off
 		const bool ball_start_position_changed =
-			config.ball_start_radius_fraction != _definition.config.ball_start_radius_fraction || config.ball_start_angle_degrees != _definition.config.ball_start_angle_degrees;
+			config.ball_start_radius_fraction != _definition.config.ball_start_radius_fraction ||
+			config.ball_start_angle_degrees != _definition.config.ball_start_angle_degrees;
+		// clang-format on
 		const bool reset_to_start_position = config.reset_to_start_position;
 		config.reset_to_start_position = false;
 		_definition.config = std::move(config);

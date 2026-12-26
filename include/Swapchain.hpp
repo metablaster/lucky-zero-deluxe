@@ -57,14 +57,10 @@ namespace roulette {
 		 */
 		~Swapchain();
 
-		/**
-		 * @brief Copy constructor disabled
-		 */
+		/** @brief Copy constructor disabled */
 		Swapchain(const Swapchain&) = delete;
 
-		/**
-		 * @brief Copy assignment disabled
-		 */
+		/** @brief Copy assignment disabled */
 		Swapchain& operator=(const Swapchain&) = delete;
 
 		/**
@@ -75,7 +71,7 @@ namespace roulette {
 		 *
 		 * @return false if the window was closed while waiting for framebuffer size
 		 */
-		bool recreate();
+		bool Recreate();
 
 		/**
 		 * @brief Acquires the next image to render into
@@ -84,7 +80,7 @@ namespace roulette {
 		 * @return VK_SUCCESS, VK_SUBOPTIMAL_KHR, or VK_ERROR_OUT_OF_DATE_KHR
 		 *         On the last two, the caller should call recreate()
 		 */
-		VkResult acquire(VkSemaphore image_available, std::uint32_t& image_index) const;
+		VkResult Acquire(VkSemaphore image_available, std::uint32_t& image_index) const;
 
 		/**
 		 * @brief Queues an image for presentation
@@ -93,7 +89,7 @@ namespace roulette {
 		 * @param render_finished Semaphore the presentation waits on
 		 * @return VK_SUCCESS, VK_SUBOPTIMAL_KHR, or VK_ERROR_OUT_OF_DATE_KHR
 		 */
-		VkResult present(VkQueue present_queue, std::uint32_t image_index, VkSemaphore render_finished) const;
+		VkResult Present(VkQueue present_queue, std::uint32_t image_index, VkSemaphore render_finished) const;
 
 		/**
 		 * @brief Wait until framebuffer width/height is non zero
@@ -165,7 +161,7 @@ namespace roulette {
 		/**
 		 * @brief Prefers mailbox for low-latency triple buffering, otherwise falls back to FIFO
 		 * @param modes Present modes reported by the surface
-		 * @return The chosen present mode. FIFO is always available
+		 * @return The chosen present mode. FIFO is always available.
 		 */
 		static VkPresentModeKHR ChoosePresentMode(const std::vector<VkPresentModeKHR>& modes);
 
@@ -180,7 +176,7 @@ namespace roulette {
 		/**
 		 * @brief Release all resources
 		 */
-		void destroy();
+		void Destroy();
 
 		VulkanContext& _context;                                   ///< Owning context, not owned by Swapchain
 		GLFWwindow* _window;                                       ///< Window the swapchain presents to, not owned

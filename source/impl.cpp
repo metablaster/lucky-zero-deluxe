@@ -9,8 +9,8 @@
 /**
  * @file impl.cpp
  *
- * Compilation unit for implementation headers. Does NOT include the precompiled header,
- * because the implementation macros would invalidate it.
+ * Compilation unit for implementation headers.
+ * Does NOT include the precompiled header, because the implementation macros would invalidate it.
  * Copy the includes in precompiled header for these libraries here.
  */
 

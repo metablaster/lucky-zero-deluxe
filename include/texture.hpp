@@ -47,19 +47,13 @@ namespace roulette {
 		Texture(VkPhysicalDevice phy_device, VkDevice device,
 			VkCommandPool pool, VkQueue queue, const std::string& path);
 
-		/**
-		 * @brief Texture destructor
-		 */
+		/** @brief Texture destructor */
 		~Texture();
 
-		/**
-		 * @brief Copy constructor disabled
-		 */
+		/** @brief Copy constructor disabled */
 		Texture(const Texture&) = delete;
 
-		/**
-		 * @brief Copy assignment disabled
-		 */
+		/** @brief Copy assignment disabled */
 		Texture& operator=(const Texture&) = delete;
 
 		/**
@@ -156,17 +150,15 @@ namespace roulette {
 		 *                    VkMemoryRequirements::memoryTypeBits
 		 * @param props       Required memory property flags, such as host-visible or device-local
 		 * @return The index of a suitable memory type
-		 * 		   If no type matches, the function does not return a valid index,
+		 * 		   if no type matches, the function does not return a valid index,
 		 * 		   so the caller should treat that case as an error
 		 * @throw std::runtime_error on failure
 		 */
 		std::uint32_t FindMemoryType(
 			VkPhysicalDevice phy_device, std::uint32_t type_filter, VkMemoryPropertyFlags props);
 
-		/**
-		 * @brief Release all resources
-		 */
-		void destroy();
+		/** @brief Release all resources */
+		void Destroy();
 
 		VkDevice _device;                        ///< Logical device used to create and destroy the image, view, sampler, and memory
 		VkImage _image = VK_NULL_HANDLE;         ///< GPU image holding the decoded PNG pixels
