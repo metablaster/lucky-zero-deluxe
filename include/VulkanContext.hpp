@@ -147,6 +147,11 @@ namespace roulette {
 		/** @brief Release all resources */
 		void Destroy();
 
+		/*
+		 * Declared in construction order, Destroy() releases them in reverse
+		 */
+
+	private:
 		VkInstance _instance = VK_NULL_HANDLE;                      ///< Vulkan instance
 		VkDebugUtilsMessengerEXT _debug_messenger = VK_NULL_HANDLE; ///< Debug messenger, destroy before instance
 		VkSurfaceKHR _surface = VK_NULL_HANDLE;                     ///< Surface Vulkan renders to

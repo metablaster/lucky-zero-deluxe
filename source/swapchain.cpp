@@ -13,7 +13,7 @@
 
 #include "pch.hpp"           // Precompiled header
 
-#include "Swapchain.hpp"     // Main header
+#include "swapchain.hpp"     // Main header
 
 #include "VulkanContext.hpp" // VulkanContext
 #include "exception.hpp"     // vkException

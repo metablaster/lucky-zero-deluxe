@@ -41,7 +41,7 @@
 
 namespace roulette {
 	namespace {
-#ifdef ROULETE_DEBUG
+#ifdef ROULETTE_DEBUG
 		constexpr bool vk_enable_validation = true;
 #else
 		constexpr bool vk_enable_validation = false;
@@ -432,12 +432,8 @@ namespace roulette {
 
 	void VulkanContext::Destroy() {
 		if (_device != VK_NULL_HANDLE) {
-			const VkResult result = vkDeviceWaitIdle(_device);
-			if (result != VK_SUCCESS) {
-				std::cerr << "Failed to wait for device idle " << string_VkResult(result)
-						  << " " << std::source_location::current().function_name() << std::endl;
-			}
-
+			// Must call vkDeviceWaitIdle to flush any pending operations before destroying resources
+			// Done by VulkanRenderer::Destroy(), handle here if throwing outside ctor
 			if (_pipeline_cache != VK_NULL_HANDLE) {
 				SavePipelineCache();
 				vkDestroyPipelineCache(_device, _pipeline_cache, nullptr);

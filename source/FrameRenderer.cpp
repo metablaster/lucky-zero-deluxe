@@ -15,7 +15,7 @@
 
 #include "FrameRenderer.hpp"              // Main header
 
-#include "Swapchain.hpp"                  // Swapchain
+#include "swapchain.hpp"                  // Swapchain
 #include "VulkanContext.hpp"              // VulkanContext
 #ifdef ROULETTE_DEBUG
 	#include "color.hpp"                  // Color

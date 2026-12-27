@@ -412,6 +412,15 @@ namespace roulette {
 	}
 
 	void GuiRenderer::Destroy() {
+		// Must call vkDeviceWaitIdle to flush any pending operations before destroying resources
+		// ImGui is destroyed first thereore it must handle it
+		VkDevice device = _renderer.GetContext().GetDevice();
+		const VkResult result = vkDeviceWaitIdle(device);
+		if (result != VK_SUCCESS) {
+			std::cerr << "Failed to wait for device idle " << string_VkResult(result)
+					  << " " << std::source_location::current().function_name() << std::endl;
+		}
+
 		if (_imgui_initialized) {
 			ImGui_ImplVulkan_Shutdown();
 			_imgui_initialized = false;
@@ -425,7 +434,7 @@ namespace roulette {
 			_imgui_context_created = false;
 		}
 		if (_imgui_pool != VK_NULL_HANDLE) {
-			vkDestroyDescriptorPool(_renderer.GetContext().GetDevice(), _imgui_pool, nullptr);
+			vkDestroyDescriptorPool(device, _imgui_pool, nullptr);
 			_imgui_pool = VK_NULL_HANDLE;
 		}
 	}

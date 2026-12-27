@@ -7,7 +7,7 @@
  */
 
 /**
- * @file Swapchain.hpp
+ * @file swapchain.hpp
  * @brief Swapchain class declaration
  */
 

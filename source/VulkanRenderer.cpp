@@ -158,12 +158,11 @@ namespace roulette {
 	}
 
 	void VulkanRenderer::Destroy() {
-		if (_context) {
-			const VkResult result = vkDeviceWaitIdle(_context->GetDevice());
-			if (result != VK_SUCCESS) {
-				std::cerr << "Failed to wait for device idle " << string_VkResult(result)
-						  << " " << std::source_location::current().function_name() << std::endl;
-			}
+		// Must call vkDeviceWaitIdle to flush any pending operations before destroying resources
+		const VkResult result = vkDeviceWaitIdle(_context->GetDevice());
+		if (result != VK_SUCCESS) {
+			std::cerr << "Failed to wait for device idle " << string_VkResult(result)
+					  << " " << std::source_location::current().function_name() << std::endl;
 		}
 
 		// Reverse dependency order

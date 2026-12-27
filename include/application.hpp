@@ -10,20 +10,22 @@
  * @file application.hpp
  * @brief Application class declaration
  *
- * High level overview of the code structure
+ * High level overview of the code hierarchy, indicating who owns/does what (or should do)
  *
- * App
- *	- Window						(GLFW window, input state, framebuffer size, resize flag)
- *	- VulkanContext					(instance, surface, physical/logical device, queues, allocator)
- *	- VulkanRenderer				(frame orchestration: acquire, record, submit, present)
- *		- Swapchain					(images, views, framebuffers; recreated on resize)
- *		- ResourceManager/Assets	(Textures, sprite atlas, shared samplers, ImageController)
- *		- Pipeline(s)				(sprites, chips, table, font)
- *		- FontRenderer				(text rendering on table cells; name pending)
- *		- GuiRenderer				(ImGui init, NewFrame, draw data recorded last in the same pass)
+ * Application						(Top level class, runs the main loop)
+ *	- Window						(GLFW window, input state, framebuffer size/resize)
+ *	- VulkanRenderer				(Vulkan rendering on window surface)
+ *		- VulkanContext				(Instance, surface, physical/logical device, queues, allocator)
+ *		- Swapchain					(Images, views, framebuffers, recreated on resize)
+ *		- FrameRenderer				(Frame rendering, consider coupling into VulkanRenderer)
+ *		- TableRenderer				(Renders resizable table cels)
+ *		- ResourceManagers			(Texture, ImageSprite, shared samplers, ImageController)
+ *		- Pipelines					(ImagePipeline, table pipeline, font pipeline via FontRenderer)
+ *		- FontRenderer				(Text rendering on table cells)
+ *	- GuiRenderer					(ImGui init, NewFrame, draw data recorded last in the same pass)
  *	- Game							(Phase state machine, request queue, validates actions, resolves bets, pays out)
- *		- GameModel					(Player bankroll in integer units, BetBoard, phase, last result, RNG)
- *		- WheelController			(Wheel and ball animation; spinTo(result); reports when the spin finishes)
+ *		- GameModel					(Player bankroll in integer units, placed bets, phase, last result, RNG)
+ *		- WheelController			(Wheel and ball animation, SpinWheel, reports when the spin finishes)
  *		- Layouts					(TableLayout, ChipLayout, read state and push requests only)
  */
 
@@ -81,11 +83,11 @@ namespace roulette {
 		 */
 
 	private:
-		std::unique_ptr<Window> _window;
-		std::unique_ptr<VulkanRenderer> _vulkan_renderer;
-		std::unique_ptr<Game> _game;
-		std::unique_ptr<GuiRenderer> _gui_renderer;
-		bool _glfw_initialized = false;
+		std::unique_ptr<Window> _window;                  ///< Owning GLFW window
+		std::unique_ptr<VulkanRenderer> _vulkan_renderer; ///< Owning Vulkan renderer
+		std::unique_ptr<Game> _game;                      ///< Owning game state
+		std::unique_ptr<GuiRenderer> _gui_renderer;       ///< Owning ImGui renderer
+		bool _glfw_initialized = false;                   ///< Status about whether GLFW was initilized
 	};
 } // namespace roulette
 

@@ -499,6 +499,7 @@ namespace roulette {
 	}
 
 	void FontRenderer::CreatePipeline(VkRenderPass render_pass, VkPipelineCache pipeline_cache) {
+		// TODO: Should probably be separate FontPipeline class
 		VkDescriptorSetLayoutBinding binding{ };
 		binding.binding = 0;
 		binding.descriptorType = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER;

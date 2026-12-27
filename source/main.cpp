@@ -17,10 +17,6 @@
 #include "exception.hpp"   // vkException
 #include "log.hpp"         // log_warning
 
-#if !TEST_DECOUPLE
-	#include "window.hpp"
-#endif
-
 #ifndef GLFW_INCLUDE_VULKAN
 	#define GLFW_INCLUDE_VULKAN
 #endif
@@ -34,7 +30,6 @@
 using namespace roulette;
 
 int main(/* int argc, char* argv[] */) {
-#if !TEST_DECOUPLE
 	Application* app = nullptr;
 	int status = EXIT_FAILURE;
 
@@ -56,40 +51,4 @@ int main(/* int argc, char* argv[] */) {
 
 	delete app;
 	return status;
-
-#else
-	Window* window = nullptr;
-	int status = EXIT_FAILURE;
-
-	try {
-		if (glfwInit() != GLFW_TRUE) {
-			const char* description;
-			static_cast<void>(glfwGetError(&description));
-
-			if (description) {
-				throw std::runtime_error(std::string("Failed to init GLFW ") + description);
-			}
-
-			throw std::runtime_error("Failed to init GLFW");
-		}
-
-		window = new Window(Window::min_width, Window::min_height, "Lucky Zero Deluxe");
-		window->Run();
-		status = EXIT_SUCCESS;
-	} catch (const vkException& ex) {
-		std::cerr << ex.message() << std::endl;
-	} catch (const std::runtime_error& ex) {
-		std::cerr << ex.what() << std::endl;
-	} catch (const std::invalid_argument& ex) {
-		std::cerr << ex.what() << std::endl;
-	} catch (const std::out_of_range& ex) {
-		std::cerr << ex.what() << std::endl;
-	} catch (const std::logic_error& ex) {
-		std::cerr << ex.what() << std::endl;
-	}
-
-	delete window;
-	glfwTerminate();
-	return status;
-#endif
 }
