@@ -1025,7 +1025,10 @@
 					"${input:buildDir}/${input:defaultProjectName}.a",
 					"${input:buildDir}/${input:defaultProjectName}.so",
 					"${input:buildDir}/${input:defaultProjectName}",
-					"${input:shadersdir}/*.spv"
+					"${input:shadersdir}/*.spv",
+					"${workspaceFolder}/imgui.ini",
+					"${workspaceFolder}/pipeline_cache.bin",
+					"${workspaceFolder}/roulette.log"
 				]
 			},
 			"windows": {
@@ -1045,7 +1048,10 @@
 					"${input:buildDir}\\${input:defaultProjectName}.dll",
 					"${input:buildDir}\\${input:defaultProjectName}.pdb",
 					"${input:buildDir}\\${input:defaultProjectName}.exe",
-					"${input:shadersdir}\\*.spv"
+					"${input:shadersdir}\\*.spv",
+					"${workspaceFolder}\\imgui.ini",
+					"${workspaceFolder}\\pipeline_cache.bin",
+					"${workspaceFolder}\\roulette.log"
 				]
 			},
 			"runOptions": {
@@ -1067,7 +1073,10 @@
 					"-f",
 					"${input:intermediateDir}/*",
 					"${input:buildDir}/*",
-					"${input:shadersdir}/*.spv"
+					"${input:shadersdir}/*.spv",
+					"${workspaceFolder}/imgui.ini",
+					"${workspaceFolder}/pipeline_cache.bin",
+					"${workspaceFolder}/roulette.log"
 				]
 			},
 			"windows": {
@@ -1076,7 +1085,10 @@
 				"args": [
 					"${input:intermediateDir}\\*",
 					"${input:buildDir}\\*",
-					"${input:shadersdir}\\*.spv"
+					"${input:shadersdir}\\*.spv",
+					"${workspaceFolder}\\imgui.ini",
+					"${workspaceFolder}\\pipeline_cache.bin",
+					"${workspaceFolder}\\roulette.log"
 				]
 			},
 			"runOptions": {

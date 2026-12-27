@@ -16,6 +16,7 @@
 
 #include <vulkan/vulkan.h> // VkResult
 
+#include <source_location> // std::source_location
 #include <string>          // std::string
 
 namespace roulette {
@@ -28,14 +29,15 @@ namespace roulette {
 		std::string _message; ///< Exception message
 
 	public:
-		/** @brief Destructor */
-		~vkException() = default;
-
 		/** @brief Default constructor */
 		vkException() = delete;
 
 		/** @brief Construct from VkResult */
-		vkException(const std::string& message, const VkResult& result);
+		vkException(const std::string& message, const VkResult& result,
+			const std::source_location location = std::source_location::current());
+
+		/** @brief Destructor */
+		~vkException() = default;
 
 		/** @brief Copy constructor */
 		vkException(const vkException& other) = default;

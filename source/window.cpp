@@ -35,12 +35,14 @@
 #include <iterator>                           // std::size
 #include <optional>                           // std::nullopt
 #include <random>                             // std::random_device, std::mt19937, std::uniform_int_distribution
+#include <source_location>                    // std::source_location
 #include <stdexcept>                          // std::invalid_argument, std::runtime_error
 #include <utility>                            // std::move
 #include <variant>                            // std::get_if
 #include <vector>                             // std::vector
 
 namespace roulette {
+#if TEST_DECOUPLE
 	namespace {
 		constexpr float selected_chip_scale = 1.08F; ///< Size multiplier for the selected palette chip
 		constexpr float selected_chip_lift = 0.08F;  ///< Upward shift as a fraction of the chip height
@@ -62,9 +64,13 @@ namespace roulette {
 			};
 		}
 	} // namespace
+#endif
 
 	Window::Window(int width, int height, const std::string& title) {
-		if (!std::isfinite(ChipLayout::default_drop_speed) || ChipLayout::default_drop_speed <= 0.0F || !std::isfinite(ChipLayout::default_return_speed) || ChipLayout::default_return_speed <= 0.0F) {
+		if (!std::isfinite(ChipLayout::default_drop_speed) ||
+			ChipLayout::default_drop_speed <= 0.0F ||
+			!std::isfinite(ChipLayout::default_return_speed) ||
+			ChipLayout::default_return_speed <= 0.0F) {
 			throw std::invalid_argument("Chip drift speeds must be positive and finite");
 		}
 
@@ -85,9 +91,10 @@ namespace roulette {
 		}
 
 		glfwSetWindowUserPointer(_window, this);
-		glfwSetFramebufferSizeCallback(_window, [](GLFWwindow* window, int, int) {
-			static_cast<Window*>(glfwGetWindowUserPointer(window))->OnResize();
-		});
+		glfwSetFramebufferSizeCallback(_window, FramebufferResizeCallback);
+		// glfwSetFramebufferSizeCallback(_window, [](GLFWwindow* window, int, int) {
+		// 	static_cast<Window*>(glfwGetWindowUserPointer(window))->OnResize();
+		// });
 
 		SetWindowIcon("assets/icons/roulette_32x32.png");
 
@@ -96,6 +103,7 @@ namespace roulette {
 			GLFW_DONT_CARE,        // maximum width (no limit)
 			GLFW_DONT_CARE);       // maximum height (no limit)
 
+#if TEST_DECOUPLE
 		auto table_config = _table_layout.GetConfig();
 		// table_config.double_zero = true;
 		_table_layout.SetConfig(table_config);
@@ -178,12 +186,14 @@ namespace roulette {
 			Destroy();
 			throw;
 		}
+#endif
 	}
 
 	Window::~Window() {
 		Destroy();
 	}
 
+#if TEST_DECOUPLE
 	void Window::Run() {
 		try {
 			while (!glfwWindowShouldClose(_window)) {
@@ -194,8 +204,12 @@ namespace roulette {
 					RecordFrame(cmd, extent);
 				});
 
-				const bool needs_recreate = result == VK_ERROR_OUT_OF_DATE_KHR || result == VK_SUBOPTIMAL_KHR || _framebuffer_resized;
+				// const bool resized = ConsumeFramebufferResized();
+				const bool needs_recreate =
+					result == VK_ERROR_OUT_OF_DATE_KHR || result == VK_SUBOPTIMAL_KHR || _framebuffer_resized;
 
+				// Window was closed while minimized
+				// return !needs_recreate || RecreateSwapchain();
 				if (needs_recreate) {
 					_framebuffer_resized = false;
 					if (!RecreateSwapchain()) {
@@ -214,7 +228,7 @@ namespace roulette {
 			throw;
 		}
 	}
-
+#endif
 	bool Window::SetWindowIcon(const std::string& path) {
 		int img_width, img_height, channels;
 		unsigned char* pixels = stbi_load(path.c_str(), &img_width, &img_height, &channels, 4); // Force RGBA
@@ -232,7 +246,7 @@ namespace roulette {
 			return true;
 		}
 	}
-
+#if TEST_DECOUPLE
 	void Window::SpinWheel() {
 		if (!_wheel_controller) {
 			throw std::logic_error("Wheel controller is not initialized");
@@ -247,9 +261,9 @@ namespace roulette {
 			result = dist(gen);
 		}
 
-#ifdef ROULETTE_DEBUG
+	#ifdef ROULETTE_DEBUG
 		std::cout << "Spinning wheel to land on pocket " << result << std::endl;
-#endif
+	#endif
 		_wheel_controller->Spin(result);
 		_table_layout.SetWinningPocket(std::nullopt);
 		_spin_result = static_cast<Pocket>(result);
@@ -272,7 +286,26 @@ namespace roulette {
 		_wheel_config_error.clear();
 		_pending_wheel_definition = std::move(definition);
 	}
+#endif
+	int Window::ShouldClose() {
+		return glfwWindowShouldClose(_window);
+	}
 
+	void Window::PollEvents() {
+		glfwPollEvents();
+	}
+
+	bool Window::ConsumeFramebufferResized() noexcept {
+		const bool resized = _framebuffer_resized;
+		_framebuffer_resized = false;
+		return resized;
+	}
+
+	void Window::RequestClose() noexcept {
+		glfwSetWindowShouldClose(_window, GLFW_TRUE);
+	}
+
+#if TEST_DECOUPLE
 	void Window::ApplyPendingWheelDefinition() {
 		if (!_pending_wheel_definition) {
 			return;
@@ -408,11 +441,16 @@ namespace roulette {
 		_frame_renderer->Recreate();
 		return true;
 	}
-
+#endif
 	void Window::OnResize() {
 		_framebuffer_resized = true;
 	}
 
+	void Window::FramebufferResizeCallback(GLFWwindow* window, int, int) {
+		auto* self = static_cast<Window*>(glfwGetWindowUserPointer(window));
+		self->_framebuffer_resized = true;
+	}
+#if TEST_DECOUPLE
 	void Window::InitImGui() {
 		VkDevice device = _context->GetDevice();
 
@@ -886,12 +924,12 @@ namespace roulette {
 
 		_table_layout.SetHoveredBet(hovered_bet);
 	}
-
+#endif
 	void Window::glfwErrorCallback(int code, const char* description) {
 		// Can't throw exception in C callback
 		std::cerr << "GLFW error " << code << ": " << description << std::endl;
 	}
-
+#if TEST_DECOUPLE
 	void Window::ShutdownImGui() {
 		if (_imgui_initialized) {
 			ImGui_ImplVulkan_Shutdown();
@@ -905,8 +943,9 @@ namespace roulette {
 			_imgui_pool = VK_NULL_HANDLE;
 		}
 	}
-
+#endif
 	void Window::Destroy() {
+#if TEST_DECOUPLE
 		if (_context) {
 			const VkResult result = vkDeviceWaitIdle(_context->GetDevice());
 			if (result != VK_SUCCESS) {
@@ -932,7 +971,7 @@ namespace roulette {
 		_frame_renderer.reset();
 		_swapchain.reset();
 		_context.reset();
-
+#endif
 		if (_window != nullptr) {
 			glfwDestroyWindow(_window);
 			_window = nullptr;

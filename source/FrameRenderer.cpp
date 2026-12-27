@@ -27,6 +27,7 @@
 #include <cstdint>                        // std::uint32_t, std::uint64_t
 #include <iostream>                       // std::cerr, std::endl
 #include <limits>                         // std::numeric_limits
+#include <source_location>                // std::source_location
 #include <stdexcept>                      // std::runtime_error
 
 namespace roulette {
@@ -234,7 +235,8 @@ namespace roulette {
 
 		VkResult result = vkDeviceWaitIdle(device);
 		if (result != VK_SUCCESS) {
-			std::cerr << "Failed to wait for device idle " << string_VkResult(result) << std::endl;
+			std::cerr << "Failed to wait for device idle " << string_VkResult(result)
+					  << " " << std::source_location::current().function_name() << std::endl;
 		}
 
 		DestroyRenderFinishedSemaphores();

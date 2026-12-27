@@ -33,6 +33,7 @@
 #include <iterator>                       // std::istreambuf_iterator
 #include <optional>                       // std::optional
 #include <set>                            // std::set
+#include <source_location>                // std::source_location
 #include <stdexcept>                      // std::runtime_error
 #include <string>                         // std::string
 #include <system_error>                   // std::error_code
@@ -433,7 +434,8 @@ namespace roulette {
 		if (_device != VK_NULL_HANDLE) {
 			const VkResult result = vkDeviceWaitIdle(_device);
 			if (result != VK_SUCCESS) {
-				std::cerr << "Failed to wait for device idle " << string_VkResult(result) << std::endl;
+				std::cerr << "Failed to wait for device idle " << string_VkResult(result)
+						  << " " << std::source_location::current().function_name() << std::endl;
 			}
 
 			if (_pipeline_cache != VK_NULL_HANDLE) {

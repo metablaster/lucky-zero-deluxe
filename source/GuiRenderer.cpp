@@ -1,0 +1,432 @@
+/*
+ * Lucky Zero Deluxe - a roulette game
+ * This file is part of Lucky Zero Deluxe, see https://github.com/metablaster/lucky-zero-deluxe
+ * Released under the GPLv2, see https://github.com/metablaster/lucky-zero-deluxe/blob/master/LICENSE.md
+ *
+ * Copyright (C) 2026 metablaster zebal@protonmail.ch
+ */
+
+/**
+ * @file GuiRenderer.cpp
+ * @brief GuiRenderer class definition
+ */
+
+#include "pch.hpp"            // Precompiled header
+
+#include "GuiRenderer.hpp"    // Main header
+
+#include "VulkanRenderer.hpp" // VulkanRenderer
+#include "exception.hpp"      // vkException
+#include "game.hpp"           // Game
+#include "version.hpp"        // Project version
+#include "window.hpp"         // Window
+
+#ifndef GLFW_INCLUDE_VULKAN
+	#define GLFW_INCLUDE_VULKAN
+#endif
+#include <GLFW/glfw3.h>                       // TODO: Why?
+#include <imgui/backends/imgui_impl_glfw.h>   // ImGui_ImplGlfw_InitForVulkan
+#include <imgui/backends/imgui_impl_vulkan.h> // ImGui_ImplVulkan_Init
+#include <imgui/imgui.h>                      // ImGui API
+
+#include <iterator>                           // TODO: Why?
+#include <stdexcept>                          // std::invalid_argument, std::runtime_error
+
+namespace roulette {
+	GuiRenderer::GuiRenderer(Window& window, VulkanRenderer& renderer) :
+		_window(window),
+		_renderer(renderer) {
+		VulkanContext& context = renderer.GetContext();
+		const VkDevice device = context.GetDevice();
+
+		const VkDescriptorPoolSize pool_sizes[] = {
+			{ VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, 16 }
+		};
+
+		VkDescriptorPoolCreateInfo pool_info{ };
+		pool_info.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_POOL_CREATE_INFO;
+		pool_info.flags = VK_DESCRIPTOR_POOL_CREATE_FREE_DESCRIPTOR_SET_BIT;
+		pool_info.maxSets = 16;
+		pool_info.poolSizeCount = static_cast<std::uint32_t>(std::size(pool_sizes));
+		pool_info.pPoolSizes = pool_sizes;
+
+		const VkResult result = vkCreateDescriptorPool(device, &pool_info, nullptr, &_imgui_pool);
+		if (result != VK_SUCCESS) {
+			throw vkException("Failed to create ImGui descriptor pool", result);
+		}
+
+		IMGUI_CHECKVERSION();
+		ImGui::CreateContext();
+		_imgui_context_created = true;
+		ImGui::StyleColorsDark();
+
+		if (!ImGui_ImplGlfw_InitForVulkan(window.GetHandle(), true)) {
+			Destroy();
+			throw std::runtime_error("Failed to initialize ImGui GLFW backend");
+		}
+		_glfw_backend_initialized = true;
+
+		Swapchain& swapchain = renderer.GetSwapchain();
+		ImGui_ImplVulkan_InitInfo init_info{ };
+		init_info.Instance = context.GetInstance();
+		init_info.PhysicalDevice = context.GetPhysicalDevice();
+		init_info.Device = device;
+		init_info.QueueFamily = context.GetGraphicsFamily();
+		init_info.Queue = context.GetGraphicsQueue();
+		init_info.DescriptorPool = _imgui_pool;
+		init_info.MinImageCount = swapchain.GetImageCount();
+		init_info.ImageCount = swapchain.GetImageCount();
+		init_info.Subpass = 0;
+		init_info.MSAASamples = VK_SAMPLE_COUNT_1_BIT;
+
+		// Render pass survives swapchain recreation
+		_imgui_initialized = ImGui_ImplVulkan_Init(&init_info, swapchain.GetRenderPass());
+		if (!_imgui_initialized) {
+			throw std::runtime_error("Failed to initialize ImGui vulkan backend");
+		}
+	}
+
+	GuiRenderer::~GuiRenderer() {
+		Destroy();
+	}
+
+	void GuiRenderer::Render(VkCommandBuffer cmd, Game& game) {
+		ImGui_ImplVulkan_NewFrame();
+		ImGui_ImplGlfw_NewFrame();
+		ImGui::NewFrame();
+		RenderUI(game);
+		ImGui::Render();
+		ImGui_ImplVulkan_RenderDrawData(ImGui::GetDrawData(), cmd);
+	}
+
+	void GuiRenderer::SetMinImageCount(std::uint32_t count) {
+		ImGui_ImplVulkan_SetMinImageCount(count);
+	}
+
+	void GuiRenderer::RenderUI(Game& game) {
+		ImGuiViewport* viewport = ImGui::GetMainViewport();
+		const ImVec2 window_center(
+			viewport->WorkPos.x + viewport->WorkSize.x * 0.5F,
+			viewport->WorkPos.y + viewport->WorkSize.y * 0.5F);
+		WheelController& wheel = game.GetWheelController();
+
+		if (ImGui::BeginMainMenuBar()) {
+			if (ImGui::BeginMenu("File")) {
+				if (ImGui::MenuItem("Close")) {
+					_window.RequestClose();
+				}
+				if (ImGui::MenuItem("Spin", nullptr, false, !wheel.IsSpinning())) {
+					game.SpinWheel();
+				}
+				ImGui::EndMenu();
+			}
+
+			if (ImGui::BeginMenu("Settings")) {
+				if (ImGui::BeginMenu("Layout")) {
+					const bool american_layout = game.GetTableLayout().GetConfig().double_zero;
+					if (ImGui::MenuItem("European", nullptr, !american_layout) && american_layout) {
+						_show_wheel_config_window = false;
+						_wheel_config_error.clear();
+						game.SetWheelDefinition(WheelDefinition::DefaultFor(WheelLayout::European));
+					}
+					if (ImGui::MenuItem("American", nullptr, american_layout) && !american_layout) {
+						_show_wheel_config_window = false;
+						_wheel_config_error.clear();
+						game.SetWheelDefinition(WheelDefinition::DefaultFor(WheelLayout::American));
+					}
+					ImGui::EndMenu();
+				}
+				if (ImGui::BeginMenu("Wheel skin")) {
+					const bool is_american = game.GetTableLayout().GetConfig().double_zero;
+					const WheelSkin active_skin = wheel.GetSkin();
+					if (ImGui::BeginMenu("European", !is_american)) {
+						if (ImGui::MenuItem("Black (default)", nullptr,
+								active_skin == WheelSkin::EuropeanBlack)) {
+							_show_wheel_config_window = false;
+							_wheel_config_error.clear();
+							game.SetWheelDefinition(WheelDefinition::EuropeanBlack());
+						}
+						if (ImGui::MenuItem("Silver", nullptr,
+								active_skin == WheelSkin::EuropeanSilver)) {
+							_show_wheel_config_window = false;
+							_wheel_config_error.clear();
+							game.SetWheelDefinition(WheelDefinition::EuropeanSilver());
+						}
+						if (ImGui::MenuItem("Wood", nullptr,
+								active_skin == WheelSkin::EuropeanWood)) {
+							_show_wheel_config_window = false;
+							_wheel_config_error.clear();
+							game.SetWheelDefinition(WheelDefinition::EuropeanWood());
+						}
+						ImGui::EndMenu();
+					}
+					if (ImGui::BeginMenu("American", is_american)) {
+						if (ImGui::MenuItem("Wood 2 (default)", nullptr,
+								active_skin == WheelSkin::AmericanWood2)) {
+							_show_wheel_config_window = false;
+							_wheel_config_error.clear();
+							game.SetWheelDefinition(WheelDefinition::AmericanWood2());
+						}
+						if (ImGui::MenuItem("Wood", nullptr,
+								active_skin == WheelSkin::AmericanWood)) {
+							_show_wheel_config_window = false;
+							_wheel_config_error.clear();
+							game.SetWheelDefinition(WheelDefinition::AmericanWood());
+						}
+						ImGui::EndMenu();
+					}
+					ImGui::EndMenu();
+				}
+				if (ImGui::BeginMenu("Table skin", false)) {
+					ImGui::EndMenu();
+				}
+				if (ImGui::BeginMenu("Debug")) {
+					if (ImGui::MenuItem("Frame Rate", nullptr, _show_debug_window)) {
+						_show_debug_window = !_show_debug_window;
+					}
+					if (ImGui::MenuItem("Wheel configuration", nullptr,
+							_show_wheel_config_window)) {
+						_show_wheel_config_window = !_show_wheel_config_window;
+						if (_show_wheel_config_window) {
+							_wheel_config_draft = _wheel_config_has_opened ?
+													  wheel.GetConfig() :
+													  wheel.GetDefaultConfig();
+							_wheel_config_has_opened = true;
+							_wheel_config_error.clear();
+						}
+					}
+					ImGui::EndMenu();
+				}
+				ImGui::EndMenu();
+			}
+
+			if (ImGui::BeginMenu("Help")) {
+				if (ImGui::MenuItem("License")) {
+					_show_license_window = true;
+				}
+				if (ImGui::MenuItem("About")) {
+					_show_about_window = true;
+				}
+				ImGui::EndMenu();
+			}
+			ImGui::EndMainMenuBar();
+		}
+
+		if (_show_debug_window) {
+			ImGui::SetNextWindowPos(window_center, ImGuiCond_FirstUseEver, ImVec2(0.5F, 0.5F));
+			if (ImGui::Begin("Debug", &_show_debug_window)) {
+				ImGui::Text("Framerate: %.1f FPS", ImGui::GetIO().Framerate);
+			}
+			ImGui::End();
+		}
+
+		if (_show_wheel_config_window) {
+			ImGui::SetNextWindowPos(window_center, ImGuiCond_FirstUseEver, ImVec2(0.5F, 0.5F));
+			ImGui::SetNextWindowSize(ImVec2(770.0F, 530.0F), ImGuiCond_FirstUseEver);
+			if (ImGui::Begin("Wheel Configuration", &_show_wheel_config_window)) {
+				const auto float_slider_row =
+					[this](const char* label, const char* id, float& value,
+						float min_value, float max_value, const char* format) {
+					ImGui::TableNextRow();
+					ImGui::TableNextColumn();
+					ImGui::TextUnformatted(label);
+					ImGui::TableNextColumn();
+					ImGui::SetNextItemWidth(-112.0F);
+					bool changed = ImGui::SliderFloat(id, &value, min_value, max_value, format);
+					ImGui::SameLine();
+					ImGui::PushID(id);
+					ImGui::SetNextItemWidth(104.0F);
+					changed |= ImGui::InputFloat("##ManualValue", &value, 0.0F, 0.0F, format);
+					ImGui::PopID();
+					if (changed) {
+						_wheel_config_error.clear();
+					}
+					return changed;
+				};
+
+				const auto direction_slider_row =
+					[this](const char* label, const char* id, float& direction) {
+					int direction_index = direction > 0.0F ? 1 : 0;
+					ImGui::TableNextRow();
+					ImGui::TableNextColumn();
+					ImGui::TextUnformatted(label);
+					ImGui::TableNextColumn();
+					ImGui::SetNextItemWidth(-1.0F);
+					if (ImGui::SliderInt(id, &direction_index, 0, 1,
+							direction_index == 0 ? "Counterclockwise (-1)" : "Clockwise (+1)")) {
+						direction = direction_index == 0 ? -1.0F : 1.0F;
+						_wheel_config_error.clear();
+					}
+				};
+
+				if (ImGui::BeginTable("WheelConfigTable", 2,
+						ImGuiTableFlags_BordersInnerV | ImGuiTableFlags_RowBg | ImGuiTableFlags_ScrollY | ImGuiTableFlags_SizingStretchProp,
+						ImVec2(0.0F, 460.0F))) {
+					ImGui::TableSetupColumn("Configuration",
+						ImGuiTableColumnFlags_WidthFixed, 250.0F);
+					ImGui::TableSetupColumn("Value", ImGuiTableColumnFlags_WidthStretch);
+
+					(void) float_slider_row("Center X in right margin", "##WheelCenterX",
+						_wheel_config_draft.center_x_in_right_margin_fraction, 0.0F, 1.0F, "%.3f");
+					(void) float_slider_row("Center Y in window", "##WheelCenterY",
+						_wheel_config_draft.center_y_in_window_fraction, 0.0F, 1.0F, "%.3f");
+					(void) float_slider_row("Wheel diameter fraction", "##WheelDiameter",
+						_wheel_config_draft.diameter_in_right_margin_fraction, 0.01F, 1.0F, "%.3f");
+					(void) float_slider_row("Rotor diameter fraction (0 = auto)", "##RotorDiameter",
+						_wheel_config_draft.rotor_diameter_fraction, 0.0F, 1.0F, "%.3f");
+					(void) float_slider_row("Rotor center X offset fraction", "##RotorOffsetX",
+						_wheel_config_draft.rotor_offset_x_fraction, -0.5F, 0.5F, "%.3f");
+					(void) float_slider_row("Rotor center Y offset fraction", "##RotorOffsetY",
+						_wheel_config_draft.rotor_offset_y_fraction, -0.5F, 0.5F, "%.3f");
+					ImGui::TableNextRow();
+					ImGui::TableNextColumn();
+					ImGui::TextUnformatted("Ball initially visible");
+					ImGui::TableNextColumn();
+					if (ImGui::Checkbox("##BallInitiallyVisible",
+							&_wheel_config_draft.ball_initially_visible)) {
+						_wheel_config_error.clear();
+					}
+					ImGui::TableNextRow();
+					ImGui::TableNextColumn();
+					ImGui::TextUnformatted("Reset to start position on apply");
+					ImGui::TableNextColumn();
+					if (ImGui::Checkbox("##ResetToStartPosition",
+							&_wheel_config_draft.reset_to_start_position)) {
+						_wheel_config_error.clear();
+					}
+					(void) float_slider_row("Ball start radius fraction", "##BallStartRadius",
+						_wheel_config_draft.ball_start_radius_fraction, 0.001F, 0.5F, "%.3f");
+					(void) float_slider_row("Ball end radius fraction", "##BallEndRadius",
+						_wheel_config_draft.ball_end_radius_fraction, 0.0F, 0.5F, "%.3f");
+					(void) float_slider_row("Ball size fraction", "##BallSize",
+						_wheel_config_draft.ball_size_fraction, 0.001F, 1.0F, "%.3f");
+					(void) float_slider_row("Zero pocket angle (degrees)", "##ZeroPocketAngle",
+						_wheel_config_draft.zero_pocket_angle_degrees, -360.0F, 360.0F, "%.1f");
+					(void) float_slider_row("Ball start angle (degrees)", "##BallStartAngle",
+						_wheel_config_draft.ball_start_angle_degrees, -360.0F, 360.0F, "%.1f");
+					(void) float_slider_row("Rotor initial speed", "##RotorInitialSpeed",
+						_wheel_config_draft.rotor_initial_speed, 0.01F, 50.0F, "%.2f");
+					(void) float_slider_row("Rotor deceleration", "##RotorDeceleration",
+						_wheel_config_draft.rotor_deceleration, 0.01F, 20.0F, "%.2f");
+					(void) float_slider_row("Ball initial speed", "##BallInitialSpeed",
+						_wheel_config_draft.ball_initial_speed, 0.01F, 50.0F, "%.2f");
+					(void) float_slider_row("Ball deceleration", "##BallDeceleration",
+						_wheel_config_draft.ball_deceleration, 0.01F, 20.0F, "%.2f");
+					direction_slider_row("Rotor direction", "##RotorDirection",
+						_wheel_config_draft.rotor_direction);
+					direction_slider_row("Ball direction", "##BallDirection",
+						_wheel_config_draft.ball_direction);
+
+					ImGui::TableNextRow();
+					ImGui::TableNextColumn();
+					ImGui::TextUnformatted("Forced spin number (-1 = random)");
+					ImGui::TableNextColumn();
+					const int max_spin_number = wheel.GetLayout() == WheelLayout::American ? 37 : 36;
+					ImGui::SetNextItemWidth(-112.0F);
+					bool spin_number_changed = ImGui::SliderInt("##DebugSpinNumber",
+						&_wheel_config_draft.debug_spin_number, -1, max_spin_number, "%d");
+					ImGui::SameLine();
+					ImGui::PushID("##DebugSpinNumber");
+					ImGui::SetNextItemWidth(104.0F);
+					spin_number_changed |= ImGui::InputInt(
+						"##ManualValue", &_wheel_config_draft.debug_spin_number, 0, 0);
+					ImGui::PopID();
+					if (spin_number_changed) {
+						_wheel_config_error.clear();
+					}
+					ImGui::EndTable();
+				}
+
+				if (!_wheel_config_error.empty()) {
+					ImGui::TextColored(ImVec4(1.0F, 0.35F, 0.35F, 1.0F),
+						"%s", _wheel_config_error.c_str());
+				}
+				if (ImGui::Button("OK")) {
+					try {
+						wheel.SetConfig(_wheel_config_draft);
+						_wheel_config_draft.reset_to_start_position = false;
+						_wheel_config_error.clear();
+						_show_wheel_config_window = false;
+					} catch (const std::invalid_argument& error) {
+						_wheel_config_error = error.what();
+					} catch (const std::logic_error& error) {
+						_wheel_config_error = error.what();
+					}
+				}
+				ImGui::SameLine();
+				if (ImGui::Button("Apply")) {
+					try {
+						wheel.SetConfig(_wheel_config_draft);
+						_wheel_config_draft.reset_to_start_position = false;
+						_wheel_config_error.clear();
+					} catch (const std::invalid_argument& error) {
+						_wheel_config_error = error.what();
+					} catch (const std::logic_error& error) {
+						_wheel_config_error = error.what();
+					}
+				}
+				ImGui::SameLine();
+				if (ImGui::Button("Default")) {
+					_wheel_config_draft = wheel.GetDefaultConfig();
+					_wheel_config_error.clear();
+				}
+				ImGui::SameLine();
+				if (ImGui::Button("Cancel")) {
+					_wheel_config_error.clear();
+					_show_wheel_config_window = false;
+				}
+			}
+			ImGui::End();
+		}
+
+		if (_show_license_window) {
+			ImGui::SetNextWindowPos(window_center, ImGuiCond_FirstUseEver, ImVec2(0.5F, 0.5F));
+			ImGui::SetNextWindowSize(ImVec2(620.0F, 186.0F), ImGuiCond_FirstUseEver);
+			if (ImGui::Begin("License", &_show_license_window)) {
+				static char license_text[] =
+					"Lucky Zero Deluxe is licensed under the GNU General Public License, version 2\n"
+					"see: https://github.com/metablaster/lucky-zero-deluxe/blob/master/LICENSE.md\n\n"
+					"Copyright (C) 2026 metablaster zebal@protonmail.ch\n\n"
+					"Fonts, images and various other assets have their own license\n"
+					"see: https://github.com/metablaster/lucky-zero-deluxe/blob/master/ASSETS_LICENSE.md\n";
+				ImGui::InputTextMultiline("##LicenseText", license_text, sizeof(license_text),
+					ImVec2(-1.0F, 150.0F), ImGuiInputTextFlags_ReadOnly);
+			}
+			ImGui::End();
+		}
+
+		if (_show_about_window) {
+			ImGui::SetNextWindowPos(window_center, ImGuiCond_FirstUseEver, ImVec2(0.5F, 0.5F));
+			ImGui::SetNextWindowSize(ImVec2(378.0F, 100.0F), ImGuiCond_FirstUseEver);
+			if (ImGui::Begin("About", &_show_about_window)) {
+				static std::string about_text =
+					"Lucky Zero Deluxe " + GetVersionString() +
+					"\nA roulette game with European and American layouts"
+					"\nLanguages used: C++, GLSL"
+					"\nLibraries used: GLFW, Vulkan, ImGui, stb";
+				ImGui::InputTextMultiline("##AboutText", about_text.data(), about_text.size() + 1,
+					ImVec2(-1.0F, 60.0F), ImGuiInputTextFlags_ReadOnly);
+			}
+			ImGui::End();
+		}
+	}
+
+	void GuiRenderer::Destroy() {
+		if (_imgui_initialized) {
+			ImGui_ImplVulkan_Shutdown();
+			_imgui_initialized = false;
+		}
+		if (_glfw_backend_initialized) {
+			ImGui_ImplGlfw_Shutdown();
+			_glfw_backend_initialized = false;
+		}
+		if (_imgui_context_created) {
+			ImGui::DestroyContext();
+			_imgui_context_created = false;
+		}
+		if (_imgui_pool != VK_NULL_HANDLE) {
+			vkDestroyDescriptorPool(_renderer.GetContext().GetDevice(), _imgui_pool, nullptr);
+			_imgui_pool = VK_NULL_HANDLE;
+		}
+	}
+} // namespace roulette

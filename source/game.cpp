@@ -1,0 +1,325 @@
+#include "game.hpp"
+/*
+ * Lucky Zero Deluxe - a roulette game
+ * This file is part of Lucky Zero Deluxe, see https://github.com/metablaster/lucky-zero-deluxe
+ * Released under the GPLv2, see https://github.com/metablaster/lucky-zero-deluxe/blob/master/LICENSE.md
+ *
+ * Copyright (C) 2026 metablaster zebal@protonmail.ch
+ */
+
+/**
+ * @file game.cpp
+ * @brief Game class definition
+ */
+
+#include "pch.hpp"            // Precompiled header
+
+#include "VulkanRenderer.hpp" // VulkanRenderer
+#include "game.hpp"           // Main header
+#include "window.hpp"         // Window
+
+#include <algorithm>          // std::find_if, std::min#include <cmath>     // std::isfinite
+#include <iostream>           // std::cerr, std::endl
+#include <random>             // std::random_device, std::mt19937, std::uniform_int_distribution
+#include <stdexcept>          // std::invalid_argument, std::runtime_error
+#include <utility>            // std::move
+#include <variant>            // std::get_if
+
+namespace roulette {
+	namespace {
+		/**
+		 * @brief Restricts chip bounds to the central area used for wager hit testing
+		 * @param bounds Full chip bounds in framebuffer pixels
+		 * @return Central hit-test bounds
+		 */
+		Rect GetChipHitBounds(const Rect& bounds) {
+			constexpr float chip_hit_ratio = 0.6F;                   ///< Fraction of the chip bounds used for hit testing
+			const float hit_width = bounds.width * chip_hit_ratio;   ///< Hit-test width in framebuffer pixels
+			const float hit_height = bounds.height * chip_hit_ratio; ///< Hit-test height in framebuffer pixels
+			return Rect{
+				bounds.x + (bounds.width - hit_width) * 0.5F,
+				bounds.y + (bounds.height - hit_height) * 0.5F,
+				hit_width,
+				hit_height
+			};
+		}
+	} // namespace
+
+	Game::Game(Window& window, VulkanRenderer& renderer) :
+		_window(window) {
+		if (!std::isfinite(ChipLayout::default_drop_speed) ||
+			ChipLayout::default_drop_speed <= 0.0F ||
+			!std::isfinite(ChipLayout::default_return_speed) ||
+			ChipLayout::default_return_speed <= 0.0F) {
+			throw std::invalid_argument("Chip drift speeds must be positive and finite");
+		}
+
+		const auto table_config = _table_layout.GetConfig();
+		_table_layout.SetConfig(table_config);
+
+		VulkanContext& context = renderer.GetContext();
+		ImagePipeline& image_pipeline = renderer.GetImagePipeline();
+
+		_wheel_controller.emplace(context.GetPhysicalDevice(), context.GetDevice(),
+			context.GetCommandPool(), context.GetGraphicsQueue(), image_pipeline,
+			WheelDefinition::DefaultFor(table_config.double_zero ?
+											WheelLayout::American :
+											WheelLayout::European));
+		_chip_layout.emplace(context.GetPhysicalDevice(), context.GetDevice(),
+			context.GetCommandPool(), context.GetGraphicsQueue(), image_pipeline,
+			ChipLayout::default_spacing, ChipLayout::default_drop_speed,
+			ChipLayout::default_return_speed);
+	}
+
+	Game::~Game() {
+		Destroy();
+	}
+
+	void Game::UpdateFrame(VkExtent2D extent) {
+		ApplyPendingWheelDefinition();
+		_table_layout.Rebuild(static_cast<float>(extent.width), static_cast<float>(extent.height));
+
+		const auto& bet_spots = _table_layout.GetBetSpots();
+		_wager_bounds.clear();
+		_wager_bounds.reserve(bet_spots.size());
+		for (const BetSpot& bet_spot : bet_spots) {
+			_wager_bounds.push_back(bet_spot.hit_bounds);
+		}
+
+		const auto one_pocket = std::find_if(_table_layout.GetCells().begin(),
+			_table_layout.GetCells().end(), [](const TableCell& cell) {
+			const auto* pocket = std::get_if<Pocket>(&cell.GetId());
+			return pocket != nullptr && *pocket == Pocket::One;
+		});
+		if (one_pocket == _table_layout.GetCells().end()) {
+			throw std::runtime_error("Roulette layout does not contain pocket 1");
+		}
+
+		const Rect& pocket_bounds = one_pocket->GetBounds();
+		_chip_display_height = ChipLayout::chip_scale *
+							   std::min(pocket_bounds.width, pocket_bounds.height);
+		_chip_layout->Layout(static_cast<float>(extent.width),
+			static_cast<float>(extent.height), _table_layout.GetConfig().margin_bottom,
+			_chip_display_height, extent);
+		_wheel_controller->Layout(extent, _table_layout.GetConfig().margin_right);
+		_wheel_controller->Update(WheelController::Clock::now());
+
+		if (_spin_result && !_winning_highlight_active && _wheel_controller->HasBallLanded()) {
+			_table_layout.SetWinningPocket(_spin_result);
+			_winning_highlight_active = true;
+		}
+
+		if (_wager_interaction_locked) {
+			_table_layout.SetHoveredBet(std::nullopt);
+		} else {
+			UpdateChipDrag(extent);
+		}
+
+		const auto drift_time = ChipLayout::DriftClock::now();
+		_chip_layout->AdvanceDrifts(drift_time, extent, _wager_bounds);
+
+		if (_spin_result && _winning_highlight_active && _table_layout.IsWinningHighlightComplete()) {
+			_chip_layout->ResolveWinningBets(*_spin_result, bet_spots,
+				_chip_display_height, extent, drift_time,
+				_dragged_placed_chip_index, _dragged_chip_bounds);
+			_dragged_chip_index.reset();
+			_dragged_placed_chip_index.reset();
+			_dragged_chip_bounds = { };
+			_image_controller.Reset(glfwGetMouseButton(_window.GetHandle(),
+										GLFW_MOUSE_BUTTON_LEFT) == GLFW_PRESS);
+			_table_layout.SetHoveredBet(std::nullopt);
+			_table_layout.SetWinningPocket(std::nullopt);
+			_spin_result.reset();
+			_winning_highlight_active = false;
+		}
+
+		if (_wager_interaction_locked && !_spin_result && !_chip_layout->HasDriftingChips()) {
+			_wager_interaction_locked = false;
+			_image_controller.Reset(glfwGetMouseButton(_window.GetHandle(),
+										GLFW_MOUSE_BUTTON_LEFT) == GLFW_PRESS);
+		}
+	}
+
+	void Game::SpinWheel() {
+		int result = _wheel_controller->GetConfig().debug_spin_number;
+		if (result == -1) {
+			const int end = _table_layout.GetConfig().double_zero ? 37 : 36;
+			static std::random_device random_device;
+			static std::mt19937 generator(random_device());
+			std::uniform_int_distribution<int> distribution(0, end);
+			result = distribution(generator);
+		}
+
+#ifdef ROULETTE_DEBUG
+		std::cout << "Spinning wheel to land on pocket " << result << std::endl;
+#endif
+
+		_wheel_controller->Spin(result);
+		_table_layout.SetWinningPocket(std::nullopt);
+		_spin_result = static_cast<Pocket>(result);
+		_winning_highlight_active = false;
+		_wager_interaction_locked = true;
+		_dragged_chip_index.reset();
+		_dragged_placed_chip_index.reset();
+		_dragged_chip_bounds = { };
+		_image_controller.Reset(
+			glfwGetMouseButton(_window.GetHandle(), GLFW_MOUSE_BUTTON_LEFT) == GLFW_PRESS);
+		_table_layout.SetHoveredBet(std::nullopt);
+	}
+
+	void Game::SetWheelDefinition(WheelDefinition definition) {
+		_pending_wheel_definition = std::move(definition);
+	}
+
+	void Game::ClearChipBets() {
+		_chip_layout->ClearTableChips();
+		_dragged_chip_index.reset();
+		_dragged_placed_chip_index.reset();
+		_dragged_chip_bounds = { };
+		_image_controller.Reset();
+		_table_layout.SetHoveredBet(std::nullopt);
+	}
+
+	void Game::ApplyPendingWheelDefinition() {
+		if (!_pending_wheel_definition) {
+			return;
+		}
+
+		WheelDefinition definition = std::move(*_pending_wheel_definition);
+		_pending_wheel_definition.reset();
+		const bool american_layout = definition.layout == WheelLayout::American;
+		_wheel_controller->SetWheel(std::move(definition));
+		_spin_result.reset();
+		_winning_highlight_active = false;
+		_wager_interaction_locked = false;
+		_dragged_chip_index.reset();
+		_dragged_placed_chip_index.reset();
+		_dragged_chip_bounds = { };
+		_image_controller.Reset(
+			glfwGetMouseButton(_window.GetHandle(), GLFW_MOUSE_BUTTON_LEFT) == GLFW_PRESS);
+		_table_layout.SetWinningPocket(std::nullopt);
+
+		auto table_config = _table_layout.GetConfig();
+		if (table_config.double_zero != american_layout) {
+			table_config.double_zero = american_layout;
+			_table_layout.SetConfig(table_config);
+			ClearChipBets();
+		}
+	}
+
+	void Game::UpdateChipDrag(VkExtent2D extent) {
+		double cursor_x_window = 0.0;
+		double cursor_y_window = 0.0;
+		glfwGetCursorPos(_window.GetHandle(), &cursor_x_window, &cursor_y_window);
+
+		int window_width = 0;
+		int window_height = 0;
+		glfwGetWindowSize(_window.GetHandle(), &window_width, &window_height);
+		const bool pressed = glfwGetMouseButton(
+								 _window.GetHandle(), GLFW_MOUSE_BUTTON_LEFT) == GLFW_PRESS;
+
+		if (window_width == 0 || window_height == 0 || extent.width == 0 || extent.height == 0) {
+			_dragged_chip_index.reset();
+			_dragged_placed_chip_index.reset();
+			_dragged_chip_bounds = { };
+			_image_controller.Reset(pressed);
+			_table_layout.SetHoveredBet(std::nullopt);
+			return;
+		}
+
+		const float ndc_x = static_cast<float>(2.0 * cursor_x_window / window_width - 1.0);
+		const float ndc_y = static_cast<float>(2.0 * cursor_y_window / window_height - 1.0);
+		const float cursor_x = (ndc_x + 1.0F) * 0.5F * static_cast<float>(extent.width);
+		const float cursor_y = (ndc_y + 1.0F) * 0.5F * static_cast<float>(extent.height);
+
+		std::vector<ImageTarget> targets;
+		targets.reserve(ChipLayout::chip_count + _chip_layout->GetPlacedChipCount());
+		for (std::size_t index = 0; index < ChipLayout::chip_count; ++index) {
+			ImageSprite& sprite = _chip_layout->GetSprite(index);
+			targets.push_back({ index, &sprite, sprite.GetDisplayBounds(extent),
+				true, true, true });
+		}
+		for (std::size_t index = 0; index < _chip_layout->GetPlacedChipCount(); ++index) {
+			const std::size_t denomination = _chip_layout->GetPlacedChipDenomination(index);
+			ImageSprite& sprite = _chip_layout->GetSprite(denomination);
+			targets.push_back({ ChipLayout::chip_count + index, &sprite,
+				_chip_layout->GetPlacedChipBounds(index, _chip_display_height, _wager_bounds),
+				true, true, true });
+		}
+
+		const ImageControllerFrame interaction = _image_controller.Update(targets,
+			cursor_x, cursor_y, pressed, ImGui::GetIO().WantCaptureMouse);
+		const ImageInteractionEvent* event = interaction.event ? &*interaction.event : nullptr;
+		if (event && event->type == ImageInteractionEvent::Type::Pressed) {
+			if (event->target_id < ChipLayout::chip_count) {
+				_selected_chip_index = event->target_id;
+			}
+			_drag_anchor_x =
+				2.0F * (event->bounds.x + event->bounds.width * 0.5F) / static_cast<float>(extent.width) - 1.0F - ndc_x;
+			_drag_anchor_y =
+				2.0F * (event->bounds.y + event->bounds.height * 0.5F) / static_cast<float>(extent.height) - 1.0F - ndc_y;
+		} else if (event && event->type == ImageInteractionEvent::Type::DragStarted) {
+			if (event->target_id < ChipLayout::chip_count) {
+				_dragged_chip_index = event->target_id;
+			} else {
+				_dragged_placed_chip_index = event->target_id - ChipLayout::chip_count;
+			}
+		}
+
+		std::optional<std::size_t> hovered_bet;
+		if (_dragged_chip_index || _dragged_placed_chip_index) {
+			const std::size_t denomination = _dragged_placed_chip_index ?
+												 _chip_layout->GetPlacedChipDenomination(*_dragged_placed_chip_index) :
+												 *_dragged_chip_index;
+			ImageSprite& sprite = _chip_layout->GetSprite(denomination);
+			const float center_x = cursor_x +
+								   _drag_anchor_x *
+								   0.5F *
+								   static_cast<float>(extent.width);
+			const float center_y = cursor_y +
+								   _drag_anchor_y *
+								   0.5F *
+								   static_cast<float>(extent.height);
+			_dragged_chip_bounds = sprite.GetDisplayBoundsAt(
+				center_x, center_y, _chip_display_height);
+			hovered_bet = _table_layout.BetSpotAt(GetChipHitBounds(_dragged_chip_bounds));
+
+			if (event && event->type == ImageInteractionEvent::Type::DragReleased) {
+				const Rect destination_bounds = hovered_bet ?
+													_table_layout.GetBetSpots()[*hovered_bet].hit_bounds :
+													sprite.GetDisplayBounds(extent);
+				if (_dragged_placed_chip_index) {
+					_chip_layout->StartPlacedChipDrift(*_dragged_placed_chip_index,
+						_dragged_chip_bounds, destination_bounds, hovered_bet, extent,
+						ChipLayout::DriftClock::now());
+					_dragged_placed_chip_index.reset();
+				} else {
+					_chip_layout->StartDrift(*_dragged_chip_index, _dragged_chip_bounds,
+						destination_bounds, hovered_bet, extent, ChipLayout::DriftClock::now());
+					_dragged_chip_index.reset();
+				}
+				_dragged_chip_bounds = { };
+			}
+		}
+
+		const bool drag_released = event &&
+								   event->type == ImageInteractionEvent::Type::DragReleased;
+		const bool clicked_placed_chip = event &&
+										 event->type == ImageInteractionEvent::Type::Clicked &&
+										 event->target_id >= ChipLayout::chip_count;
+		if (!_dragged_chip_index && !_dragged_placed_chip_index && !drag_released && !interaction.target_active && _selected_chip_index && !ImGui::GetIO().WantCaptureMouse) {
+			hovered_bet = _table_layout.BetSpotAt(cursor_x, cursor_y);
+			if (((interaction.just_pressed && event == nullptr) || clicked_placed_chip) &&
+				hovered_bet) {
+				_chip_layout->PlaceChip(*_selected_chip_index, *hovered_bet);
+			}
+		} else if (!_dragged_chip_index && !_dragged_placed_chip_index && !drag_released) {
+			hovered_bet.reset();
+		}
+
+		_table_layout.SetHoveredBet(hovered_bet);
+	}
+
+	void Game::Destroy() {
+	}
+} // namespace roulette

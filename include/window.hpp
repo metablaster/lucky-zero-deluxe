@@ -21,10 +21,10 @@
 #include "ImagePipeline.hpp"   // ImagePipeline
 #include "QuadMesh.hpp"        // QuadMesh
 #include "Swapchain.hpp"       // Swapchain
-#include "TableLayout.hpp"     // TableLayout
+#include "TableLayout.hpp"     // TableLayout, Rect, Pocket
 #include "TableRenderer.hpp"   // TableRenderer
 #include "VulkanContext.hpp"   // VulkanContext
-#include "WheelController.hpp" // WheelController
+#include "WheelController.hpp" // WheelController, WheelDefinition
 #include "pipeline.hpp"        // Pipeline
 
 #include <vulkan/vulkan.h>     // Vulkan API
@@ -33,6 +33,8 @@
 #include <optional>            // std::optional
 #include <string>              // std::string
 #include <vector>              // std::vector
+
+#define TEST_DECOUPLE 0
 
 struct GLFWwindow;
 
@@ -72,11 +74,13 @@ namespace roulette {
 		 */
 		Window& operator=(const Window&) = delete;
 
+#if TEST_DECOUPLE
 		/**
 		 * @brief Runs the main loop until the window is closed
 		 * @throw vkException on unrecoverable Vulkan failure
 		 */
 		void Run();
+#endif
 
 		static constexpr int min_width = 1'400; ///< Minimum window width in pixels
 		static constexpr int min_height = 600;  ///< Minimum window height in pixels
@@ -90,6 +94,7 @@ namespace roulette {
 		 */
 		bool SetWindowIcon(const std::string& path);
 
+#if TEST_DECOUPLE
 		/**
 		 * @brief Starts a non-blocking wheel spin that lands on the requested number
 		 * @param number Pocket value (0-36, or 37 for American double zero)
@@ -100,8 +105,25 @@ namespace roulette {
 
 		/** @brief Selects wheel art and pocket layout, keeping the table layout in sync */
 		void SetWheelDefinition(WheelDefinition definition);
+#endif
+
+		/** @brief Returns the value of the close flag of this window */
+		[[nodiscard]] int ShouldClose();
+
+		/** @brief Returns underlaying GLFW window handle */
+		[[nodiscard]] GLFWwindow* GetHandle() const noexcept {
+			return _window;
+		}
+
+		/** @brief Processes all pending events of this window */
+		void PollEvents();
+
+		[[nodiscard]] bool ConsumeFramebufferResized() noexcept;
+
+		void RequestClose() noexcept;
 
 	private:
+#if TEST_DECOUPLE
 		/**
 		 * @brief Records table, text, image, and UI draw commands inside the render pass
 		 * @param cmd Command buffer in recording state
@@ -114,10 +136,14 @@ namespace roulette {
 		 * @return false if the window was closed while waiting
 		 */
 		bool RecreateSwapchain();
+#endif
 
 		/** @brief Marks the swapchain as needing recreation */
 		void OnResize();
 
+		static void FramebufferResizeCallback(GLFWwindow* window, int width, int height);
+
+#if TEST_DECOUPLE
 		/** @brief Creates the ImGui context and Vulkan backend */
 		void InitImGui();
 
@@ -138,18 +164,25 @@ namespace roulette {
 		 */
 		void UpdateChipDrag(VkExtent2D extent, float chip_display_height,
 			const std::vector<Rect>& wager_bounds);
+#endif
 
 		/** @brief GLFW error callback */
 		static void glfwErrorCallback(int code, const char* description);
 
+#if TEST_DECOUPLE
 		/** @brief Destroys the ImGui backend and descriptor pool */
 		void ShutdownImGui();
+#endif
 
 		/** @brief Releases all resources, safe to call more than once */
 		void Destroy();
 
-		// Declared in construction order, Destroy() resets them in reverse
-		GLFWwindow* _window = nullptr;                            ///< Window the swapchain presents to
+		/*
+		 * Declared in construction order, Destroy() resets them in reverse
+		 */
+
+		GLFWwindow* _window = nullptr; ///< Window the swapchain presents to
+#if TEST_DECOUPLE
 		std::optional<VulkanContext> _context;                    ///< Owning context
 		std::optional<Swapchain> _swapchain;                      ///< Swapchain, destroy after image views and framebuffers
 		std::optional<FrameRenderer> _frame_renderer;             ///< Drives per-frame acquire, record, submit and present, destroy before the swapchain
@@ -171,7 +204,9 @@ namespace roulette {
 		bool _show_wheel_config_window = false;                   ///< Whether the wheel configuration window is open
 		bool _show_license_window = false;                        ///< Whether the license window is open
 		bool _show_about_window = false;                          ///< Whether the about window is open
-		bool _framebuffer_resized = false;                        ///< Whether the window was resized
+#endif
+		bool _framebuffer_resized = false; ///< Whether the window was resized
+#if TEST_DECOUPLE
 		bool _wheel_config_has_opened = false;                    ///< Whether the editor has been opened during this run
 		WheelConfig _wheel_config_draft{ };                       ///< Runtime wheel configuration being edited
 		std::string _wheel_config_error;                          ///< Validation or apply error shown in the editor
@@ -187,6 +222,7 @@ namespace roulette {
 		Rect _dragged_chip_bounds{ };                             ///< Current bounds of the chip being dragged
 		float _drag_anchor_x = 0.0F;                              ///< Cursor-to-chip-center offset in NDC
 		float _drag_anchor_y = 0.0F;                              ///< Cursor-to-chip-center offset in NDC
+#endif
 	};
 } // namespace roulette
 
