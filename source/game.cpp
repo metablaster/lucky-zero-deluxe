@@ -58,15 +58,13 @@ namespace roulette {
 		_table_layout.SetConfig(table_config);
 
 		VulkanContext& context = renderer.GetContext();
-		SpritePipeline& sprite_pipeline = renderer.GetSpritePipeline();
+		SpritePipeline& pipeline = renderer.GetSpritePipeline();
+		SpriteDescriptor& descriptor = renderer.GetSpriteDescriptor();
 
-		_wheel_controller.emplace(context.GetPhysicalDevice(), context.GetDevice(),
-			context.GetCommandPool(), context.GetGraphicsQueue(), sprite_pipeline,
-			WheelDefinition::DefaultFor(table_config.double_zero ?
-											WheelLayout::American :
-											WheelLayout::European));
-		_chip_layout.emplace(context.GetPhysicalDevice(), context.GetDevice(),
-			context.GetCommandPool(), context.GetGraphicsQueue(), sprite_pipeline,
+		_wheel_controller.emplace(context, descriptor, pipeline,
+			WheelDefinition::DefaultFor(table_config.double_zero ? WheelLayout::American : WheelLayout::European));
+
+		_chip_layout.emplace(context, descriptor, pipeline,
 			ChipLayout::default_spacing, ChipLayout::default_drop_speed,
 			ChipLayout::default_return_speed);
 	}
@@ -126,7 +124,7 @@ namespace roulette {
 			_dragged_placed_chip_index.reset();
 			_dragged_chip_bounds = { };
 			_sprite_controller.Reset(glfwGetMouseButton(_window.GetHandle(),
-										GLFW_MOUSE_BUTTON_LEFT) == GLFW_PRESS);
+										 GLFW_MOUSE_BUTTON_LEFT) == GLFW_PRESS);
 			_table_layout.SetHoveredBet(std::nullopt);
 			_table_layout.SetWinningPocket(std::nullopt);
 			_spin_result.reset();
@@ -136,7 +134,7 @@ namespace roulette {
 		if (_wager_interaction_locked && !_spin_result && !_chip_layout->HasDriftingChips()) {
 			_wager_interaction_locked = false;
 			_sprite_controller.Reset(glfwGetMouseButton(_window.GetHandle(),
-										GLFW_MOUSE_BUTTON_LEFT) == GLFW_PRESS);
+										 GLFW_MOUSE_BUTTON_LEFT) == GLFW_PRESS);
 		}
 	}
 

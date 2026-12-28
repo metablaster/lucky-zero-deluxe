@@ -14,13 +14,13 @@
 #ifndef SPRITE_PIPELINE_HPP
 #define SPRITE_PIPELINE_HPP
 
-#include "TableCell.hpp"   // Rect
-#include "pipeline.hpp"    // Pipeline
-#include "texture.hpp"     // Texture
+#include "SpriteDescriptor.hpp" // SpriteDescriptor
+#include "VulkanContext.hpp"    // VulkanContext
+#include "pipeline.hpp"         // Pipeline
 
-#include <vulkan/vulkan.h> // Vulkan API
+#include <vulkan/vulkan.h>      // Vulkan API
 
-#include <memory>          // std::unique_ptr
+#include <memory>               // std::unique_ptr
 
 namespace roulette {
 	/**
@@ -33,11 +33,11 @@ namespace roulette {
 	public:
 		/**
 		 * @brief Creates a shared image pipeline and its texture descriptor pool
-		 * @param device Logical Vulkan device used for all created resources
+		 * @param context
 		 * @param render_pass Render pass compatible with image rendering
-		 * @param pipeline_cache Cache used to create the graphics pipeline
+		 * @param descriptor Sprite descriptor
 		 */
-		SpritePipeline(VkDevice device, VkRenderPass render_pass, VkPipelineCache pipeline_cache);
+		SpritePipeline(VulkanContext& context, VkRenderPass render_pass, const SpriteDescriptor& descriptor);
 
 		/** @brief Destroys the pipeline and its descriptor resources */
 		~SpritePipeline();
@@ -65,16 +65,6 @@ namespace roulette {
 			return _pipeline_layout;
 		}
 
-		/** @brief Returns descriptor pool */
-		[[nodiscard]] VkDescriptorPool GetDescriptorPool() const noexcept {
-			return _descriptor_pool;
-		}
-
-		/** @brief Returns descriptor set layout */
-		[[nodiscard]] VkDescriptorSetLayout GetSetLayout() const noexcept {
-			return _descriptor_set_layout;
-		}
-
 	private:
 		/** @brief Releases Vulkan handles in dependency order */
 		void Destroy() noexcept;
@@ -84,11 +74,9 @@ namespace roulette {
 		 */
 
 	private:
-		VkDevice _device;                                              ///< Logical device owning these resources
-		VkDescriptorSetLayout _descriptor_set_layout = VK_NULL_HANDLE; ///< Shared sampler layout
-		VkPipelineLayout _pipeline_layout = VK_NULL_HANDLE;            ///< Shared push-constant and descriptor layout
-		VkDescriptorPool _descriptor_pool = VK_NULL_HANDLE;            ///< Pool for sprite texture sets
-		std::unique_ptr<Pipeline> _pipeline;                           ///< Single pipeline shared by all sprites
+		VulkanContext& _context;
+		VkPipelineLayout _pipeline_layout = VK_NULL_HANDLE; ///< Shared push-constant and descriptor layout
+		std::unique_ptr<Pipeline> _pipeline;                ///< Single pipeline shared by all sprites
 	};
 } // namespace roulette
 

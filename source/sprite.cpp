@@ -24,17 +24,26 @@
 #include <source_location>                // std::source_location
 
 namespace roulette {
-	Sprite::Sprite(VkDevice device, SpritePipeline& pipeline, const Texture& texture) :
+	Sprite::Sprite(VkDevice device, SpriteDescriptor& descriptor,
+		SpritePipeline& pipeline, const Texture& texture) :
 		_device(device),
+		_descriptor(descriptor),
 		_pipeline(pipeline),
-		_texture(texture),
-		_texture_set(CreateTextureSet(texture)),
-		_display_height_px(static_cast<float>(texture.GetHeight())) { }
+		_texture(texture) {
+		if (texture.GetDevice() != _device) {
+			throw std::invalid_argument("Image sprite texture belongs to a different Vulkan device");
+		}
+
+		_texture_set = _descriptor.AllocateDescriptorSet();
+		_descriptor.UpdateDescriptorSet(_texture_set, texture.GetSampler(), texture.GetView());
+		_display_height_px = static_cast<float>(texture.GetHeight());
+	}
 
 	Sprite::~Sprite() {
-		const VkResult result = FreeTextureSet(_texture_set);
+		const VkResult result = vkFreeDescriptorSets(
+			_device, _descriptor.GetDescriptorPool(), 1, &_texture_set);
 		if (result != VK_SUCCESS) {
-			std::cerr << "Failed to free image texture descriptor set " << string_VkResult(result)
+			std::cerr << "Failed to free texture descriptor set " << string_VkResult(result)
 					  << " " << std::source_location::current().function_name() << std::endl;
 		}
 	}
@@ -131,44 +140,5 @@ namespace roulette {
 		vkCmdPushConstants(cmd, _pipeline.GetLayout(), VK_SHADER_STAGE_VERTEX_BIT,
 			0, sizeof(push_constants), push_constants);
 		vkCmdDraw(cmd, 6, 1, 0, 0);
-	}
-
-	VkDescriptorSet Sprite::CreateTextureSet(const Texture& texture) {
-		if (texture.GetDevice() != _device) {
-			throw std::invalid_argument("Image sprite texture belongs to a different Vulkan device");
-		}
-
-		VkDescriptorSetLayout descriptor_set_layout = _pipeline.GetSetLayout();
-
-		VkDescriptorSetAllocateInfo allocate_info{ };
-		allocate_info.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_ALLOCATE_INFO;
-		allocate_info.descriptorPool = _pipeline.GetDescriptorPool();
-		allocate_info.descriptorSetCount = 1;
-		allocate_info.pSetLayouts = &descriptor_set_layout;
-
-		VkDescriptorSet set = VK_NULL_HANDLE;
-		const VkResult result = vkAllocateDescriptorSets(_device, &allocate_info, &set);
-		if (result != VK_SUCCESS) {
-			throw vkException("Failed to allocate image texture descriptor set", result);
-		}
-
-		VkDescriptorImageInfo image_info{ };
-		image_info.sampler = texture.GetSampler();
-		image_info.imageView = texture.GetView();
-		image_info.imageLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
-
-		VkWriteDescriptorSet write{ };
-		write.sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET;
-		write.dstSet = set;
-		write.dstBinding = 0;
-		write.descriptorCount = 1;
-		write.descriptorType = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER;
-		write.pImageInfo = &image_info;
-		vkUpdateDescriptorSets(_device, 1, &write, 0, nullptr);
-		return set;
-	}
-
-	VkResult Sprite::FreeTextureSet(VkDescriptorSet texture_set) noexcept {
-		return vkFreeDescriptorSets(_device, _pipeline.GetDescriptorPool(), 1, &texture_set);
 	}
 } // namespace roulette

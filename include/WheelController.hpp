@@ -14,17 +14,20 @@
 #ifndef WHEEL_CONTROLLER_HPP
 #define WHEEL_CONTROLLER_HPP
 
-#include "TableCell.hpp"   // Pocket
-#include "sprite.hpp"      // Sprite
-#include "texture.hpp"     // Texture
+#include "SpriteDescriptor.hpp" // SpriteDescriptor
+#include "SpritePipeline.hpp"   // SpritePipeline
+#include "TableCell.hpp"        // Pocket
+#include "VulkanContext.hpp"    // VulkanContext
+#include "sprite.hpp"           // Sprite
+#include "texture.hpp"          // Texture
 
-#include <vulkan/vulkan.h> // Vulkan API
+#include <vulkan/vulkan.h>      // Vulkan API
 
-#include <array>           // std::array
-#include <chrono>          // std::chrono::steady_clock
-#include <memory>          // std::unique_ptr
-#include <string>          // std::string
-#include <vector>          // std::vector
+#include <array>                // std::array
+#include <chrono>               // std::chrono::steady_clock
+#include <memory>               // std::unique_ptr
+#include <string>               // std::string
+#include <vector>               // std::vector
 
 namespace roulette {
 	/** @brief Standard roulette pocket arrangement used by a wheel definition */
@@ -128,18 +131,14 @@ namespace roulette {
 
 		/**
 		 * @brief Loads the selected wheel assets and prepares rendering state
-		 * @param physical_device Physical device used by texture uploads
-		 * @param device Logical device owning the wheel resources
-		 * @param command_pool Command pool used for texture uploads
-		 * @param graphics_queue Queue used for texture uploads
-		 * @param sprite_pipeline Shared pipeline that must outlive this controller
+		 * @param context
+		 * @param descriptor
+		 * @param pipeline
 		 * @param definition Art paths, pocket order, layout, and calibration data
 		 * @throw std::invalid_argument if the definition is invalid
 		 * @throw std::runtime_error or vkException if resources cannot be loaded
 		 */
-		WheelController(VkPhysicalDevice physical_device, VkDevice device,
-			VkCommandPool command_pool, VkQueue graphics_queue,
-			SpritePipeline& sprite_pipeline,
+		WheelController(VulkanContext& context, SpriteDescriptor& descriptor, SpritePipeline& pipeline,
 			WheelDefinition definition = WheelDefinition::DefaultFor(WheelLayout::European));
 
 		/** @brief Releases sprites and textures owned by this controller */
@@ -249,11 +248,10 @@ namespace roulette {
 		/** @brief Computes rotor angle after the configured constant deceleration */
 		[[nodiscard]] float RotorAngleAt(float elapsed_seconds) const noexcept;
 
-		VkPhysicalDevice _physical_device;                ///< Physical device used for texture uploads
-		VkDevice _device;                                 ///< Logical device owning textures
-		VkCommandPool _command_pool;                      ///< Command pool used for texture uploads
-		VkQueue _graphics_queue;                          ///< Queue used for texture uploads
-		SpritePipeline& _sprite_pipeline;                 ///< Shared renderer, must outlive this controller
+		VulkanContext& _context;
+		SpriteDescriptor& _descriptor;
+		SpritePipeline& _pipeline;                        ///< Shared renderer, must outlive this controller
+
 		WheelDefinition _definition;                      ///< Active wheel assets and calibration
 		WheelConfig _default_config{ };                   ///< Configuration supplied by the active wheel profile
 

@@ -15,6 +15,8 @@
 #define FONT_RENDERER_HPP
 
 #include "AllocatedBuffer.hpp" // AllocatedBuffer
+#include "FontDescriptor.hpp"  // FontDescriptor
+#include "FontPipeline.hpp"    // FontPipeline, FontDescriptor, TextVertex
 #include "TableCell.hpp"       // Rect // TODO: Decouple
 #include "VulkanContext.hpp"   // VulkanContext
 #include "vk_mem_alloc.h"      // VmaAllocation
@@ -31,9 +33,6 @@
 #include <vector>              // std::vector
 
 namespace roulette {
-	class FontPipeline;
-	struct TextVertex;
-
 	/**
 	 * @brief Loads an SDF font atlas and draws arbitrary printable ASCII text
 	 *
@@ -52,7 +51,8 @@ namespace roulette {
 		 * @param font_path Path to the TrueType font file
 		 * @throw std::runtime_error or vkException if loading or Vulkan setup fails
 		 */
-		FontRenderer(VulkanContext& context, VkRenderPass render_pass, const std::string& font_path);
+		FontRenderer(VulkanContext& context, FontDescriptor& descriptor,
+			FontPipeline& pipeline, const std::string& font_path);
 
 		/** @brief Releases the pipeline, atlas, descriptors, and vertex buffer */
 		~FontRenderer();
@@ -140,16 +140,18 @@ namespace roulette {
 		static constexpr std::size_t glyph_count = 95;       ///< Number of printable ASCII glyphs
 
 		VulkanContext& _context;                             ///< Context that owns the device and VMA allocator
+		FontDescriptor& _descriptor;                         ///< Borrowed font descriptor
+		FontPipeline& _pipeline;                             ///< Graphics pipeline used for glyphs
+
 		std::unique_ptr<FontData> _font_data;                ///< Font bytes and stb metrics state
-		std::array<Glyph, glyph_count> _glyphs{ };           ///< Metrics and UVs indexed by ASCII codepoint
 		float _ascent = 0.0F;                                ///< Font ascent in base-atlas pixels
 		float _line_height = 0.0F;                           ///< Font line height in base-atlas pixels
+		std::array<Glyph, glyph_count> _glyphs{ };           ///< Metrics and UVs indexed by ASCII codepoint
 
 		VkImage _atlas_image = VK_NULL_HANDLE;               ///< Device-local R8 SDF atlas image
 		VmaAllocation _atlas_allocation = VK_NULL_HANDLE;    ///< VMA allocation for _atlas_image
 		VkImageView _atlas_view = VK_NULL_HANDLE;            ///< Sampled view of the SDF atlas
 		VkSampler _atlas_sampler = VK_NULL_HANDLE;           ///< Linear sampler for the SDF atlas
-		std::unique_ptr<FontPipeline> _pipeline;             ///< Graphics pipeline used for glyphs
 
 		std::optional<AllocatedBuffer> _vertex_buffer;       ///< Host-visible buffer for glyph triangles
 		std::size_t _vertex_capacity = 0;                    ///< Allocated vertex capacity

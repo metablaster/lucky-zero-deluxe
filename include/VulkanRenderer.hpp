@@ -14,19 +14,22 @@
 #ifndef VULKAN_RENDERER_HPP
 #define VULKAN_RENDERER_HPP
 
-#include "FontRenderer.hpp"   // FontRenderer
-#include "FrameRenderer.hpp"  // FrameRenderer
-#include "QuadMesh.hpp"       // QuadMesh
-#include "SpritePipeline.hpp" // SpritePipeline
-#include "TableRenderer.hpp"  // TableRenderer
-#include "VulkanContext.hpp"  // VulkanContext
-#include "pipeline.hpp"       // Pipeline
-#include "swapchain.hpp"      // Swapchain
+#include "FontDescriptor.hpp"   // FontDescriptor
+#include "FontPipeline.hpp"     // FontPipeline
+#include "FontRenderer.hpp"     // FontRenderer
+#include "FrameRenderer.hpp"    // FrameRenderer
+#include "QuadMesh.hpp"         // QuadMesh
+#include "SpriteDescriptor.hpp" // SpriteDescriptor
+#include "SpritePipeline.hpp"   // SpritePipeline
+#include "TableRenderer.hpp"    // TableRenderer
+#include "VulkanContext.hpp"    // VulkanContext
+#include "pipeline.hpp"         // Pipeline
+#include "swapchain.hpp"        // Swapchain
 
-#include <vulkan/vulkan.h>    // Vulkan API
+#include <vulkan/vulkan.h>      // Vulkan API
 
-#include <optional>           // std::optional
-#include <string>             // std::string
+#include <optional>             // std::optional
+#include <string>               // std::string
 
 namespace roulette {
 	class Game;
@@ -62,6 +65,10 @@ namespace roulette {
 			return *_sprite_pipeline;
 		}
 
+		[[nodiscard]] SpriteDescriptor& GetSpriteDescriptor() noexcept {
+			return *_sprite_descriptor;
+		}
+
 		[[nodiscard]] Swapchain& GetSwapchain() noexcept {
 			return *_swapchain;
 		}
@@ -81,6 +88,13 @@ namespace roulette {
 		 */
 		[[nodiscard]] bool RecreateSwapchain(GuiRenderer& gui_renderer);
 
+		/**
+		 * @brief Creates a shared descriptor pool
+		 *
+		 * @param type Type of descriptor to create
+		 */
+		void CreateDescriptorPool(VkDescriptorType type);
+
 		/** @brief Releases all resources, safe to call more than once */
 		void Destroy();
 
@@ -90,14 +104,22 @@ namespace roulette {
 
 	private:
 		Window& _window;
-		std::optional<VulkanContext> _context;                    ///< Owning context
-		std::optional<Swapchain> _swapchain;                      ///< Swapchain, destroy after image views and framebuffers
+		std::optional<VulkanContext> _context;              ///< Owning context
+		std::optional<Swapchain> _swapchain;                ///< Swapchain, destroy after image views and framebuffers
+
+		VkDescriptorPool _descriptor_pool = VK_NULL_HANDLE; ///< Shared descriptor pool VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER
+		std::optional<FontDescriptor> _font_descriptor;
+		std::optional<SpriteDescriptor> _sprite_descriptor;
+
 		std::optional<FrameRenderer> _frame_renderer;             ///< Drives per-frame acquire, record, submit and present, destroy before the swapchain
-		std::optional<SpritePipeline> _sprite_pipeline;           ///< Shared image rendering resources
 		std::optional<QuadMesh> _cell_mesh;                       ///< Shared unit quad used by the table renderer
 		VkPipelineLayout _table_pipeline_layout = VK_NULL_HANDLE; ///< Push-constant layout used by the table pipeline
 		std::optional<Pipeline> _table_pipeline;                  ///< Graphics pipeline used by the table renderer
 		std::optional<TableRenderer> _table_renderer;             ///< Draws the table cells
+
+		std::optional<FontPipeline> _font_pipeline;               ///< Graphics pipeline used for glyphs
+		std::optional<SpritePipeline> _sprite_pipeline;           ///< Shared image rendering resources
+
 		std::optional<FontRenderer> _font_renderer;               ///< Draws text labels using the SDF font atlas
 	};
 } // namespace roulette

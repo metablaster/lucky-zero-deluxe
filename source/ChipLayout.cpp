@@ -30,8 +30,7 @@ namespace roulette {
 		};
 	}
 
-	ChipLayout::ChipLayout(VkPhysicalDevice physical_device, VkDevice device, VkCommandPool command_pool,
-		VkQueue graphics_queue, SpritePipeline& sprite_pipeline,
+	ChipLayout::ChipLayout(VulkanContext& context, SpriteDescriptor& descriptor, SpritePipeline& pipeline,
 		float spacing, float drop_speed, float return_speed) :
 		_drop_speed(drop_speed),
 		_return_speed(return_speed) {
@@ -42,9 +41,8 @@ namespace roulette {
 		SetSpacing(spacing);
 
 		for (std::size_t index = 0; index < _textures.size(); ++index) {
-			_textures[index] = std::make_unique<Texture>(
-				physical_device, device, command_pool, graphics_queue, chip_paths[index]);
-			_sprites[index] = std::make_unique<Sprite>(device, sprite_pipeline, *_textures[index]);
+			_textures[index] = std::make_unique<Texture>(context, chip_paths[index]);
+			_sprites[index] = std::make_unique<Sprite>(context.GetDevice(), descriptor, pipeline, *_textures[index]);
 		}
 	}
 

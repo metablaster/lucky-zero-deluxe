@@ -313,29 +313,26 @@ namespace roulette {
 		return definition;
 	}
 
-	WheelController::WheelController(VkPhysicalDevice physical_device, VkDevice device,
-		VkCommandPool command_pool, VkQueue graphics_queue, SpritePipeline& sprite_pipeline,
-		WheelDefinition definition) :
-		_physical_device(physical_device),
-		_device(device),
-		_command_pool(command_pool),
-		_graphics_queue(graphics_queue),
-		_sprite_pipeline(sprite_pipeline) {
+	WheelController::WheelController(VulkanContext& context, SpriteDescriptor& descriptor,
+		SpritePipeline& pipeline, WheelDefinition definition) :
+		_context(context),
+		_descriptor(descriptor),
+		_pipeline(pipeline) {
 		SetWheel(std::move(definition));
 	}
 
 	void WheelController::SetWheel(WheelDefinition definition) {
 		ValidateDefinition(definition);
 
-		auto rotor_texture = std::make_unique<Texture>(_physical_device, _device,
-			_command_pool, _graphics_queue, definition.rotor_path);
-		auto stator_texture = std::make_unique<Texture>(_physical_device, _device,
-			_command_pool, _graphics_queue, definition.stator_path);
-		auto ball_texture = std::make_unique<Texture>(_physical_device, _device,
-			_command_pool, _graphics_queue, "assets/icons/ball.png");
-		auto rotor_sprite = std::make_unique<Sprite>(_device, _sprite_pipeline, *rotor_texture);
-		auto stator_sprite = std::make_unique<Sprite>(_device, _sprite_pipeline, *stator_texture);
-		auto ball_sprite = std::make_unique<Sprite>(_device, _sprite_pipeline, *ball_texture);
+		auto rotor_texture = std::make_unique<Texture>(_context, definition.rotor_path);
+		auto stator_texture = std::make_unique<Texture>(_context, definition.stator_path);
+		auto ball_texture = std::make_unique<Texture>(_context, "assets/icons/ball.png");
+
+		auto device = _context.GetDevice();
+
+		auto rotor_sprite = std::make_unique<Sprite>(device, _descriptor, _pipeline, *rotor_texture);
+		auto stator_sprite = std::make_unique<Sprite>(device, _descriptor, _pipeline, *stator_texture);
+		auto ball_sprite = std::make_unique<Sprite>(device, _descriptor, _pipeline, *ball_texture);
 
 		_rotor_sprite = std::move(rotor_sprite);
 		_stator_sprite = std::move(stator_sprite);

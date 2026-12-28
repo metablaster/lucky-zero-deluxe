@@ -27,8 +27,8 @@
 #include <stdexcept>       // std::runtime_error
 
 namespace roulette {
-	Texture::Texture(VkPhysicalDevice phy_device, VkDevice device, VkCommandPool pool, VkQueue queue, const std::string& path) :
-		_device(device) {
+	Texture::Texture(VulkanContext& context, const std::string& path) :
+		_device(context.GetDevice()) {
 		int width = 0, height = 0, channels = 0;
 
 		// Force 4 channels so the data matches VK_FORMAT_R8G8B8A8_SRGB
@@ -53,7 +53,7 @@ namespace roulette {
 		// Staging buffer in host-visible memory
 		VkBuffer staging = VK_NULL_HANDLE;
 		VkDeviceMemory staging_mem = VK_NULL_HANDLE;
-		CreateBuffer(phy_device, size, VK_BUFFER_USAGE_TRANSFER_SRC_BIT,
+		CreateBuffer(context.GetPhysicalDevice(), size, VK_BUFFER_USAGE_TRANSFER_SRC_BIT,
 			VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT, staging, staging_mem);
 
 		void* data = nullptr;
@@ -92,7 +92,7 @@ namespace roulette {
 		VkMemoryAllocateInfo mai{ };
 		mai.sType = VK_STRUCTURE_TYPE_MEMORY_ALLOCATE_INFO;
 		mai.allocationSize = req.size;
-		mai.memoryTypeIndex = FindMemoryType(phy_device, req.memoryTypeBits, VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT);
+		mai.memoryTypeIndex = FindMemoryType(context.GetPhysicalDevice(), req.memoryTypeBits, VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT);
 
 		result = vkAllocateMemory(_device, &mai, nullptr, &_memory);
 		if (result != VK_SUCCESS) {
@@ -105,7 +105,7 @@ namespace roulette {
 		// Copy staging buffer into the image using a one-time command buffer
 		VkCommandBufferAllocateInfo cbai{ };
 		cbai.sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_ALLOCATE_INFO;
-		cbai.commandPool = pool;
+		cbai.commandPool = context.GetCommandPool();
 		cbai.level = VK_COMMAND_BUFFER_LEVEL_PRIMARY;
 		cbai.commandBufferCount = 1;
 		VkCommandBuffer cmd = VK_NULL_HANDLE;
@@ -150,9 +150,9 @@ namespace roulette {
 		si.sType = VK_STRUCTURE_TYPE_SUBMIT_INFO;
 		si.commandBufferCount = 1;
 		si.pCommandBuffers = &cmd;
-		vkQueueSubmit(queue, 1, &si, VK_NULL_HANDLE);
-		vkQueueWaitIdle(queue); // Fine for a one-off load at startup
-		vkFreeCommandBuffers(_device, pool, 1, &cmd);
+		vkQueueSubmit(context.GetGraphicsQueue(), 1, &si, VK_NULL_HANDLE);
+		vkQueueWaitIdle(context.GetGraphicsQueue()); // Fine for a one-off load at startup
+		vkFreeCommandBuffers(_device, context.GetCommandPool(), 1, &cmd);
 
 		vkDestroyBuffer(_device, staging, nullptr);
 		vkFreeMemory(_device, staging_mem, nullptr);

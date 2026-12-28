@@ -14,9 +14,12 @@
 #ifndef SPRITE_HPP
 #define SPRITE_HPP
 
-#include "SpritePipeline.hpp" // SpritePipeline
+#include "SpriteDescriptor.hpp" // SpriteDescriptor
+#include "SpritePipeline.hpp"   // SpritePipeline
+#include "TableCell.hpp"        // Rect // TODO: Decouple
+#include "texture.hpp"          // Texture
 
-#include <vulkan/vulkan.h>    // Vulkan API
+#include <vulkan/vulkan.h>      // Vulkan API
 
 namespace roulette {
 	/**
@@ -31,7 +34,8 @@ namespace roulette {
 		 * @param pipeline Shared renderer that must outlive the sprite
 		 * @param texture Image data that must outlive the sprite
 		 */
-		Sprite(VkDevice device, SpritePipeline& pipeline, const Texture& texture);
+		Sprite(VkDevice device, SpriteDescriptor& descriptor,
+			SpritePipeline& pipeline, const Texture& texture);
 
 		/** @brief Frees this sprite's texture descriptor set */
 		~Sprite();
@@ -105,16 +109,12 @@ namespace roulette {
 			return _texture;
 		}
 
-		/** @brief Allocates and updates a descriptor set for a texture */
-		[[nodiscard]] VkDescriptorSet CreateTextureSet(const Texture& texture);
-
-		/** @brief Frees a texture descriptor set before its texture is destroyed */
-		[[nodiscard]] VkResult FreeTextureSet(VkDescriptorSet texture_set) noexcept;
-
 	private:
 		VkDevice _device;               ///< Logical device owning these resources
+		SpriteDescriptor& _descriptor;  ///< Borrowed sprite descriptor
 		SpritePipeline& _pipeline;      ///< Shared renderer, must outlive this sprite
 		const Texture& _texture;        ///< Image data, must outlive this sprite
+
 		VkDescriptorSet _texture_set;   ///< Sampler binding allocated from the shared pipeline
 		float _center_x_ndc = 0.0F;     ///< Horizontal center in normalized device coordinates
 		float _center_y_ndc = 0.0F;     ///< Vertical center in normalized device coordinates

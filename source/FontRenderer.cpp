@@ -15,7 +15,6 @@
 
 #include "FontRenderer.hpp"    // Main header
 
-#include "FontPipeline.hpp"    // FontPipeline, TextVertex
 #include "exception.hpp"       // vkException
 
 #include <stb/stb_rect_pack.h> // stbrp_rect
@@ -69,11 +68,14 @@ namespace roulette {
 		};
 	} // namespace
 
-	FontRenderer::FontRenderer(VulkanContext& context, VkRenderPass render_pass, const std::string& font_path) :
-		_context(context) {
+	FontRenderer::FontRenderer(VulkanContext& context, FontDescriptor& descriptor,
+		FontPipeline& pipeline, const std::string& font_path) :
+		_context(context),
+		_descriptor(descriptor),
+		_pipeline(pipeline) {
 		try {
-			BuildAtlas(font_path); // Initializes _atlas_view and _atlas_sampler
-			_pipeline = std::make_unique<FontPipeline>(context, render_pass, _atlas_view, _atlas_sampler);
+			BuildAtlas(font_path); // Initializes _atlas_sampler and _atlas_view
+			_descriptor.UpdateDescriptorSet(_atlas_sampler, _atlas_view);
 		} catch (...) {
 			Destroy();
 			throw;
@@ -186,10 +188,10 @@ namespace roulette {
 		EnsureVertexCapacity(_vertices.size());
 		_vertex_buffer->Write(_vertices.data(), _vertices.size() * sizeof(TextVertex));
 
-		_pipeline->Bind(cmd);
-		VkDescriptorSet descriptor_set = _pipeline->GetDescriptorSet();
+		_pipeline.Bind(cmd);
+		VkDescriptorSet descriptor_set = _descriptor.GetDescriptorSet();
 		vkCmdBindDescriptorSets(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS,
-			_pipeline->GetLayout(), 0, 1, &descriptor_set, 0, nullptr);
+			_pipeline.GetLayout(), 0, 1, &descriptor_set, 0, nullptr);
 
 		VkViewport viewport{ };
 		viewport.width = static_cast<float>(extent.width);
@@ -209,7 +211,7 @@ namespace roulette {
 		projection[13] = -1.0F;
 		projection[15] = 1.0F;
 
-		vkCmdPushConstants(cmd, _pipeline->GetLayout(), VK_SHADER_STAGE_VERTEX_BIT,
+		vkCmdPushConstants(cmd, _pipeline.GetLayout(), VK_SHADER_STAGE_VERTEX_BIT,
 			0, sizeof(projection), projection);
 
 		VkBuffer buffer = _vertex_buffer->GetBuffer();
@@ -525,8 +527,6 @@ namespace roulette {
 
 	void FontRenderer::Destroy() noexcept {
 		VkDevice device = _context.GetDevice();
-
-		_pipeline.reset();
 
 		if (_atlas_sampler != VK_NULL_HANDLE) {
 			vkDestroySampler(device, _atlas_sampler, nullptr);

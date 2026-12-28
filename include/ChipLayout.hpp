@@ -14,18 +14,21 @@
 #ifndef CHIP_LAYOUT_HPP
 #define CHIP_LAYOUT_HPP
 
-#include "TableLayout.hpp" // BetSpot
-#include "sprite.hpp"      // Sprite
+#include "SpriteDescriptor.hpp" // SpriteDescriptor
+#include "SpritePipeline.hpp"   // SpritePipeline
+#include "TableLayout.hpp"      // BetSpot
+#include "VulkanContext.hpp"    // VulkanContext
+#include "sprite.hpp"           // Sprite
 
-#include <vulkan/vulkan.h> // Vulkan API
+#include <vulkan/vulkan.h>      // Vulkan API
 
-#include <array>           // std::array
-#include <chrono>          // std::chrono::steady_clock
-#include <cstddef>         // std::size_t
-#include <cstdint>         // std::uint8_t
-#include <memory>          // std::unique_ptr
-#include <optional>        // std::optional
-#include <vector>          // std::vector
+#include <array>                // std::array
+#include <chrono>               // std::chrono::steady_clock
+#include <cstddef>              // std::size_t
+#include <cstdint>              // std::uint8_t
+#include <memory>               // std::unique_ptr
+#include <optional>             // std::optional
+#include <vector>               // std::vector
 
 namespace roulette {
 	enum class ChipDenomination : std::uint8_t {
@@ -48,16 +51,19 @@ namespace roulette {
 
 		/**
 		 * @brief Loads the denomination textures and creates their image sprites
+		 * @param context
+		 * @param descriptor
+		 * @param pipeline
 		 * @param spacing Gap between neighboring chips, in pixels
 		 * @param drop_speed Speed toward a wager spot, in pixels per second
 		 * @param return_speed Speed toward the palette, in pixels per second
 		 * @throw std::invalid_argument if either drift speed is not positive and finite
 		 * @throw vkException or std::runtime_error on failure
 		 */
-		ChipLayout(VkPhysicalDevice physical_device, VkDevice device, VkCommandPool command_pool,
-			VkQueue graphics_queue, SpritePipeline& sprite_pipeline,
+		ChipLayout(VulkanContext& context, SpriteDescriptor& descriptor, SpritePipeline& pipeline,
 			float spacing = default_spacing, float drop_speed = default_drop_speed,
 			float return_speed = default_return_speed);
+
 		~ChipLayout() = default;
 
 		/** @brief Copy constructor disabled */

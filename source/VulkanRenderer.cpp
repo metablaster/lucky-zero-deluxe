@@ -37,8 +37,11 @@ namespace roulette {
 			throw std::runtime_error("Window closed before it was shown");
 		}
 
+		CreateDescriptorPool(VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER);
+		_font_descriptor.emplace(_context->GetDevice(), _descriptor_pool);
+		_sprite_descriptor.emplace(_context->GetDevice(), _descriptor_pool);
+
 		_frame_renderer.emplace(*_context, *_swapchain);
-		_sprite_pipeline.emplace(_context->GetDevice(), _swapchain->GetRenderPass(), _context->GetPipelineCache());
 		_cell_mesh.emplace(_context->GetAllocator());
 
 		VkPushConstantRange projection_range{ };
@@ -84,7 +87,11 @@ namespace roulette {
 			_context->GetPipelineCache(), table_config);
 		_table_renderer.emplace(_context->GetAllocator(), _table_pipeline_layout,
 			*_table_pipeline, *_cell_mesh, 50);
-		_font_renderer.emplace(*_context, _swapchain->GetRenderPass(),
+
+		_font_pipeline.emplace(*_context, _swapchain->GetRenderPass(), *_font_descriptor);
+		_sprite_pipeline.emplace(*_context, _swapchain->GetRenderPass(), *_sprite_descriptor);
+
+		_font_renderer.emplace(*_context, *_font_descriptor, *_font_pipeline,
 			"assets/fonts/Encode_Sans_Condensed/EncodeSansCondensed-Regular.ttf");
 	}
 
@@ -92,7 +99,6 @@ namespace roulette {
 		Destroy();
 	}
 
-#if 1
 	bool VulkanRenderer::RenderFrame(Game& game, GuiRenderer& gui_renderer) {
 		const VkResult result = _frame_renderer->DrawFrame(
 			[this, &game, &gui_renderer](VkCommandBuffer cmd, VkExtent2D extent) {
@@ -103,10 +109,8 @@ namespace roulette {
 		const bool needs_recreate = result == VK_ERROR_OUT_OF_DATE_KHR || result == VK_SUBOPTIMAL_KHR || resized;
 		return !needs_recreate || RecreateSwapchain(gui_renderer);
 	}
-#endif
 
 	void VulkanRenderer::RecordFrame(Game& game, GuiRenderer& gui_renderer, VkCommandBuffer cmd, VkExtent2D extent) {
-#if 1
 		game.UpdateFrame(extent);
 		if (game.GetSelectedChipIndex()) {
 			Sprite& selected_chip =
@@ -142,7 +146,6 @@ namespace roulette {
 		}
 
 		gui_renderer.Render(cmd, game);
-#endif
 	}
 
 	bool VulkanRenderer::RecreateSwapchain(GuiRenderer& gui_renderer) {
@@ -157,9 +160,35 @@ namespace roulette {
 		return true;
 	}
 
+	void VulkanRenderer::CreateDescriptorPool(VkDescriptorType type) {
+		// Maximum number of texture and font descriptor sets allocated by pipelines
+		constexpr std::uint32_t max_sets = 256;
+
+		VkDescriptorPoolSize pool_size{
+			.type = type,
+			.descriptorCount = max_sets
+		};
+
+		VkDescriptorPoolCreateInfo pool_info{
+			.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_POOL_CREATE_INFO,
+			.pNext = nullptr,
+			.flags = VK_DESCRIPTOR_POOL_CREATE_FREE_DESCRIPTOR_SET_BIT,
+			.maxSets = max_sets,
+			.poolSizeCount = 1,
+			.pPoolSizes = &pool_size,
+		};
+
+		const VkResult result = vkCreateDescriptorPool(_context->GetDevice(), &pool_info, nullptr, &_descriptor_pool);
+		if (result != VK_SUCCESS) {
+			throw vkException("Failed to create descriptor pool", result);
+		}
+	}
+
 	void VulkanRenderer::Destroy() {
+		VkDevice device = _context->GetDevice();
+
 		// Must call vkDeviceWaitIdle to flush any pending operations before destroying resources
-		const VkResult result = vkDeviceWaitIdle(_context->GetDevice());
+		const VkResult result = vkDeviceWaitIdle(device);
 		if (result != VK_SUCCESS) {
 			std::cerr << "Failed to wait for device idle " << string_VkResult(result)
 					  << " " << std::source_location::current().function_name() << std::endl;
@@ -167,17 +196,28 @@ namespace roulette {
 
 		// Reverse dependency order
 		_font_renderer.reset();
+		_sprite_pipeline.reset();
+		_font_pipeline.reset();
+
 		_table_renderer.reset();
 		_table_pipeline.reset();
 
 		if (_table_pipeline_layout != VK_NULL_HANDLE && _context) {
-			vkDestroyPipelineLayout(_context->GetDevice(), _table_pipeline_layout, nullptr);
+			vkDestroyPipelineLayout(device, _table_pipeline_layout, nullptr);
 			_table_pipeline_layout = VK_NULL_HANDLE;
 		}
 
 		_cell_mesh.reset();
-		_sprite_pipeline.reset();
 		_frame_renderer.reset();
+
+		// Pool destruction destroys all VkDescriptorSet's so it goes first
+		if (_descriptor_pool != VK_NULL_HANDLE) {
+			vkDestroyDescriptorPool(device, _descriptor_pool, nullptr);
+			_descriptor_pool = VK_NULL_HANDLE;
+		}
+		_sprite_descriptor.reset();
+		_font_descriptor.reset();
+
 		_swapchain.reset();
 		_context.reset();
 	}

@@ -14,11 +14,13 @@
 #ifndef TEXTURE_HPP
 #define TEXTURE_HPP
 
-#include <vulkan/vulkan.h> // Vulkan API
+#include "VulkanContext.hpp" // VulkanContext
 
-#include <cstdint>         // std::uint8_t
-#include <string>          // std::string
-#include <vector>          // std::vector
+#include <vulkan/vulkan.h>   // Vulkan API
+
+#include <cstdint>           // std::uint8_t
+#include <string>            // std::string
+#include <vector>            // std::vector
 
 namespace roulette {
 	/**
@@ -37,15 +39,11 @@ namespace roulette {
 	public:
 		/**
 		 * @brief Loads a PNG file and uploads it to the GPU as a sampled texture
-		 * @param phy_device Physical device used to query memory types for the image allocation
-		 * @param device Logical device used to create and destroy the Vulkan objects
-		 * @param pool Command pool used to allocate the command buffer for the upload
-		 * @param queue Queue used to submit the upload commands
+		 * @param context
 		 * @param path Path to the PNG file to decode and upload
 		 * @throw vkException or std::runtime_error on failure
 		 */
-		Texture(VkPhysicalDevice phy_device, VkDevice device,
-			VkCommandPool pool, VkQueue queue, const std::string& path);
+		Texture(VulkanContext& context, const std::string& path);
 
 		/** @brief Texture destructor */
 		~Texture();
