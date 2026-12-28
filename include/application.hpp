@@ -19,8 +19,8 @@
  *		- Swapchain					(Images, views, framebuffers, recreated on resize)
  *		- FrameRenderer				(Frame rendering, consider coupling into VulkanRenderer)
  *		- TableRenderer				(Renders resizable table cels)
- *		- ResourceManagers			(Texture, ImageSprite, shared samplers, ImageController)
- *		- Pipelines					(ImagePipeline, table pipeline, font pipeline via FontRenderer)
+ *		- ResourceManagers			(Texture, Sprite, shared samplers, SpriteController)
+ *		- Pipelines					(SpritePipeline, table pipeline, font pipeline via FontRenderer)
  *		- FontRenderer				(Text rendering on table cells)
  *	- GuiRenderer					(ImGui init, NewFrame, draw data recorded last in the same pass)
  *	- Game							(Phase state machine, request queue, validates actions, resolves bets, pays out)
@@ -79,7 +79,7 @@ namespace roulette {
 		void Destroy();
 
 		/*
-		 * Declared in construction order, Destroy() releases them in reverse
+		 * Declared in dependency order, Destroy() releases them in reverse
 		 */
 
 	private:

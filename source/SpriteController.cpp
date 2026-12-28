@@ -7,23 +7,23 @@
  */
 
 /**
- * @file ImageController.cpp
- * @brief ImageController class definition
+ * @file SpriteController.cpp
+ * @brief SpriteController class definition
  */
 
-#include "pch.hpp"             // Precompiled header
+#include "pch.hpp"              // Precompiled header
 
-#include "ImageController.hpp" // Main header
+#include "SpriteController.hpp" // Main header
 
 namespace roulette {
-	ImageControllerFrame ImageController::Update(const std::vector<ImageTarget>& targets,
+	SpriteControllerFrame SpriteController::Update(const std::vector<SpriteTarget>& targets,
 		float cursor_x_px, float cursor_y_px, bool pressed, bool capture_mouse) {
-		ImageControllerFrame frame;
+		SpriteControllerFrame frame;
 		frame.just_pressed = pressed && !_pressed_last_frame;
 		frame.just_released = !pressed && _pressed_last_frame;
 
-		auto MakeEvent = [&](ImageInteractionEvent::Type type, const ActiveTarget& target) {
-			frame.event = ImageInteractionEvent{
+		auto MakeEvent = [&](SpriteInteractionEvent::Type type, const ActiveTarget& target) {
+			frame.event = SpriteInteractionEvent{
 				type,
 				target.id,
 				target.sprite,
@@ -50,7 +50,7 @@ namespace roulette {
 					_press_x_px = cursor_x_px;
 					_press_y_px = cursor_y_px;
 					_dragging = false;
-					MakeEvent(ImageInteractionEvent::Type::Pressed, *_active_target);
+					MakeEvent(SpriteInteractionEvent::Type::Pressed, *_active_target);
 					break;
 				}
 				// clang-format on
@@ -63,17 +63,17 @@ namespace roulette {
 
 			if (!_dragging && _active_target->draggable && dx * dx + dy * dy >= default_drag_threshold * default_drag_threshold) {
 				_dragging = true;
-				MakeEvent(ImageInteractionEvent::Type::DragStarted, *_active_target);
+				MakeEvent(SpriteInteractionEvent::Type::DragStarted, *_active_target);
 			} else if (_dragging) {
-				MakeEvent(ImageInteractionEvent::Type::Dragging, *_active_target);
+				MakeEvent(SpriteInteractionEvent::Type::Dragging, *_active_target);
 			}
 		} else if (frame.just_released && _active_target) {
 			if (_dragging) {
-				MakeEvent(ImageInteractionEvent::Type::DragReleased, *_active_target);
+				MakeEvent(SpriteInteractionEvent::Type::DragReleased, *_active_target);
 			} else if (_active_target->clickable &&
 					   HitTest(*_active_target->sprite, _active_target->bounds,
 						   cursor_x_px, cursor_y_px)) {
-				MakeEvent(ImageInteractionEvent::Type::Clicked, *_active_target);
+				MakeEvent(SpriteInteractionEvent::Type::Clicked, *_active_target);
 			}
 
 			_active_target.reset();
@@ -85,7 +85,7 @@ namespace roulette {
 		return frame;
 	}
 
-	bool ImageController::HitTest(const ImageSprite& sprite, const Rect& bounds,
+	bool SpriteController::HitTest(const Sprite& sprite, const Rect& bounds,
 		float cursor_x_px, float cursor_y_px) noexcept {
 		if (bounds.width <= 0.0F || bounds.height <= 0.0F || !bounds.contains(cursor_x_px, cursor_y_px)) {
 			return false;
@@ -96,7 +96,7 @@ namespace roulette {
 		return sprite.GetTexture().IsVisibleAt(u, v);
 	}
 
-	void ImageController::Reset(bool pressed) noexcept {
+	void SpriteController::Reset(bool pressed) noexcept {
 		_active_target.reset();
 		_press_x_px = 0.0F;
 		_press_y_px = 0.0F;

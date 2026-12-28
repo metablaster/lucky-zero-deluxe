@@ -14,16 +14,16 @@
 #ifndef GAME_HPP
 #define GAME_HPP
 
-#include "ChipLayout.hpp"      // ChipLayout
-#include "ImageController.hpp" // ImageController
-#include "TableLayout.hpp"     // TableLayout, Rect, Pocket
-#include "WheelController.hpp" // WheelController, WheelDefinition
+#include "ChipLayout.hpp"       // ChipLayout
+#include "SpriteController.hpp" // SpriteController
+#include "TableLayout.hpp"      // TableLayout, Rect, Pocket
+#include "WheelController.hpp"  // WheelController, WheelDefinition
 
-#include <vulkan/vulkan.h>     // Vulkan API
+#include <vulkan/vulkan.h>      // Vulkan API
 
-#include <cstddef>             // std::size_t
-#include <optional>            // std::optional
-#include <vector>              // std::vector
+#include <cstddef>              // std::size_t
+#include <optional>             // std::optional
+#include <vector>               // std::vector
 
 namespace roulette {
 	class Window;
@@ -86,14 +86,14 @@ namespace roulette {
 		void Destroy();
 
 		/*
-		 * Declared in construction order, Destroy() releases them in reverse
+		 * Declared in dependency order, Destroy() releases them in reverse
 		 */
 
 	private:
 		Window& _window;
 		std::optional<WheelController> _wheel_controller;         ///< Renders and animates the roulette wheel
 		std::optional<ChipLayout> _chip_layout;                   ///< Owns and arranges the denomination chips
-		ImageController _image_controller;                        ///< Handles clickable and draggable image targets
+		SpriteController _sprite_controller;                      ///< Handles clickable and draggable image targets
 		TableLayout _table_layout;                                ///< Layout and cell data for the table
 		std::vector<Rect> _wager_bounds;
 		std::optional<std::size_t> _dragged_chip_index;           ///< Denomination of the temporary dragged copy

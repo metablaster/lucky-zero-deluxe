@@ -58,15 +58,15 @@ namespace roulette {
 		_table_layout.SetConfig(table_config);
 
 		VulkanContext& context = renderer.GetContext();
-		ImagePipeline& image_pipeline = renderer.GetImagePipeline();
+		SpritePipeline& sprite_pipeline = renderer.GetSpritePipeline();
 
 		_wheel_controller.emplace(context.GetPhysicalDevice(), context.GetDevice(),
-			context.GetCommandPool(), context.GetGraphicsQueue(), image_pipeline,
+			context.GetCommandPool(), context.GetGraphicsQueue(), sprite_pipeline,
 			WheelDefinition::DefaultFor(table_config.double_zero ?
 											WheelLayout::American :
 											WheelLayout::European));
 		_chip_layout.emplace(context.GetPhysicalDevice(), context.GetDevice(),
-			context.GetCommandPool(), context.GetGraphicsQueue(), image_pipeline,
+			context.GetCommandPool(), context.GetGraphicsQueue(), sprite_pipeline,
 			ChipLayout::default_spacing, ChipLayout::default_drop_speed,
 			ChipLayout::default_return_speed);
 	}
@@ -125,7 +125,7 @@ namespace roulette {
 			_dragged_chip_index.reset();
 			_dragged_placed_chip_index.reset();
 			_dragged_chip_bounds = { };
-			_image_controller.Reset(glfwGetMouseButton(_window.GetHandle(),
+			_sprite_controller.Reset(glfwGetMouseButton(_window.GetHandle(),
 										GLFW_MOUSE_BUTTON_LEFT) == GLFW_PRESS);
 			_table_layout.SetHoveredBet(std::nullopt);
 			_table_layout.SetWinningPocket(std::nullopt);
@@ -135,7 +135,7 @@ namespace roulette {
 
 		if (_wager_interaction_locked && !_spin_result && !_chip_layout->HasDriftingChips()) {
 			_wager_interaction_locked = false;
-			_image_controller.Reset(glfwGetMouseButton(_window.GetHandle(),
+			_sprite_controller.Reset(glfwGetMouseButton(_window.GetHandle(),
 										GLFW_MOUSE_BUTTON_LEFT) == GLFW_PRESS);
 		}
 	}
@@ -162,7 +162,7 @@ namespace roulette {
 		_dragged_chip_index.reset();
 		_dragged_placed_chip_index.reset();
 		_dragged_chip_bounds = { };
-		_image_controller.Reset(
+		_sprite_controller.Reset(
 			glfwGetMouseButton(_window.GetHandle(), GLFW_MOUSE_BUTTON_LEFT) == GLFW_PRESS);
 		_table_layout.SetHoveredBet(std::nullopt);
 	}
@@ -176,7 +176,7 @@ namespace roulette {
 		_dragged_chip_index.reset();
 		_dragged_placed_chip_index.reset();
 		_dragged_chip_bounds = { };
-		_image_controller.Reset();
+		_sprite_controller.Reset();
 		_table_layout.SetHoveredBet(std::nullopt);
 	}
 
@@ -195,7 +195,7 @@ namespace roulette {
 		_dragged_chip_index.reset();
 		_dragged_placed_chip_index.reset();
 		_dragged_chip_bounds = { };
-		_image_controller.Reset(
+		_sprite_controller.Reset(
 			glfwGetMouseButton(_window.GetHandle(), GLFW_MOUSE_BUTTON_LEFT) == GLFW_PRESS);
 		_table_layout.SetWinningPocket(std::nullopt);
 
@@ -222,7 +222,7 @@ namespace roulette {
 			_dragged_chip_index.reset();
 			_dragged_placed_chip_index.reset();
 			_dragged_chip_bounds = { };
-			_image_controller.Reset(pressed);
+			_sprite_controller.Reset(pressed);
 			_table_layout.SetHoveredBet(std::nullopt);
 			return;
 		}
@@ -232,25 +232,25 @@ namespace roulette {
 		const float cursor_x = (ndc_x + 1.0F) * 0.5F * static_cast<float>(extent.width);
 		const float cursor_y = (ndc_y + 1.0F) * 0.5F * static_cast<float>(extent.height);
 
-		std::vector<ImageTarget> targets;
+		std::vector<SpriteTarget> targets;
 		targets.reserve(ChipLayout::chip_count + _chip_layout->GetPlacedChipCount());
 		for (std::size_t index = 0; index < ChipLayout::chip_count; ++index) {
-			ImageSprite& sprite = _chip_layout->GetSprite(index);
+			Sprite& sprite = _chip_layout->GetSprite(index);
 			targets.push_back({ index, &sprite, sprite.GetDisplayBounds(extent),
 				true, true, true });
 		}
 		for (std::size_t index = 0; index < _chip_layout->GetPlacedChipCount(); ++index) {
 			const std::size_t denomination = _chip_layout->GetPlacedChipDenomination(index);
-			ImageSprite& sprite = _chip_layout->GetSprite(denomination);
+			Sprite& sprite = _chip_layout->GetSprite(denomination);
 			targets.push_back({ ChipLayout::chip_count + index, &sprite,
 				_chip_layout->GetPlacedChipBounds(index, _chip_display_height, _wager_bounds),
 				true, true, true });
 		}
 
-		const ImageControllerFrame interaction = _image_controller.Update(targets,
+		const SpriteControllerFrame interaction = _sprite_controller.Update(targets,
 			cursor_x, cursor_y, pressed, ImGui::GetIO().WantCaptureMouse);
-		const ImageInteractionEvent* event = interaction.event ? &*interaction.event : nullptr;
-		if (event && event->type == ImageInteractionEvent::Type::Pressed) {
+		const SpriteInteractionEvent* event = interaction.event ? &*interaction.event : nullptr;
+		if (event && event->type == SpriteInteractionEvent::Type::Pressed) {
 			if (event->target_id < ChipLayout::chip_count) {
 				_selected_chip_index = event->target_id;
 			}
@@ -258,7 +258,7 @@ namespace roulette {
 				2.0F * (event->bounds.x + event->bounds.width * 0.5F) / static_cast<float>(extent.width) - 1.0F - ndc_x;
 			_drag_anchor_y =
 				2.0F * (event->bounds.y + event->bounds.height * 0.5F) / static_cast<float>(extent.height) - 1.0F - ndc_y;
-		} else if (event && event->type == ImageInteractionEvent::Type::DragStarted) {
+		} else if (event && event->type == SpriteInteractionEvent::Type::DragStarted) {
 			if (event->target_id < ChipLayout::chip_count) {
 				_dragged_chip_index = event->target_id;
 			} else {
@@ -271,7 +271,7 @@ namespace roulette {
 			const std::size_t denomination = _dragged_placed_chip_index ?
 												 _chip_layout->GetPlacedChipDenomination(*_dragged_placed_chip_index) :
 												 *_dragged_chip_index;
-			ImageSprite& sprite = _chip_layout->GetSprite(denomination);
+			Sprite& sprite = _chip_layout->GetSprite(denomination);
 			const float center_x = cursor_x +
 								   _drag_anchor_x *
 								   0.5F *
@@ -284,7 +284,7 @@ namespace roulette {
 				center_x, center_y, _chip_display_height);
 			hovered_bet = _table_layout.BetSpotAt(GetChipHitBounds(_dragged_chip_bounds));
 
-			if (event && event->type == ImageInteractionEvent::Type::DragReleased) {
+			if (event && event->type == SpriteInteractionEvent::Type::DragReleased) {
 				const Rect destination_bounds = hovered_bet ?
 													_table_layout.GetBetSpots()[*hovered_bet].hit_bounds :
 													sprite.GetDisplayBounds(extent);
@@ -303,9 +303,9 @@ namespace roulette {
 		}
 
 		const bool drag_released = event &&
-								   event->type == ImageInteractionEvent::Type::DragReleased;
+								   event->type == SpriteInteractionEvent::Type::DragReleased;
 		const bool clicked_placed_chip = event &&
-										 event->type == ImageInteractionEvent::Type::Clicked &&
+										 event->type == SpriteInteractionEvent::Type::Clicked &&
 										 event->target_id >= ChipLayout::chip_count;
 		if (!_dragged_chip_index && !_dragged_placed_chip_index && !drag_released && !interaction.target_active && _selected_chip_index && !ImGui::GetIO().WantCaptureMouse) {
 			hovered_bet = _table_layout.BetSpotAt(cursor_x, cursor_y);

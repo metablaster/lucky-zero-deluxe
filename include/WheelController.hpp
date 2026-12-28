@@ -14,8 +14,8 @@
 #ifndef WHEEL_CONTROLLER_HPP
 #define WHEEL_CONTROLLER_HPP
 
-#include "ImageSprite.hpp" // ImageSprite
 #include "TableCell.hpp"   // Pocket
+#include "sprite.hpp"      // Sprite
 #include "texture.hpp"     // Texture
 
 #include <vulkan/vulkan.h> // Vulkan API
@@ -118,7 +118,7 @@ namespace roulette {
 	 *
 	 * Spin is non-blocking: call Update once per rendered frame after Layout.
 	 * The ball attaches to the selected pocket while the rotor continues to
-	 * decelerate. The shared ImagePipeline must outlive this controller.
+	 * decelerate. The shared SpritePipeline must outlive this controller.
 	 *
 	 * @throw std::invalid_argument if the configuration is invalid
 	 */
@@ -132,14 +132,14 @@ namespace roulette {
 		 * @param device Logical device owning the wheel resources
 		 * @param command_pool Command pool used for texture uploads
 		 * @param graphics_queue Queue used for texture uploads
-		 * @param image_pipeline Shared pipeline that must outlive this controller
+		 * @param sprite_pipeline Shared pipeline that must outlive this controller
 		 * @param definition Art paths, pocket order, layout, and calibration data
 		 * @throw std::invalid_argument if the definition is invalid
 		 * @throw std::runtime_error or vkException if resources cannot be loaded
 		 */
 		WheelController(VkPhysicalDevice physical_device, VkDevice device,
 			VkCommandPool command_pool, VkQueue graphics_queue,
-			ImagePipeline& image_pipeline,
+			SpritePipeline& sprite_pipeline,
 			WheelDefinition definition = WheelDefinition::DefaultFor(WheelLayout::European));
 
 		/** @brief Releases sprites and textures owned by this controller */
@@ -253,16 +253,16 @@ namespace roulette {
 		VkDevice _device;                                 ///< Logical device owning textures
 		VkCommandPool _command_pool;                      ///< Command pool used for texture uploads
 		VkQueue _graphics_queue;                          ///< Queue used for texture uploads
-		ImagePipeline& _image_pipeline;                   ///< Shared renderer, must outlive this controller
+		SpritePipeline& _sprite_pipeline;                 ///< Shared renderer, must outlive this controller
 		WheelDefinition _definition;                      ///< Active wheel assets and calibration
 		WheelConfig _default_config{ };                   ///< Configuration supplied by the active wheel profile
 
 		std::unique_ptr<Texture> _rotor_texture;          ///< Rotating wheel texture
 		std::unique_ptr<Texture> _stator_texture;         ///< Stationary wheel texture
 		std::unique_ptr<Texture> _ball_texture;           ///< Ball texture
-		std::unique_ptr<ImageSprite> _rotor_sprite;       ///< Drawable rotor instance
-		std::unique_ptr<ImageSprite> _stator_sprite;      ///< Drawable stator instance
-		std::unique_ptr<ImageSprite> _ball_sprite;        ///< Drawable ball instance
+		std::unique_ptr<Sprite> _rotor_sprite;            ///< Drawable rotor instance
+		std::unique_ptr<Sprite> _stator_sprite;           ///< Drawable stator instance
+		std::unique_ptr<Sprite> _ball_sprite;             ///< Drawable ball instance
 
 		std::array<float, 6> _ball_angle_coefficients{ }; ///< Quintic ball-angle trajectory coefficients
 		Clock::time_point _spin_start_time{ };            ///< Start time of the active spin

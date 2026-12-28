@@ -38,7 +38,7 @@ namespace roulette {
 		}
 
 		_frame_renderer.emplace(*_context, *_swapchain);
-		_image_pipeline.emplace(_context->GetDevice(), _swapchain->GetRenderPass(), _context->GetPipelineCache());
+		_sprite_pipeline.emplace(_context->GetDevice(), _swapchain->GetRenderPass(), _context->GetPipelineCache());
 		_cell_mesh.emplace(_context->GetAllocator());
 
 		VkPushConstantRange projection_range{ };
@@ -84,7 +84,7 @@ namespace roulette {
 			_context->GetPipelineCache(), table_config);
 		_table_renderer.emplace(_context->GetAllocator(), _table_pipeline_layout,
 			*_table_pipeline, *_cell_mesh, 50);
-		_font_renderer.emplace(*_context, _swapchain->GetRenderPass(), _context->GetPipelineCache(),
+		_font_renderer.emplace(*_context, _swapchain->GetRenderPass(),
 			"assets/fonts/Encode_Sans_Condensed/EncodeSansCondensed-Regular.ttf");
 	}
 
@@ -109,7 +109,7 @@ namespace roulette {
 #if 1
 		game.UpdateFrame(extent);
 		if (game.GetSelectedChipIndex()) {
-			ImageSprite& selected_chip =
+			Sprite& selected_chip =
 				game.GetChipLayout().GetSprite(*game.GetSelectedChipIndex());
 			const Rect bounds = selected_chip.GetDisplayBounds(extent);
 			const float chip_display_height = game.GetChipDisplayHeight();
@@ -176,7 +176,7 @@ namespace roulette {
 		}
 
 		_cell_mesh.reset();
-		_image_pipeline.reset();
+		_sprite_pipeline.reset();
 		_frame_renderer.reset();
 		_swapchain.reset();
 		_context.reset();

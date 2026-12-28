@@ -25,8 +25,7 @@
 #include <vector>        // std::vector
 
 namespace roulette {
-	Pipeline::Pipeline(VkDevice device, VkRenderPass render_pass,
-		VkPipelineCache cache, const PipelineConfig& config) :
+	Pipeline::Pipeline(VkDevice device, VkRenderPass render_pass, VkPipelineCache cache, const PipelineConfig& config) :
 		_device(device),
 		_layout(config.layout) {
 		if (_layout == VK_NULL_HANDLE) {

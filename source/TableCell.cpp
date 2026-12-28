@@ -80,7 +80,8 @@ namespace roulette {
 
 	bool TableCell::IsWinningAnimationComplete() const noexcept {
 		return _winning &&
-			   std::chrono::steady_clock::now() - _winning_started >= winning_blink_duration;
+			   std::chrono::steady_clock::now() -
+			   _winning_started >= winning_blink_duration;
 	}
 
 	bool TableCell::HitTest(float mouse_x, float mouse_y) const noexcept {

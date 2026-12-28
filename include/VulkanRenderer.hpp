@@ -14,19 +14,19 @@
 #ifndef VULKAN_RENDERER_HPP
 #define VULKAN_RENDERER_HPP
 
-#include "FontRenderer.hpp"  // FontRenderer
-#include "FrameRenderer.hpp" // FrameRenderer
-#include "ImagePipeline.hpp" // ImagePipeline
-#include "QuadMesh.hpp"      // QuadMesh
-#include "swapchain.hpp"     // Swapchain
-#include "TableRenderer.hpp" // TableRenderer
-#include "VulkanContext.hpp" // VulkanContext
-#include "pipeline.hpp"      // Pipeline
+#include "FontRenderer.hpp"   // FontRenderer
+#include "FrameRenderer.hpp"  // FrameRenderer
+#include "QuadMesh.hpp"       // QuadMesh
+#include "SpritePipeline.hpp" // SpritePipeline
+#include "TableRenderer.hpp"  // TableRenderer
+#include "VulkanContext.hpp"  // VulkanContext
+#include "pipeline.hpp"       // Pipeline
+#include "swapchain.hpp"      // Swapchain
 
-#include <vulkan/vulkan.h>   // Vulkan API
+#include <vulkan/vulkan.h>    // Vulkan API
 
-#include <optional>          // std::optional
-#include <string>            // std::string
+#include <optional>           // std::optional
+#include <string>             // std::string
 
 namespace roulette {
 	class Game;
@@ -58,8 +58,8 @@ namespace roulette {
 			return *_context;
 		}
 
-		[[nodiscard]] ImagePipeline& GetImagePipeline() noexcept {
-			return *_image_pipeline;
+		[[nodiscard]] SpritePipeline& GetSpritePipeline() noexcept {
+			return *_sprite_pipeline;
 		}
 
 		[[nodiscard]] Swapchain& GetSwapchain() noexcept {
@@ -85,7 +85,7 @@ namespace roulette {
 		void Destroy();
 
 		/*
-		 * Declared in construction order, Destroy() releases them in reverse
+		 * Declared in dependency order, Destroy() releases them in reverse
 		 */
 
 	private:
@@ -93,7 +93,7 @@ namespace roulette {
 		std::optional<VulkanContext> _context;                    ///< Owning context
 		std::optional<Swapchain> _swapchain;                      ///< Swapchain, destroy after image views and framebuffers
 		std::optional<FrameRenderer> _frame_renderer;             ///< Drives per-frame acquire, record, submit and present, destroy before the swapchain
-		std::optional<ImagePipeline> _image_pipeline;             ///< Shared image rendering resources
+		std::optional<SpritePipeline> _sprite_pipeline;           ///< Shared image rendering resources
 		std::optional<QuadMesh> _cell_mesh;                       ///< Shared unit quad used by the table renderer
 		VkPipelineLayout _table_pipeline_layout = VK_NULL_HANDLE; ///< Push-constant layout used by the table pipeline
 		std::optional<Pipeline> _table_pipeline;                  ///< Graphics pipeline used by the table renderer

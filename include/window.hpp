@@ -14,25 +14,25 @@
 #ifndef WINDOW_HPP
 #define WINDOW_HPP
 
-#include "ChipLayout.hpp"      // ChipLayout
-#include "FontRenderer.hpp"    // FontRenderer
-#include "FrameRenderer.hpp"   // FrameRenderer
-#include "ImageController.hpp" // ImageController
-#include "ImagePipeline.hpp"   // ImagePipeline
-#include "QuadMesh.hpp"        // QuadMesh
-#include "swapchain.hpp"       // Swapchain
-#include "TableLayout.hpp"     // TableLayout, Rect, Pocket
-#include "TableRenderer.hpp"   // TableRenderer
-#include "VulkanContext.hpp"   // VulkanContext
-#include "WheelController.hpp" // WheelController, WheelDefinition
-#include "pipeline.hpp"        // Pipeline
+#include "ChipLayout.hpp"       // ChipLayout
+#include "FontRenderer.hpp"     // FontRenderer
+#include "FrameRenderer.hpp"    // FrameRenderer
+#include "QuadMesh.hpp"         // QuadMesh
+#include "SpriteController.hpp" // SpriteController
+#include "SpritePipeline.hpp"   // SpritePipeline
+#include "TableLayout.hpp"      // TableLayout, Rect, Pocket
+#include "TableRenderer.hpp"    // TableRenderer
+#include "VulkanContext.hpp"    // VulkanContext
+#include "WheelController.hpp"  // WheelController, WheelDefinition
+#include "pipeline.hpp"         // Pipeline
+#include "swapchain.hpp"        // Swapchain
 
-#include <vulkan/vulkan.h>     // Vulkan API
+#include <vulkan/vulkan.h>      // Vulkan API
 
-#include <cstddef>             // std::size_t
-#include <optional>            // std::optional
-#include <string>              // std::string
-#include <vector>              // std::vector
+#include <cstddef>              // std::size_t
+#include <optional>             // std::optional
+#include <string>               // std::string
+#include <vector>               // std::vector
 
 struct GLFWwindow;
 
@@ -112,10 +112,10 @@ namespace roulette {
 		void Destroy();
 
 		/*
-		 * Declared in construction order, Destroy() resets them in reverse
+		 * Declared in dependency order, Destroy() releases them in reverse
 		 */
 
-		GLFWwindow* _window = nullptr; ///< Window the swapchain presents to
+		GLFWwindow* _window = nullptr;     ///< Window the swapchain presents to
 		bool _framebuffer_resized = false; ///< Whether the window was resized
 	};
 } // namespace roulette

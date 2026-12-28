@@ -314,13 +314,13 @@ namespace roulette {
 	}
 
 	WheelController::WheelController(VkPhysicalDevice physical_device, VkDevice device,
-		VkCommandPool command_pool, VkQueue graphics_queue, ImagePipeline& image_pipeline,
+		VkCommandPool command_pool, VkQueue graphics_queue, SpritePipeline& sprite_pipeline,
 		WheelDefinition definition) :
 		_physical_device(physical_device),
 		_device(device),
 		_command_pool(command_pool),
 		_graphics_queue(graphics_queue),
-		_image_pipeline(image_pipeline) {
+		_sprite_pipeline(sprite_pipeline) {
 		SetWheel(std::move(definition));
 	}
 
@@ -333,9 +333,9 @@ namespace roulette {
 			_command_pool, _graphics_queue, definition.stator_path);
 		auto ball_texture = std::make_unique<Texture>(_physical_device, _device,
 			_command_pool, _graphics_queue, "assets/icons/ball.png");
-		auto rotor_sprite = std::make_unique<ImageSprite>(_image_pipeline, *rotor_texture);
-		auto stator_sprite = std::make_unique<ImageSprite>(_image_pipeline, *stator_texture);
-		auto ball_sprite = std::make_unique<ImageSprite>(_image_pipeline, *ball_texture);
+		auto rotor_sprite = std::make_unique<Sprite>(_device, _sprite_pipeline, *rotor_texture);
+		auto stator_sprite = std::make_unique<Sprite>(_device, _sprite_pipeline, *stator_texture);
+		auto ball_sprite = std::make_unique<Sprite>(_device, _sprite_pipeline, *ball_texture);
 
 		_rotor_sprite = std::move(rotor_sprite);
 		_stator_sprite = std::move(stator_sprite);

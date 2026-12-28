@@ -7,46 +7,46 @@
  */
 
 /**
- * @file ImageSprite.hpp
- * @brief ImageSprite class declaration
+ * @file sprite.hpp
+ * @brief Sprite class declaration
  */
 
-#ifndef IMAGE_SPRITE_HPP
-#define IMAGE_SPRITE_HPP
+#ifndef SPRITE_HPP
+#define SPRITE_HPP
 
-#include "ImagePipeline.hpp" // ImagePipeline
+#include "SpritePipeline.hpp" // SpritePipeline
 
-#include <vulkan/vulkan.h>   // Vulkan API
+#include <vulkan/vulkan.h>    // Vulkan API
 
 namespace roulette {
 	/**
-	 * @brief One positioned instance of a texture rendered by a shared ImagePipeline
+	 * @brief One positioned instance of a texture rendered by a shared SpritePipeline
 	 *
-	 * The referenced Texture and ImagePipeline must outlive this sprite.
+	 * The referenced Texture and SpritePipeline must outlive this sprite.
 	 */
-	class ImageSprite {
+	class Sprite {
 	public:
 		/**
 		 * @brief Creates a drawable image instance from a texture
 		 * @param pipeline Shared renderer that must outlive the sprite
 		 * @param texture Image data that must outlive the sprite
 		 */
-		ImageSprite(ImagePipeline& pipeline, const Texture& texture);
+		Sprite(VkDevice device, SpritePipeline& pipeline, const Texture& texture);
 
 		/** @brief Frees this sprite's texture descriptor set */
-		~ImageSprite();
+		~Sprite();
 
 		/** @brief Copy construction is disabled because the sprite owns a descriptor set */
-		ImageSprite(const ImageSprite&) = delete;
+		Sprite(const Sprite&) = delete;
 
 		/** @brief Copy assignment is disabled because the sprite owns a descriptor set */
-		ImageSprite& operator=(const ImageSprite&) = delete;
+		Sprite& operator=(const Sprite&) = delete;
 
 		/** @brief Move construction is disabled to keep resource references stable */
-		ImageSprite(ImageSprite&&) = delete;
+		Sprite(Sprite&&) = delete;
 
 		/** @brief Move assignment is disabled to keep resource references stable */
-		ImageSprite& operator=(ImageSprite&&) = delete;
+		Sprite& operator=(Sprite&&) = delete;
 
 		/**
 		 * @brief Sets the sprite's display height in framebuffer pixels
@@ -105,8 +105,15 @@ namespace roulette {
 			return _texture;
 		}
 
+		/** @brief Allocates and updates a descriptor set for a texture */
+		[[nodiscard]] VkDescriptorSet CreateTextureSet(const Texture& texture);
+
+		/** @brief Frees a texture descriptor set before its texture is destroyed */
+		[[nodiscard]] VkResult FreeTextureSet(VkDescriptorSet texture_set) noexcept;
+
 	private:
-		ImagePipeline& _pipeline;       ///< Shared renderer, must outlive this sprite
+		VkDevice _device;               ///< Logical device owning these resources
+		SpritePipeline& _pipeline;      ///< Shared renderer, must outlive this sprite
 		const Texture& _texture;        ///< Image data, must outlive this sprite
 		VkDescriptorSet _texture_set;   ///< Sampler binding allocated from the shared pipeline
 		float _center_x_ndc = 0.0F;     ///< Horizontal center in normalized device coordinates
@@ -116,4 +123,4 @@ namespace roulette {
 	};
 } // namespace roulette
 
-#endif // IMAGE_SPRITE_HPP
+#endif // SPRITE_HPP

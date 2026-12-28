@@ -58,8 +58,7 @@ namespace roulette {
 		 * @throw std::runtime_error if a shader file cannot be read
 		 * @throw vkException if shader module or pipeline creation fails
 		 */
-		Pipeline(VkDevice device, VkRenderPass render_pass,
-			VkPipelineCache cache, const PipelineConfig& config);
+		Pipeline(VkDevice device, VkRenderPass render_pass, VkPipelineCache cache, const PipelineConfig& config);
 
 		/**
 		 * @brief Pipeline destructor

@@ -16,6 +16,7 @@ Coding style used in this repository.
     - [class members](#class-members)
     - [static corretness](#static-corretness)
     - [class structure](#class-structure)
+  - [Includes and forward declarations](#includes-and-forward-declarations)
   - [Line length](#line-length)
   - [File structure](#file-structure)
   - [Formatting](#formatting)
@@ -82,6 +83,18 @@ class methods and finally class variables.
 All class methods are defined outside the class header in cpp file and are ordered
 same as in class.\
 Inline methods can be defined in class or outside class but in header.
+
+## Includes and forward declarations
+
+Forward declare types that are used in private class section only\
+Include headers for types in public class section.\
+Always include system headers explicitly (except those which are already included in main header).
+
+Rationale:
+
+- Types in private section that don't exist in public section are never needed by other TU's.
+- Types in public section are mostly needed by other TU's.
+- Explicit include of system headers allows to opt out of precompiled header.
 
 ## Line length
 

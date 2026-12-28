@@ -31,7 +31,7 @@ namespace roulette {
 	}
 
 	ChipLayout::ChipLayout(VkPhysicalDevice physical_device, VkDevice device, VkCommandPool command_pool,
-		VkQueue graphics_queue, ImagePipeline& image_pipeline,
+		VkQueue graphics_queue, SpritePipeline& sprite_pipeline,
 		float spacing, float drop_speed, float return_speed) :
 		_drop_speed(drop_speed),
 		_return_speed(return_speed) {
@@ -44,7 +44,7 @@ namespace roulette {
 		for (std::size_t index = 0; index < _textures.size(); ++index) {
 			_textures[index] = std::make_unique<Texture>(
 				physical_device, device, command_pool, graphics_queue, chip_paths[index]);
-			_sprites[index] = std::make_unique<ImageSprite>(image_pipeline, *_textures[index]);
+			_sprites[index] = std::make_unique<Sprite>(device, sprite_pipeline, *_textures[index]);
 		}
 	}
 
@@ -75,11 +75,11 @@ namespace roulette {
 		}
 	}
 
-	ImageSprite& ChipLayout::GetSprite(std::size_t index) {
+	Sprite& ChipLayout::GetSprite(std::size_t index) {
 		return *_sprites.at(index);
 	}
 
-	const ImageSprite& ChipLayout::GetSprite(std::size_t index) const {
+	const Sprite& ChipLayout::GetSprite(std::size_t index) const {
 		return *_sprites.at(index);
 	}
 
@@ -207,7 +207,7 @@ namespace roulette {
 			}
 
 			const BetSpot& spot = bet_spots[chip.bet_index];
-			ImageSprite& sprite = *_sprites[chip.denomination];
+			Sprite& sprite = *_sprites[chip.denomination];
 			const Rect start_bounds =
 				dragged_chip_index == index && dragged_chip_bounds.width > 0.0F ?
 					dragged_chip_bounds :
@@ -292,7 +292,7 @@ namespace roulette {
 			}
 
 			const Rect& target = wager_bounds[chip.bet_index];
-			ImageSprite& sprite = *_sprites[chip.denomination];
+			Sprite& sprite = *_sprites[chip.denomination];
 			sprite.RecordAt(cmd, extent, sprite.GetDisplayBoundsAt(target.x + target.width * 0.5F, target.y + target.height * 0.5F, display_height));
 		}
 
@@ -301,7 +301,7 @@ namespace roulette {
 				(chip.current_x_ndc + 1.0F) * 0.5F * static_cast<float>(extent.width);
 			const float center_y =
 				(chip.current_y_ndc + 1.0F) * 0.5F * static_cast<float>(extent.height);
-			ImageSprite& sprite = *_sprites[chip.denomination];
+			Sprite& sprite = *_sprites[chip.denomination];
 			sprite.RecordAt(cmd, extent,
 				sprite.GetDisplayBoundsAt(center_x, center_y, display_height));
 		}

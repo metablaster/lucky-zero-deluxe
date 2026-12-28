@@ -58,7 +58,7 @@ namespace roulette {
 		void Destroy();
 
 		/*
-		 * Declared in construction order, Destroy() releases them in reverse
+		 * Declared in dependency order, Destroy() releases them in reverse
 		 */
 
 	private:

@@ -14,8 +14,8 @@
 #ifndef CHIP_LAYOUT_HPP
 #define CHIP_LAYOUT_HPP
 
-#include "ImageSprite.hpp" // ImageSprite
 #include "TableLayout.hpp" // BetSpot
+#include "sprite.hpp"      // Sprite
 
 #include <vulkan/vulkan.h> // Vulkan API
 
@@ -55,7 +55,7 @@ namespace roulette {
 		 * @throw vkException or std::runtime_error on failure
 		 */
 		ChipLayout(VkPhysicalDevice physical_device, VkDevice device, VkCommandPool command_pool,
-			VkQueue graphics_queue, ImagePipeline& image_pipeline,
+			VkQueue graphics_queue, SpritePipeline& sprite_pipeline,
 			float spacing = default_spacing, float drop_speed = default_drop_speed,
 			float return_speed = default_return_speed);
 		~ChipLayout() = default;
@@ -87,10 +87,10 @@ namespace roulette {
 			float display_height, VkExtent2D extent);
 
 		/** @brief Gets the sprite for a denomination by row index */
-		[[nodiscard]] ImageSprite& GetSprite(std::size_t index);
+		[[nodiscard]] Sprite& GetSprite(std::size_t index);
 
 		/** @brief Gets the sprite for a denomination by row index */
-		[[nodiscard]] const ImageSprite& GetSprite(std::size_t index) const;
+		[[nodiscard]] const Sprite& GetSprite(std::size_t index) const;
 
 		/** @brief Records every chip into the active render pass */
 		void Record(VkCommandBuffer cmd, VkExtent2D extent);
@@ -202,13 +202,13 @@ namespace roulette {
 			float current_y_ndc;                  ///< Current vertical position in NDC
 		};
 
-		std::array<std::unique_ptr<Texture>, chip_count> _textures;    ///< Chip images, kept alive for their sprites
-		std::array<std::unique_ptr<ImageSprite>, chip_count> _sprites; ///< Palette sprites sharing Window's image pipeline
-		float _spacing = default_spacing;                              ///< Horizontal gap between adjacent palette chips, in pixels
-		float _drop_speed = default_drop_speed;                        ///< Drift speed toward wager spots, in pixels per second
-		float _return_speed = default_return_speed;                    ///< Drift speed toward the palette, in pixels per second
-		std::vector<PlacedChip> _placed_chips;                         ///< Copies that have reached wager spots
-		std::vector<DriftingChip> _drifting_chips;                     ///< Copies animating after drag release
+		std::array<std::unique_ptr<Texture>, chip_count> _textures; ///< Chip images, kept alive for their sprites
+		std::array<std::unique_ptr<Sprite>, chip_count> _sprites;   ///< Palette sprites sharing Window's image pipeline
+		float _spacing = default_spacing;                           ///< Horizontal gap between adjacent palette chips, in pixels
+		float _drop_speed = default_drop_speed;                     ///< Drift speed toward wager spots, in pixels per second
+		float _return_speed = default_return_speed;                 ///< Drift speed toward the palette, in pixels per second
+		std::vector<PlacedChip> _placed_chips;                      ///< Copies that have reached wager spots
+		std::vector<DriftingChip> _drifting_chips;                  ///< Copies animating after drag release
 	};
 } // namespace roulette
 
