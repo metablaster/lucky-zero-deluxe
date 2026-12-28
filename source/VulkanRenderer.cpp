@@ -30,69 +30,32 @@ namespace roulette {
 
 	VulkanRenderer::VulkanRenderer(Window& window, const std::string& application_name) :
 		_window(window) {
-		_context.emplace(window.GetHandle(), application_name);
-		_swapchain.emplace(*_context, window.GetHandle());
+		try {
+			_context.emplace(window.GetHandle(), application_name);
+			_swapchain.emplace(*_context, window.GetHandle());
 
-		if (!_swapchain->WaitForFramebuffer()) {
-			throw std::runtime_error("Window closed before it was shown");
+			if (!_swapchain->WaitForFramebuffer()) {
+				throw std::runtime_error("Window closed before it was shown");
+			}
+
+			CreateDescriptorPool(VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER);
+			_font_descriptor.emplace(_context->GetDevice(), _descriptor_pool);
+			_sprite_descriptor.emplace(_context->GetDevice(), _descriptor_pool);
+
+			_frame_renderer.emplace(*_context, *_swapchain);
+			_quad_mesh.emplace(_context->GetAllocator());
+
+			_font_pipeline.emplace(*_context, _swapchain->GetRenderPass(), *_font_descriptor);
+			_sprite_pipeline.emplace(*_context, _swapchain->GetRenderPass(), *_sprite_descriptor);
+			_table_pipeline.emplace(*_context, _swapchain->GetRenderPass());
+
+			_font_renderer.emplace(*_context, *_font_descriptor, *_font_pipeline,
+				"assets/fonts/Encode_Sans_Condensed/EncodeSansCondensed-Regular.ttf");
+			_table_renderer.emplace(*_context, *_table_pipeline, *_quad_mesh, 50);
+		} catch (...) {
+			Destroy();
+			throw;
 		}
-
-		CreateDescriptorPool(VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER);
-		_font_descriptor.emplace(_context->GetDevice(), _descriptor_pool);
-		_sprite_descriptor.emplace(_context->GetDevice(), _descriptor_pool);
-
-		_frame_renderer.emplace(*_context, *_swapchain);
-		_cell_mesh.emplace(_context->GetAllocator());
-
-		VkPushConstantRange projection_range{ };
-		projection_range.stageFlags = VK_SHADER_STAGE_VERTEX_BIT;
-		projection_range.offset = 0;
-		projection_range.size = sizeof(float) * 16;
-
-		VkPipelineLayoutCreateInfo layout_info{ };
-		layout_info.sType = VK_STRUCTURE_TYPE_PIPELINE_LAYOUT_CREATE_INFO;
-		layout_info.pushConstantRangeCount = 1;
-		layout_info.pPushConstantRanges = &projection_range;
-
-		VkResult result = vkCreatePipelineLayout(_context->GetDevice(),
-			&layout_info, nullptr, &_table_pipeline_layout);
-		if (result != VK_SUCCESS) {
-			throw vkException("Failed to create table pipeline layout", result);
-		}
-
-		PipelineConfig table_config;
-		table_config.vertex_shader = "shaders/table.vert.spv";
-		table_config.fragment_shader = "shaders/table.frag.spv";
-		table_config.layout = _table_pipeline_layout;
-		table_config.topology = VK_PRIMITIVE_TOPOLOGY_TRIANGLE_FAN;
-		table_config.alpha_blending = false;
-		table_config.bindings = {
-			{ 0, static_cast<std::uint32_t>(sizeof(QuadVertex)), VK_VERTEX_INPUT_RATE_VERTEX },
-			{ 1, static_cast<std::uint32_t>(sizeof(CellInstance)), VK_VERTEX_INPUT_RATE_INSTANCE }
-		};
-		table_config.attributes = {
-			{ 0, 0, VK_FORMAT_R32G32_SFLOAT,
-				static_cast<std::uint32_t>(offsetof(QuadVertex, position)) },
-			{ 1, 1, VK_FORMAT_R32G32_SFLOAT,
-				static_cast<std::uint32_t>(offsetof(CellInstance, position)) },
-			{ 2, 1, VK_FORMAT_R32G32_SFLOAT,
-				static_cast<std::uint32_t>(offsetof(CellInstance, size)) },
-			{ 3, 1, VK_FORMAT_R32G32B32A32_SFLOAT,
-				static_cast<std::uint32_t>(offsetof(CellInstance, color)) },
-			{ 4, 1, VK_FORMAT_R32_UINT,
-				static_cast<std::uint32_t>(offsetof(CellInstance, flags)) }
-		};
-
-		_table_pipeline.emplace(_context->GetDevice(), _swapchain->GetRenderPass(),
-			_context->GetPipelineCache(), table_config);
-		_table_renderer.emplace(_context->GetAllocator(), _table_pipeline_layout,
-			*_table_pipeline, *_cell_mesh, 50);
-
-		_font_pipeline.emplace(*_context, _swapchain->GetRenderPass(), *_font_descriptor);
-		_sprite_pipeline.emplace(*_context, _swapchain->GetRenderPass(), *_sprite_descriptor);
-
-		_font_renderer.emplace(*_context, *_font_descriptor, *_font_pipeline,
-			"assets/fonts/Encode_Sans_Condensed/EncodeSansCondensed-Regular.ttf");
 	}
 
 	VulkanRenderer::~VulkanRenderer() {
@@ -112,19 +75,19 @@ namespace roulette {
 
 	void VulkanRenderer::RecordFrame(Game& game, GuiRenderer& gui_renderer, VkCommandBuffer cmd, VkExtent2D extent) {
 		game.UpdateFrame(extent);
+
 		if (game.GetSelectedChipIndex()) {
-			Sprite& selected_chip =
-				game.GetChipLayout().GetSprite(*game.GetSelectedChipIndex());
+			Sprite& selected_chip = game.GetChipLayout().GetSprite(*game.GetSelectedChipIndex());
 			const Rect bounds = selected_chip.GetDisplayBounds(extent);
 			const float chip_display_height = game.GetChipDisplayHeight();
 			selected_chip.SetDisplayHeight(chip_display_height * selected_chip_scale);
-			selected_chip.SetCenter(bounds.x + bounds.width * 0.5F,
-				bounds.y + bounds.height * 0.5F - chip_display_height * selected_chip_lift,
-				extent);
+			selected_chip.SetCenter(
+				bounds.x + bounds.width * 0.5F, bounds.y + bounds.height * 0.5F - chip_display_height * selected_chip_lift, extent);
 		}
 
 		_table_renderer->UpdateInstances(game.GetTableLayout());
 		_table_renderer->Record(cmd, extent);
+
 		_font_renderer->BeginFrame();
 		for (const TableCell& cell : game.GetTableLayout().GetCells()) {
 			_font_renderer->AddText(cell.GetLabel(), cell.GetBounds(), 20.0F);
@@ -134,13 +97,14 @@ namespace roulette {
 		game.GetWheelController().Record(cmd, extent);
 		ChipLayout& chip_layout = game.GetChipLayout();
 		chip_layout.Record(cmd, extent);
-		chip_layout.RecordCopies(cmd, extent, game.GetChipDisplayHeight(),
-			game.GetWagerBounds(), game.GetDraggedPlacedChipIndex());
+		chip_layout.RecordCopies(
+			cmd, extent, game.GetChipDisplayHeight(), game.GetWagerBounds(), game.GetDraggedPlacedChipIndex());
+
 		if (game.GetDraggedPlacedChipIndex()) {
+			// clang-format off
 			chip_layout.GetSprite(chip_layout.GetPlacedChipDenomination(
-									  *game.GetDraggedPlacedChipIndex()))
-				.RecordAt(
-					cmd, extent, game.GetDraggedChipBounds());
+				*game.GetDraggedPlacedChipIndex())).RecordAt(cmd, extent, game.GetDraggedChipBounds());
+			// clang-format on
 		} else if (game.GetDraggedChipIndex()) {
 			chip_layout.GetSprite(*game.GetDraggedChipIndex()).RecordAt(cmd, extent, game.GetDraggedChipBounds());
 		}
@@ -195,19 +159,14 @@ namespace roulette {
 		}
 
 		// Reverse dependency order
+		_table_renderer.reset();
 		_font_renderer.reset();
+
+		_table_pipeline.reset();
 		_sprite_pipeline.reset();
 		_font_pipeline.reset();
 
-		_table_renderer.reset();
-		_table_pipeline.reset();
-
-		if (_table_pipeline_layout != VK_NULL_HANDLE && _context) {
-			vkDestroyPipelineLayout(device, _table_pipeline_layout, nullptr);
-			_table_pipeline_layout = VK_NULL_HANDLE;
-		}
-
-		_cell_mesh.reset();
+		_quad_mesh.reset();
 		_frame_renderer.reset();
 
 		// Pool destruction destroys all VkDescriptorSet's so it goes first

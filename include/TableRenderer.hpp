@@ -15,17 +15,16 @@
 #define TABLE_RENDERER_HPP
 
 #include "AllocatedBuffer.hpp" // AllocatedBuffer
+#include "QuadMesh.hpp"        // QuadMesh
 #include "TableLayout.hpp"     // TableLayout
-#include "vk_mem_alloc.h"      // VmaAllocator
+#include "TablePipeline.hpp"   // TablePipeline
+#include "VulkanContext.hpp"   // VulkanContext
 
 #include <vulkan/vulkan.h>     // Vulkan API
 
 #include <cstddef>             // std::size_t
 
 namespace roulette {
-	class Pipeline;
-	class QuadMesh;
-
 	/**
 	 * @brief Draws the roulette table as instanced quads
 	 *
@@ -47,11 +46,10 @@ namespace roulette {
 		 * @param max_cells Maximum number of cell instances the buffer can hold
 		 * @throw Any exception thrown by AllocatedBuffer when the buffer cannot be created
 		 */
-		TableRenderer(VmaAllocator allocator,
-			VkPipelineLayout pipeline_layout,
-			const Pipeline& pipeline,
-			const QuadMesh& quad_mesh,
-			std::size_t max_cells);
+		TableRenderer(VulkanContext& context, const TablePipeline& pipeline,
+			const QuadMesh& quad_mesh, std::size_t max_cells);
+
+		~TableRenderer() = default;
 
 		/** @brief Copy constructor disabled */
 		TableRenderer(const TableRenderer&) = delete;
@@ -85,12 +83,12 @@ namespace roulette {
 		}
 
 	private:
-		VkPipelineLayout _pipeline_layout; ///< Pipeline layout that holds the projection push constant, not owned
-		const Pipeline& _pipeline;         ///< Graphics pipeline used to draw the cells, not owned
-		const QuadMesh& _quad_mesh;        ///< Quad geometry drawn once per instance, not owned
-		AllocatedBuffer _instance_buffer;  ///< Host-visible buffer holding one CellInstance per cell
-		std::size_t _max_cells;            ///< Capacity of the instance buffer, in cells
-		std::size_t _instance_count = 0;   ///< Number of instances uploaded by the last UpdateInstances() call
+		VulkanContext& _context;
+		const TablePipeline& _pipeline;   ///< Graphics pipeline used to draw the cells, not owned
+		const QuadMesh& _cell_mesh;       ///< Quad geometry drawn once per instance, not owned
+		std::size_t _max_cells;           ///< Capacity of the instance buffer, in cells
+		AllocatedBuffer _instance_buffer; ///< Host-visible buffer holding one CellInstance per cell
+		std::size_t _instance_count = 0;  ///< Number of instances uploaded by the last UpdateInstances() call
 	};
 } // namespace roulette
 

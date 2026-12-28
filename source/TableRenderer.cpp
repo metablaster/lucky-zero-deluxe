@@ -15,9 +15,6 @@
 
 #include "TableRenderer.hpp" // Main header
 
-#include "QuadMesh.hpp"      // QuadMesh
-#include "pipeline.hpp"      // Pipeline
-
 #include <cstddef>           // std::size_t
 #include <cstring>           // std::memset
 #include <stdexcept>         // std::runtime_error
@@ -60,19 +57,14 @@ namespace roulette {
 		out[15] = 1.0F;                          // Index 15 is M(3, 3): keep homogeneous w equal to 1
 	}
 
-	TableRenderer::TableRenderer(VmaAllocator allocator,
-		VkPipelineLayout pipeline_layout,
-		const Pipeline& pipeline,
-		const QuadMesh& quad_mesh,
-		std::size_t max_cells) :
-		_pipeline_layout(pipeline_layout),
+	TableRenderer::TableRenderer(VulkanContext& context, const TablePipeline& pipeline,
+		const QuadMesh& quad_mesh, std::size_t max_cells) :
+		_context(context),
 		_pipeline(pipeline),
-		_quad_mesh(quad_mesh),
-		_instance_buffer(allocator,
-			max_cells * sizeof(CellInstance),
-			VK_BUFFER_USAGE_VERTEX_BUFFER_BIT,
-			true),
-		_max_cells(max_cells) { }
+		_cell_mesh(quad_mesh),
+		_max_cells(max_cells),
+		_instance_buffer(
+			context.GetAllocator(), max_cells * sizeof(CellInstance), VK_BUFFER_USAGE_VERTEX_BUFFER_BIT, true) { }
 
 	void TableRenderer::UpdateInstances(const TableLayout& layout) {
 		const auto& cells = layout.GetCells();
@@ -113,10 +105,10 @@ namespace roulette {
 		MakeOrtho(projection,
 			static_cast<float>(extent.width),
 			static_cast<float>(extent.height));
-		vkCmdPushConstants(cmd, _pipeline_layout, VK_SHADER_STAGE_VERTEX_BIT,
+		vkCmdPushConstants(cmd, _pipeline.GetLayout(), VK_SHADER_STAGE_VERTEX_BIT,
 			0, sizeof(projection), projection);
 
-		VkBuffer vertex_buffers[] = { _quad_mesh.GetVertexBuffer(), _instance_buffer.GetBuffer() };
+		VkBuffer vertex_buffers[] = { _cell_mesh.GetVertexBuffer(), _instance_buffer.GetBuffer() };
 		VkDeviceSize offsets[] = { 0, 0 };
 		vkCmdBindVertexBuffers(cmd, 0, 2, vertex_buffers, offsets);
 

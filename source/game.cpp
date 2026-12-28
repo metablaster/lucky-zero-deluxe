@@ -89,16 +89,20 @@ namespace roulette {
 			const auto* pocket = std::get_if<Pocket>(&cell.GetId());
 			return pocket != nullptr && *pocket == Pocket::One;
 		});
+
 		if (one_pocket == _table_layout.GetCells().end()) {
 			throw std::runtime_error("Roulette layout does not contain pocket 1");
 		}
 
 		const Rect& pocket_bounds = one_pocket->GetBounds();
-		_chip_display_height = ChipLayout::chip_scale *
-							   std::min(pocket_bounds.width, pocket_bounds.height);
-		_chip_layout->Layout(static_cast<float>(extent.width),
-			static_cast<float>(extent.height), _table_layout.GetConfig().margin_bottom,
+		_chip_display_height = ChipLayout::chip_scale * std::min(pocket_bounds.width, pocket_bounds.height);
+
+		_chip_layout->Layout(
+			static_cast<float>(extent.width),
+			static_cast<float>(extent.height),
+			_table_layout.GetConfig().margin_bottom,
 			_chip_display_height, extent);
+
 		_wheel_controller->Layout(extent, _table_layout.GetConfig().margin_right);
 		_wheel_controller->Update(WheelController::Clock::now());
 
@@ -117,14 +121,14 @@ namespace roulette {
 		_chip_layout->AdvanceDrifts(drift_time, extent, _wager_bounds);
 
 		if (_spin_result && _winning_highlight_active && _table_layout.IsWinningHighlightComplete()) {
-			_chip_layout->ResolveWinningBets(*_spin_result, bet_spots,
-				_chip_display_height, extent, drift_time,
+			_chip_layout->ResolveWinningBets(
+				*_spin_result, bet_spots, _chip_display_height, extent, drift_time,
 				_dragged_placed_chip_index, _dragged_chip_bounds);
+
 			_dragged_chip_index.reset();
 			_dragged_placed_chip_index.reset();
 			_dragged_chip_bounds = { };
-			_sprite_controller.Reset(glfwGetMouseButton(_window.GetHandle(),
-										 GLFW_MOUSE_BUTTON_LEFT) == GLFW_PRESS);
+			_sprite_controller.Reset(glfwGetMouseButton(_window.GetHandle(), GLFW_MOUSE_BUTTON_LEFT) == GLFW_PRESS);
 			_table_layout.SetHoveredBet(std::nullopt);
 			_table_layout.SetWinningPocket(std::nullopt);
 			_spin_result.reset();
@@ -133,8 +137,7 @@ namespace roulette {
 
 		if (_wager_interaction_locked && !_spin_result && !_chip_layout->HasDriftingChips()) {
 			_wager_interaction_locked = false;
-			_sprite_controller.Reset(glfwGetMouseButton(_window.GetHandle(),
-										 GLFW_MOUSE_BUTTON_LEFT) == GLFW_PRESS);
+			_sprite_controller.Reset(glfwGetMouseButton(_window.GetHandle(), GLFW_MOUSE_BUTTON_LEFT) == GLFW_PRESS);
 		}
 	}
 
@@ -160,8 +163,7 @@ namespace roulette {
 		_dragged_chip_index.reset();
 		_dragged_placed_chip_index.reset();
 		_dragged_chip_bounds = { };
-		_sprite_controller.Reset(
-			glfwGetMouseButton(_window.GetHandle(), GLFW_MOUSE_BUTTON_LEFT) == GLFW_PRESS);
+		_sprite_controller.Reset(glfwGetMouseButton(_window.GetHandle(), GLFW_MOUSE_BUTTON_LEFT) == GLFW_PRESS);
 		_table_layout.SetHoveredBet(std::nullopt);
 	}
 

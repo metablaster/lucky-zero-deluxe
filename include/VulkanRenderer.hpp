@@ -21,6 +21,7 @@
 #include "QuadMesh.hpp"         // QuadMesh
 #include "SpriteDescriptor.hpp" // SpriteDescriptor
 #include "SpritePipeline.hpp"   // SpritePipeline
+#include "TablePipeline.hpp"    // TablePipeline
 #include "TableRenderer.hpp"    // TableRenderer
 #include "VulkanContext.hpp"    // VulkanContext
 #include "pipeline.hpp"         // Pipeline
@@ -111,16 +112,15 @@ namespace roulette {
 		std::optional<FontDescriptor> _font_descriptor;
 		std::optional<SpriteDescriptor> _sprite_descriptor;
 
-		std::optional<FrameRenderer> _frame_renderer;             ///< Drives per-frame acquire, record, submit and present, destroy before the swapchain
-		std::optional<QuadMesh> _cell_mesh;                       ///< Shared unit quad used by the table renderer
-		VkPipelineLayout _table_pipeline_layout = VK_NULL_HANDLE; ///< Push-constant layout used by the table pipeline
-		std::optional<Pipeline> _table_pipeline;                  ///< Graphics pipeline used by the table renderer
-		std::optional<TableRenderer> _table_renderer;             ///< Draws the table cells
+		std::optional<FrameRenderer> _frame_renderer;   ///< Drives per-frame acquire, record, submit and present, destroy before the swapchain
+		std::optional<QuadMesh> _quad_mesh;             ///< Quad geometry drawn once per instance
 
-		std::optional<FontPipeline> _font_pipeline;               ///< Graphics pipeline used for glyphs
-		std::optional<SpritePipeline> _sprite_pipeline;           ///< Shared image rendering resources
+		std::optional<FontPipeline> _font_pipeline;     ///< Graphics pipeline used for glyphs
+		std::optional<SpritePipeline> _sprite_pipeline; ///< Shared image rendering resources
+		std::optional<TablePipeline> _table_pipeline;   ///< Graphics pipeline used by the table renderer
 
-		std::optional<FontRenderer> _font_renderer;               ///< Draws text labels using the SDF font atlas
+		std::optional<FontRenderer> _font_renderer;     ///< Draws text labels using the SDF font atlas
+		std::optional<TableRenderer> _table_renderer;   ///< Draws the table cells
 	};
 } // namespace roulette
 
