@@ -212,7 +212,11 @@ namespace roulette {
 			if (result != MA_SUCCESS) {
 				throw std::runtime_error(ma_result_description(result));
 			}
+
+			return;
 		}
+
+		std::cerr << "Chip placement sound file not found: " << path << std::endl;
 	}
 
 	std::size_t ChipLayout::ResolveWinningBets(const GameModel& model, Pocket winning_pocket,

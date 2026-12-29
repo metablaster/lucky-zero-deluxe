@@ -65,6 +65,16 @@ namespace roulette {
 		 */
 		void PlaySpinResult(Pocket pocket);
 
+		/**
+		 * @brief Play sound when the wheel is spinned
+		 */
+		void Pla1ySpinSound();
+
+		/**
+		 * @brief Play sound when a chip is selected
+		 */
+		void Pla1yChipSelected();
+
 		/** @brief Selects wheel art and pocket layout, keeping the table layout in sync */
 		void SetWheelDefinition(WheelDefinition definition);
 

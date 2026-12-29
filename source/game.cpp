@@ -164,6 +164,8 @@ namespace roulette {
 #endif
 
 		_wheel_controller->Spin(result);
+		Pla1ySpinSound();
+
 		_table_layout.SetWinningPocket(std::nullopt);
 		_spin_result = static_cast<Pocket>(result);
 		_winning_highlight_active = false;
@@ -185,7 +187,41 @@ namespace roulette {
 			if (result != MA_SUCCESS) {
 				throw std::runtime_error(ma_result_description(result));
 			}
+
+			return;
 		}
+
+		std::cerr << "Narrator sound file not found: " << path << std::endl;
+	}
+
+	void Game::Pla1ySpinSound() {
+		std::filesystem::path path("assets/sounds/effects/spin.wav");
+
+		if (std::filesystem::exists(path)) {
+			const ma_result result = ma_engine_play_sound(&_audio_engine, path.c_str(), NULL);
+			if (result != MA_SUCCESS) {
+				throw std::runtime_error(ma_result_description(result));
+			}
+
+			return;
+		}
+
+		std::cerr << "Spin sound file not found: " << path << std::endl;
+	}
+
+	void Game::Pla1yChipSelected() {
+		std::filesystem::path path("assets/sounds/effects/choose.wav");
+
+		if (std::filesystem::exists(path)) {
+			const ma_result result = ma_engine_play_sound(&_audio_engine, path.c_str(), NULL);
+			if (result != MA_SUCCESS) {
+				throw std::runtime_error(ma_result_description(result));
+			}
+
+			return;
+		}
+
+		std::cerr << "Chip selection sound file not found: " << path << std::endl;
 	}
 
 	void Game::SetWheelDefinition(WheelDefinition definition) {
@@ -318,7 +354,10 @@ namespace roulette {
 		const SpriteInteractionEvent* event = interaction.event ? &*interaction.event : nullptr;
 		if (event && event->type == SpriteInteractionEvent::Type::Pressed) {
 			if (event->target_id < ChipLayout::chip_count) {
-				_selected_chip_index = event->target_id;
+				if (_selected_chip_index != event->target_id) {
+					Pla1yChipSelected();
+					_selected_chip_index = event->target_id;
+				}
 			}
 			_drag_anchor_x =
 				2.0F * (event->bounds.x + event->bounds.width * 0.5F) / static_cast<float>(extent.width) - 1.0F - ndc_x;
