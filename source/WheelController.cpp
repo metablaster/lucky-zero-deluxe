@@ -321,6 +321,49 @@ namespace roulette {
 		SetWheel(std::move(definition));
 	}
 
+	void WheelController::Layout(VkExtent2D extent, float right_margin_pixels) {
+		if (extent.width == 0 || extent.height == 0 || !std::isfinite(right_margin_pixels)) {
+			_laid_out = false;
+			return;
+		}
+
+		_extent = extent;
+
+		const float right_area_width = std::clamp(right_margin_pixels, 0.0F, static_cast<float>(extent.width));
+		if (right_area_width <= 0.0F) {
+			_laid_out = false;
+			return;
+		}
+
+		const WheelConfig& config = _definition.config;
+		_stator_diameter_px = std::min(right_area_width, static_cast<float>(extent.height)) *
+							  config.diameter_in_right_margin_fraction;
+		_center_x_px = static_cast<float>(extent.width) -
+					   right_area_width *
+					   config.center_x_in_right_margin_fraction;
+		_center_y_px = static_cast<float>(extent.height) * config.center_y_in_window_fraction;
+
+		_stator_sprite->SetDisplayHeight(_stator_diameter_px);
+
+		const float rotor_diameter_fraction =
+			config.rotor_diameter_fraction > 0.0F ?
+				config.rotor_diameter_fraction :
+				static_cast<float>(_rotor_texture->GetHeight()) / static_cast<float>(_stator_texture->GetHeight());
+
+		_rotor_sprite->SetDisplayHeight(_stator_diameter_px * rotor_diameter_fraction);
+		_ball_sprite->SetDisplayHeight(_stator_diameter_px * config.ball_size_fraction);
+
+		_stator_sprite->SetCenter(_center_x_px, _center_y_px, extent);
+		_rotor_sprite->SetCenter(
+			_center_x_px + config.rotor_offset_x_fraction * _stator_diameter_px,
+			_center_y_px + config.rotor_offset_y_fraction * _stator_diameter_px,
+			extent);
+
+		_laid_out = _stator_diameter_px > 0.0F;
+
+		UpdateBallPosition();
+	}
+
 	void WheelController::SetWheel(WheelDefinition definition) {
 		ValidateDefinition(definition);
 
@@ -382,61 +425,6 @@ namespace roulette {
 		if (reset_to_start_position) {
 			ResetToStartPosition(_definition.config.ball_initially_visible);
 		}
-	}
-
-	void WheelController::ResetToStartPosition(bool ball_visible) noexcept {
-		_spinning = false;
-		_ball_landed = false;
-		_rotor_angle_radians = 0.0F;
-		_rotor_start_angle_radians = 0.0F;
-		_rotor_sprite->SetRotation(0.0F);
-		_ball_radius_fraction = _definition.config.ball_start_radius_fraction;
-		_ball_angle_radians = DegreesToRadians(_definition.config.ball_start_angle_degrees);
-		_ball_visible = ball_visible;
-		UpdateBallPosition();
-	}
-
-	void WheelController::Layout(VkExtent2D extent, float right_margin_pixels) {
-		if (extent.width == 0 || extent.height == 0 || !std::isfinite(right_margin_pixels)) {
-			_laid_out = false;
-			return;
-		}
-
-		_extent = extent;
-
-		const float right_area_width = std::clamp(right_margin_pixels, 0.0F, static_cast<float>(extent.width));
-		if (right_area_width <= 0.0F) {
-			_laid_out = false;
-			return;
-		}
-
-		const WheelConfig& config = _definition.config;
-		_stator_diameter_px = std::min(right_area_width, static_cast<float>(extent.height)) *
-							  config.diameter_in_right_margin_fraction;
-		_center_x_px = static_cast<float>(extent.width) -
-					   right_area_width *
-					   config.center_x_in_right_margin_fraction;
-		_center_y_px = static_cast<float>(extent.height) * config.center_y_in_window_fraction;
-
-		_stator_sprite->SetDisplayHeight(_stator_diameter_px);
-
-		const float rotor_diameter_fraction =
-			config.rotor_diameter_fraction > 0.0F ?
-				config.rotor_diameter_fraction :
-				static_cast<float>(_rotor_texture->GetHeight()) / static_cast<float>(_stator_texture->GetHeight());
-
-		_rotor_sprite->SetDisplayHeight(_stator_diameter_px * rotor_diameter_fraction);
-		_ball_sprite->SetDisplayHeight(_stator_diameter_px * config.ball_size_fraction);
-
-		_stator_sprite->SetCenter(_center_x_px, _center_y_px, extent);
-		_rotor_sprite->SetCenter(
-			_center_x_px + config.rotor_offset_x_fraction * _stator_diameter_px,
-			_center_y_px + config.rotor_offset_y_fraction * _stator_diameter_px,
-			extent);
-
-		_laid_out = _stator_diameter_px > 0.0F;
-
-		UpdateBallPosition();
 	}
 
 	void WheelController::Spin(int pocket_value) {
@@ -623,6 +611,18 @@ namespace roulette {
 		if (_ball_visible) {
 			_ball_sprite->Record(cmd, extent);
 		}
+	}
+
+	void WheelController::ResetToStartPosition(bool ball_visible) noexcept {
+		_spinning = false;
+		_ball_landed = false;
+		_rotor_angle_radians = 0.0F;
+		_rotor_start_angle_radians = 0.0F;
+		_rotor_sprite->SetRotation(0.0F);
+		_ball_radius_fraction = _definition.config.ball_start_radius_fraction;
+		_ball_angle_radians = DegreesToRadians(_definition.config.ball_start_angle_degrees);
+		_ball_visible = ball_visible;
+		UpdateBallPosition();
 	}
 
 	void WheelController::UpdateBallPosition() noexcept {

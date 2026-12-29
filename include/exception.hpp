@@ -25,11 +25,8 @@ namespace roulette {
 	 * @brief Custom exception class for VkResult
 	 */
 	class vkException {
-	private:
-		std::string _message; ///< Exception message
-
 	public:
-		/** @brief Default constructor */
+		/** @brief Default constructor is disabled */
 		vkException() = delete;
 
 		/** @brief Construct from VkResult */
@@ -52,9 +49,12 @@ namespace roulette {
 		vkException& operator=(vkException&&) = default;
 
 		/** @brief Get the error string */
-		[[nodiscard]] inline const std::string& message() const {
+		[[nodiscard]] const std::string& message() const {
 			return _message;
 		}
+
+	private:
+		std::string _message; ///< Exception message
 	};
 } // namespace roulette
 

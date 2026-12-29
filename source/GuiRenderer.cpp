@@ -18,6 +18,7 @@
 #include "VulkanRenderer.hpp" // VulkanRenderer
 #include "exception.hpp"      // vkException
 #include "game.hpp"           // Game
+#include "version.hpp"        // Version information
 #include "version.hpp"        // Project version
 #include "window.hpp"         // Window
 
@@ -28,8 +29,10 @@
 #include <imgui/backends/imgui_impl_glfw.h>   // ImGui_ImplGlfw_InitForVulkan
 #include <imgui/backends/imgui_impl_vulkan.h> // ImGui_ImplVulkan_Init
 #include <imgui/imgui.h>                      // ImGui API
+#include <vulkan/vk_enum_string_helper.h>     // string_VkResult
 
-#include <iterator>                           // TODO: Why?
+#include <iterator>                           // std::size
+#include <source_location>                    // std::source_location
 #include <stdexcept>                          // std::invalid_argument, std::runtime_error
 
 namespace roulette {

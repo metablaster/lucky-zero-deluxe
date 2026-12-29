@@ -44,6 +44,9 @@ namespace roulette {
 	 */
 	class VulkanContext {
 	public:
+		/** @brief Default constructor is disabled */
+		VulkanContext() = delete;
+
 		/**
 		 * @brief Creates all core Vulkan objects for the given window
 		 * @param window GLFW window used to create the surface. Must outlive this object
@@ -58,64 +61,70 @@ namespace roulette {
 		 */
 		~VulkanContext();
 
-		/** @brief Copy constructor disabled */
+		/** @brief Copy constructor is disabled */
 		VulkanContext(const VulkanContext&) = delete;
 
-		/** @brief Copy assignment disabled */
+		/** @brief Copy assignment is disabled */
 		VulkanContext& operator=(const VulkanContext&) = delete;
 
+		/** @brief Move constructor is disabled */
+		VulkanContext(VulkanContext&&) = delete;
+
+		/** @brief Move assignment is disabled */
+		VulkanContext& operator=(VulkanContext&&) = delete;
+
 		/** @return The Vulkan instance handle */
-		[[nodiscard]] inline VkInstance GetInstance() const noexcept {
+		[[nodiscard]] VkInstance GetInstance() const noexcept {
 			return _instance;
 		}
 
 		/** @return The surface used for presentation */
-		[[nodiscard]] inline VkSurfaceKHR GetSurface() const noexcept {
+		[[nodiscard]] VkSurfaceKHR GetSurface() const noexcept {
 			return _surface;
 		}
 
 		/** @return The selected physical device */
-		[[nodiscard]] inline VkPhysicalDevice GetPhysicalDevice() const noexcept {
+		[[nodiscard]] VkPhysicalDevice GetPhysicalDevice() const noexcept {
 			return _physical_device;
 		}
 
 		/** @return The logical device */
-		[[nodiscard]] inline VkDevice GetDevice() const noexcept {
+		[[nodiscard]] VkDevice GetDevice() const noexcept {
 			return _device;
 		}
 
 		/** @return The queue used for graphics submission */
-		[[nodiscard]] inline VkQueue GetGraphicsQueue() const noexcept {
+		[[nodiscard]] VkQueue GetGraphicsQueue() const noexcept {
 			return _graphics_queue;
 		}
 
 		/** @return The queue used for presentation, may be the same as the graphics queue */
-		[[nodiscard]] inline VkQueue GetPresentQueue() const noexcept {
+		[[nodiscard]] VkQueue GetPresentQueue() const noexcept {
 			return _present_queue;
 		}
 
 		/** @return Queue family index of the graphics queue */
-		[[nodiscard]] inline std::uint32_t GetGraphicsFamily() const noexcept {
+		[[nodiscard]] std::uint32_t GetGraphicsFamily() const noexcept {
 			return _graphics_queue_family;
 		}
 
 		/** @return Queue family index of the present queue */
-		[[nodiscard]] inline std::uint32_t GetPresentFamily() const noexcept {
+		[[nodiscard]] std::uint32_t GetPresentFamily() const noexcept {
 			return _present_queue_family;
 		}
 
 		/** @return The VMA allocator used for all GPU buffers and images */
-		[[nodiscard]] inline VmaAllocator GetAllocator() const noexcept {
+		[[nodiscard]] VmaAllocator GetAllocator() const noexcept {
 			return _allocator;
 		}
 
 		/** @return The command pool for the graphics queue family */
-		[[nodiscard]] inline VkCommandPool GetCommandPool() const noexcept {
+		[[nodiscard]] VkCommandPool GetCommandPool() const noexcept {
 			return _command_pool;
 		}
 
 		/** @return The pipeline cache shared by all pipelines in the application */
-		[[nodiscard]] inline VkPipelineCache GetPipelineCache() const noexcept {
+		[[nodiscard]] VkPipelineCache GetPipelineCache() const noexcept {
 			return _pipeline_cache;
 		}
 
@@ -144,11 +153,11 @@ namespace roulette {
 		/** @brief Writes the pipeline cache data back to disk */
 		void SavePipelineCache();
 
-		/** @brief Release all resources */
+		/** @brief Releases owned resources in reverse dependency order, safe to call more than once */
 		void Destroy();
 
 		/*
-		 * Declared in dependency order, Destroy() releases them in reverse
+		 * Declared in dependency order, Destroy() releases owned members in reverse
 		 */
 
 	private:

@@ -31,6 +31,9 @@ namespace roulette {
 	 */
 	class FontDescriptor {
 	public:
+		/** @brief Default constructor is disabled */
+		FontDescriptor() = delete;
+
 		/**
 		 * @brief Creates a font descriptor using the specified Vulkan device and pool
 		 *

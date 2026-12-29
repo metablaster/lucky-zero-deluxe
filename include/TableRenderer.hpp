@@ -36,6 +36,9 @@ namespace roulette {
 	 */
 	class TableRenderer {
 	public:
+		/** @brief Default constructor is disabled */
+		TableRenderer() = delete;
+
 		/**
 		 * @brief Creates the renderer and allocates the instance buffer
 		 * @param allocator VMA allocator used to create the instance buffer. Must outlive this object
@@ -51,11 +54,17 @@ namespace roulette {
 
 		~TableRenderer() = default;
 
-		/** @brief Copy constructor disabled */
+		/** @brief Copy constructor is disabled */
 		TableRenderer(const TableRenderer&) = delete;
 
-		/** @brief Copy assignment disabled */
+		/** @brief Copy assignment is disabled */
 		TableRenderer& operator=(const TableRenderer&) = delete;
+
+		/** @brief Move constructor is disabled */
+		TableRenderer(TableRenderer&&) = delete;
+
+		/** @brief Move assignment is disabled */
+		TableRenderer& operator=(TableRenderer&&) = delete;
 
 		/**
 		 * @brief Copies the per-cell instance data from a layout into the instance buffer
@@ -78,7 +87,7 @@ namespace roulette {
 		 * @brief Returns the number of instances uploaded by the last UpdateInstances() call
 		 * @return Number of cell instances that record() will draw
 		 */
-		[[nodiscard]] inline std::size_t GetInstanceCount() const noexcept {
+		[[nodiscard]] std::size_t GetInstanceCount() const noexcept {
 			return _instance_count;
 		}
 

@@ -20,8 +20,8 @@
 #include <cstddef>       // std::size_t
 #include <cstdint>       // std::uint8_t
 #include <optional>      // std::optional
-#include <vector>        // std::vector
 #include <unordered_map> // std::unordered_map
+#include <vector>        // std::vector
 
 namespace roulette {
 	/**
@@ -81,6 +81,21 @@ namespace roulette {
 		 */
 		explicit TableLayout(LayoutConfig config = { });
 
+		/** @brief TableLayout destructor */
+		~TableLayout() = default;
+
+		/** @brief Copy constructor is disabled */
+		TableLayout(const TableLayout&) = delete;
+
+		/** @brief Copy assignment is disabled */
+		TableLayout& operator=(const TableLayout&) = delete;
+
+		/** @brief Move constructor is disabled */
+		TableLayout(TableLayout&&) = delete;
+
+		/** @brief Move assignment is disabled */
+		TableLayout& operator=(TableLayout&&) = delete;
+
 		/**
 		 * @brief Recomputes the bounds of every cell for a window size
 		 *
@@ -97,22 +112,6 @@ namespace roulette {
 		 * @param config New layout settings
 		 */
 		void SetConfig(LayoutConfig config);
-
-		/**
-		 * @brief Gets the current layout settings
-		 * @return Const reference to the layout settings
-		 */
-		[[nodiscard]] inline const LayoutConfig& GetConfig() const noexcept {
-			return _config;
-		}
-
-		/**
-		 * @brief Gets all pockets and outside bet cells in the layout
-		 * @return Const reference to the cell list
-		 */
-		[[nodiscard]] inline const std::vector<TableCell>& GetCells() const noexcept {
-			return _cells;
-		}
 
 		/**
 		 * @brief Finds the visible table cell under a mouse position
@@ -152,14 +151,6 @@ namespace roulette {
 		[[nodiscard]] std::optional<std::size_t> BetSpotAt(const Rect& hit_bounds) const noexcept;
 
 		/**
-		 * @brief Gets all wager targets and their covered pockets
-		 * @return Const reference to the bet spot list
-		 */
-		[[nodiscard]] inline const std::vector<BetSpot>& GetBetSpots() const noexcept {
-			return _bet_spots;
-		}
-
-		/**
 		 * @brief Highlights every pocket and label covered by one wager target
 		 * @param bet_index Index to highlight, or empty to clear all hover highlights
 		 */
@@ -181,9 +172,6 @@ namespace roulette {
 		 */
 		[[nodiscard]] static bool IsRed(int number) noexcept;
 
-		/** @brief Unique ID corresponding to a BetSpot */
-		using BetSpotId = std::uint64_t;
-
 		/**
 		 * @brief Map unique BetSpotId to every BetSpot
 		 *
@@ -191,19 +179,6 @@ namespace roulette {
 		 * Must remap when table layout changes.
 		 */
 		void MapIdsToBetSpots();
-
-		/**
-		 * @brief Get the BetSpot unique Id
-		 *
-		 * This ID survives table rebuilds
-		 *
-		 * @param pockets BetSpot::pockets
-		 * @return BetSpotId
-		 */
-		BetSpotId GetBetSpotId(const std::bitset<38>& pockets) const {
-			// Every BetSpot covers unique set of pockets
-			return pockets.to_ullong();
-		}
 
 		/**
 		 * @brief Add chips bet spot
@@ -230,10 +205,10 @@ namespace roulette {
 		 * @param spot Bet spot from which to get current amount of chips
 		 * @return Amount of chips or std::nullopt if spot does not exist
 		 */
-		std::optional<std::size_t> GetChipsPlacedAtSpot(const BetSpot& spot);
+		[[nodiscard]] std::optional<std::size_t> GetChipsPlacedAtSpot(const BetSpot& spot);
 
 		/** @brief Returns the total chips placed on table */
-		std::size_t GetTotalChipsPlaced();
+		[[nodiscard]] std::size_t GetTotalChipsPlaced();
 
 		/**
 		 * @brief Reset chips placed of all bet spots to zero
@@ -242,10 +217,48 @@ namespace roulette {
 		 */
 		void ClearChipsBySpot();
 
-	private:
 		/**
-		 * @brief Creates the pocket and betting-cell objects for the configuration
+		 * @brief Gets the current layout settings
+		 * @return Const reference to the layout settings
 		 */
+		[[nodiscard]] const LayoutConfig& GetConfig() const noexcept {
+			return _config;
+		}
+
+		/**
+		 * @brief Gets all pockets and outside bet cells in the layout
+		 * @return Const reference to the cell list
+		 */
+		[[nodiscard]] const std::vector<TableCell>& GetCells() const noexcept {
+			return _cells;
+		}
+
+		/**
+		 * @brief Gets all wager targets and their covered pockets
+		 * @return Const reference to the bet spot list
+		 */
+		[[nodiscard]] const std::vector<BetSpot>& GetBetSpots() const noexcept {
+			return _bet_spots;
+		}
+
+		/** @brief Unique ID corresponding to a BetSpot */
+		using BetSpotId = std::uint64_t;
+
+		/**
+		 * @brief Get the BetSpot unique Id
+		 *
+		 * This ID survives table rebuilds
+		 *
+		 * @param pockets BetSpot::pockets
+		 * @return BetSpotId
+		 */
+		[[nodiscard]] BetSpotId GetBetSpotId(const std::bitset<38>& pockets) const {
+			// Every BetSpot covers unique set of pockets
+			return pockets.to_ullong();
+		}
+
+	private:
+		/** @brief Creates the pocket and betting-cell objects for the configuration */
 		void BuildCells();
 
 		/** @brief Recreates wager hit regions from the current cell bounds */

@@ -28,6 +28,9 @@ namespace roulette {
 	 */
 	class SpriteDescriptor {
 	public:
+		/** @brief Default constructor is disabled */
+		SpriteDescriptor() = delete;
+
 		/**
 		 * @brief Creates the sprite descriptor set layout
 		 *
@@ -66,7 +69,7 @@ namespace roulette {
 		 *
 		 * @return The allocated descriptor set.
 		 */
-		VkDescriptorSet AllocateDescriptorSet();
+		[[nodiscard]] VkDescriptorSet AllocateDescriptorSet();
 
 		/**
 		 * @brief Writes a sprite image and sampler into a descriptor set

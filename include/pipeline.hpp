@@ -49,6 +49,9 @@ namespace roulette {
 	 */
 	class Pipeline {
 	public:
+		/** @brief Default constructor is disabled */
+		Pipeline() = delete;
+
 		/**
 		 * @brief Creates a graphics pipeline
 		 * @param device Logical device that creates the pipeline
@@ -60,16 +63,20 @@ namespace roulette {
 		 */
 		Pipeline(VkDevice device, VkRenderPass render_pass, VkPipelineCache cache, const PipelineConfig& config);
 
-		/**
-		 * @brief Pipeline destructor
-		 */
+		/** @brief Pipeline destructor */
 		~Pipeline();
 
-		/** @brief Copy constructor disabled */
+		/** @brief Copy constructor is disabled */
 		Pipeline(const Pipeline&) = delete;
 
-		/** @brief Copy assignment disabled */
+		/** @brief Copy assignment is disabled */
 		Pipeline& operator=(const Pipeline&) = delete;
+
+		/** @brief Move constructor is disabled */
+		Pipeline(Pipeline&&) = delete;
+
+		/** @brief Move assignment is disabled */
+		Pipeline& operator=(Pipeline&&) = delete;
 
 		/**
 		 * @brief Binds this pipeline for graphics work in a command buffer
@@ -78,28 +85,12 @@ namespace roulette {
 		void Bind(VkCommandBuffer cmd) const;
 
 		/**
-		 * @brief Gets the underlying Vulkan pipeline handle
-		 * @return The VkPipeline handle
-		 */
-		[[nodiscard]] inline VkPipeline GetHandle() const noexcept {
-			return _pipeline;
-		}
-
-		/**
-		 * @brief Gets the pipeline layout used to create this pipeline
-		 * @return The VkPipelineLayout handle, owned by the caller
-		 */
-		[[nodiscard]] inline VkPipelineLayout GetLayout() const noexcept {
-			return _layout;
-		}
-
-		/**
 		 * @brief Reads a compiled SPIR-V file into memory
 		 * @param path Path to the *.spv file
 		 * @return File contents as bytes
 		 * @throw std::runtime_error if the file read failed
 		 */
-		static std::vector<std::uint32_t> ReadSpirvFile(const std::string& path);
+		[[nodiscard]] static std::vector<std::uint32_t> ReadSpirvFile(const std::string& path);
 
 		/**
 		 * @brief Creates a shader module from SPIR-V bytes
@@ -108,14 +99,33 @@ namespace roulette {
 		 * @return The new VkShaderModule, the caller must destroy it
 		 * @throw vkException if module creation fails
 		 */
-		static VkShaderModule CreateShaderModule(VkDevice device, const std::vector<std::uint32_t>& code);
+		[[nodiscard]] static VkShaderModule CreateShaderModule(VkDevice device, const std::vector<std::uint32_t>& code);
+
+		/**
+		 * @brief Gets the underlying Vulkan pipeline handle
+		 * @return The VkPipeline handle
+		 */
+		[[nodiscard]] VkPipeline GetHandle() const noexcept {
+			return _pipeline;
+		}
+
+		/**
+		 * @brief Gets the pipeline layout used to create this pipeline
+		 * @return The VkPipelineLayout handle, owned by the caller
+		 */
+		[[nodiscard]] VkPipelineLayout GetLayout() const noexcept {
+			return _layout;
+		}
 
 	private:
-		/**
-		 * @brief Release all resources, the layout is not destroyed here
-		 */
-		void Destroy();
+		/** @brief Releases owned resources in reverse dependency order, safe to call more than once */
+		void Destroy() noexcept;
 
+		/*
+		 * Declared in dependency order, Destroy() releases owned members in reverse
+		 */
+
+	private:
 		VkDevice _device;                          ///< Device that owns the pipeline
 		VkPipeline _pipeline = VK_NULL_HANDLE;     ///< Vulkan pipeline handle
 		VkPipelineLayout _layout = VK_NULL_HANDLE; ///< Layout reference, not owned

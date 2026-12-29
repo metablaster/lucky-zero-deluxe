@@ -52,7 +52,7 @@ namespace roulette {
 		 * @param alpha      Alpha in [0, 1]. Values outside the range are clamped.
 		 * @return The RGBA color
 		 */
-		static RGBA HsvToRgb(float hue, float saturation = 1.0F, float value = 1.0F, float alpha = 1.0F);
+		[[nodiscard]] static RGBA HsvToRgb(float hue, float saturation = 1.0F, float value = 1.0F, float alpha = 1.0F);
 
 		/**
 		 * @brief Converts a hue, saturation, and value (HSV) color to a hex string
@@ -63,7 +63,7 @@ namespace roulette {
 		 * @param alpha      Alpha in [0, 1]. The alpha channel is included only when it is below 1.
 		 * @return A hex string in the form "#RRGGBB" or "#RRGGBBAA"
 		 */
-		static std::string HsvToHex(float hue, float saturation = 1.0F, float value = 1.0F, float alpha = 1.0F);
+		[[nodiscard]] static std::string HsvToHex(float hue, float saturation = 1.0F, float value = 1.0F, float alpha = 1.0F);
 
 		/**
 		 * @brief Extracts the HSV from an RGBA color
@@ -73,7 +73,7 @@ namespace roulette {
 		 * @param rgba The color. Components outside [0, 1] are clamped.
 		 * @return HSV in degrees in the range [0, 360].
 		 */
-		static float RgbToHsv(const RGBA& rgba);
+		[[nodiscard]] static float RgbToHsv(const RGBA& rgba);
 
 		/**
 		 * @brief Extracts the HSV from a hex color string
@@ -82,7 +82,7 @@ namespace roulette {
 		 * @return HSV in degrees in the range [0, 360]
 		 * @throws std::invalid_argument if the string is not a valid hex color
 		 */
-		static float HexToHsv(const std::string& hex);
+		[[nodiscard]] static float HexToHsv(const std::string& hex);
 
 		/**
 		 * @brief Converts an RGBA color to a hex string
@@ -92,7 +92,7 @@ namespace roulette {
 		 * @param rgba The color
 		 * @return A hex string in the form "#RRGGBB", or "#RRGGBBAA" when alpha is below 1
 		 */
-		static std::string RgbToHex(const RGBA& rgba);
+		[[nodiscard]] static std::string RgbToHex(const RGBA& rgba);
 
 		/**
 		 * @brief Parses a hex color string into RGBA
@@ -106,7 +106,7 @@ namespace roulette {
 		 * @return The RGBA color
 		 * @throws std::invalid_argument if the length is wrong or the string is not valid hex
 		 */
-		static RGBA HexToRgb(const std::string& hex);
+		[[nodiscard]] static RGBA HexToRgb(const std::string& hex);
 
 		/**
 		 * @brief Packs an RGBA color into 32 bits in R8G8B8A8 order
@@ -117,7 +117,7 @@ namespace roulette {
 		 * @param rgba The color. Components are clamped and quantized to 8 bits.
 		 * @return The packed value
 		 */
-		static std::uint32_t PackRgba8(const RGBA& rgba);
+		[[nodiscard]] static std::uint32_t PackRgba8(const RGBA& rgba);
 
 		/**
 		 * @brief Unpacks a 32-bit R8G8B8A8 value into an RGBA color
@@ -125,7 +125,7 @@ namespace roulette {
 		 * @param packed The packed value, with red in the lowest byte
 		 * @return The RGBA color with components in [0, 1]
 		 */
-		static RGBA UnpackRgba8(std::uint32_t packed);
+		[[nodiscard]] static RGBA UnpackRgba8(std::uint32_t packed);
 
 		/**
 		 * @brief Creates a Vulkan clear color value from an RGBA color
@@ -135,7 +135,7 @@ namespace roulette {
 		 * @param rgba The color, with components in [0, 1]
 		 * @return A VkClearColorValue holding the color as float32 values
 		 */
-		static VkClearColorValue ToVkClearColor(const RGBA& rgba);
+		[[nodiscard]] static VkClearColorValue ToVkClearColor(const RGBA& rgba);
 
 		/**
 		 * @brief Creates a Vulkan clear color from 8-bit RGB channels
@@ -146,16 +146,7 @@ namespace roulette {
 		 * @param alpha Alpha in [0, 1]. Defaults to fully opaque.
 		 * @return A VkClearColorValue holding the color as float32 values
 		 */
-		inline static VkClearColorValue ToVkClearColorRgb8(std::uint8_t r, std::uint8_t g, std::uint8_t b, float alpha = 1.0F) {
-			// clang-format off
-			return Color::ToVkClearColor({
-				static_cast<float>(r) / 255.0F,
-				static_cast<float>(g) / 255.0F,
-				static_cast<float>(b) / 255.0F,
-				alpha
-			});
-			// clang-format on
-		}
+		[[nodiscard]] static VkClearColorValue ToVkClearColorRgb8(std::uint8_t r, std::uint8_t g, std::uint8_t b, float alpha = 1.0F);
 
 		/**
 		 * @brief Converts 8-bit sRGB components to a linear-light Vulkan clear color
@@ -174,7 +165,7 @@ namespace roulette {
 		 *
 		 * @note Use this with *_SRGB swapchain formats. For UNORM targets, use the non-linear variant instead.
 		 */
-		static VkClearColorValue ToVkClearColorRgb8Linear(std::uint8_t r, std::uint8_t g, std::uint8_t b, float alpha = 1.0F);
+		[[nodiscard]] static VkClearColorValue ToVkClearColorRgb8Linear(std::uint8_t r, std::uint8_t g, std::uint8_t b, float alpha = 1.0F);
 
 		/**
 		 * @brief Creates a Vulkan clear color from a hue, saturation, and value
@@ -185,7 +176,7 @@ namespace roulette {
 		 * @param alpha      Alpha in [0, 1]. Defaults to fully opaque.
 		 * @return A VkClearColorValue holding the color as float32 values.
 		 */
-		static VkClearColorValue ToVkClearColorHsv(float hue, float saturation = 1.0F, float value = 1.0F, float alpha = 1.0F);
+		[[nodiscard]] static VkClearColorValue ToVkClearColorHsv(float hue, float saturation = 1.0F, float value = 1.0F, float alpha = 1.0F);
 
 		/**
 		 * @brief Converts an HSV color to a linear-light Vulkan clear color.
@@ -204,7 +195,7 @@ namespace roulette {
 		 *
 		 * @note Use this with *_SRGB swapchain formats. For UNORM targets, use the non-linear variant instead.
 		 */
-		static VkClearColorValue ToVkClearColorHsvLinear(float hue, float saturation = 1.0F, float value = 1.0F, float alpha = 1.0F);
+		[[nodiscard]] static VkClearColorValue ToVkClearColorHsvLinear(float hue, float saturation = 1.0F, float value = 1.0F, float alpha = 1.0F);
 
 		/**
 		 * @brief Creates a Vulkan clear color from a hex string
@@ -213,7 +204,7 @@ namespace roulette {
 		 * @return A VkClearColorValue holding the color as float32 values.
 		 * @throws std::invalid_argument if the string is not a valid hex color.
 		 */
-		static VkClearColorValue ToVkClearColorHex(const std::string& hex);
+		[[nodiscard]] static VkClearColorValue ToVkClearColorHex(const std::string& hex);
 
 		/**
 		 * @brief Converts a hex color string to a linear-light Vulkan clear color
@@ -231,7 +222,7 @@ namespace roulette {
 		 * @note Use this with *_SRGB swapchain formats. For UNORM targets, use the non-linear variant instead.
 		 * @note Invalid hex input behavior depends on the implementation. Document any thrown exceptions here if applicable.
 		 */
-		static VkClearColorValue ToVkClearColorHexLinear(const std::string& hex);
+		[[nodiscard]] static VkClearColorValue ToVkClearColorHexLinear(const std::string& hex);
 
 		/**
 		 * @brief Converts a single sRGB-encoded component to linear light
@@ -239,7 +230,7 @@ namespace roulette {
 		 * @param c The sRGB value in [0, 1]. Values outside the range are clamped.
 		 * @return The linear value in [0, 1]
 		 */
-		static float SrgbToLinear(float c);
+		[[nodiscard]] static float SrgbToLinear(float c);
 
 		/**
 		 * @brief Converts a single linear-light component to sRGB encoding
@@ -247,7 +238,7 @@ namespace roulette {
 		 * @param c The linear value in [0, 1]. Values outside the range are clamped.
 		 * @return The sRGB-encoded value in [0, 1]
 		 */
-		static float LinearToSrgb(float c);
+		[[nodiscard]] static float LinearToSrgb(float c);
 
 		/**
 		 * @brief Converts the red, green, and blue components of a color from sRGB to linear light
@@ -257,7 +248,7 @@ namespace roulette {
 		 * @param rgba The sRGB-encoded color
 		 * @return The color in linear light
 		 */
-		static RGBA SrgbToLinear(const RGBA& rgba);
+		[[nodiscard]] static RGBA SrgbToLinear(const RGBA& rgba);
 
 		/**
 		 * @brief Converts the red, green, and blue components of a color from linear light to sRGB
@@ -267,7 +258,7 @@ namespace roulette {
 		 * @param rgba The linear-light color
 		 * @return The sRGB-encoded color
 		 */
-		static RGBA LinearToSrgb(const RGBA& rgba);
+		[[nodiscard]] static RGBA LinearToSrgb(const RGBA& rgba);
 
 		/**
 		 * @brief Linearly interpolates between two colors
@@ -277,7 +268,7 @@ namespace roulette {
 		 * @param t The interpolation factor. Values outside [0, 1] are clamped.
 		 * @return The interpolated color
 		 */
-		static RGBA lerp(const RGBA& a, const RGBA& b, float t);
+		[[nodiscard]] static RGBA lerp(const RGBA& a, const RGBA& b, float t);
 
 		/**
 		 * @brief Clamps every component of a color to [0, 1]
@@ -285,7 +276,7 @@ namespace roulette {
 		 * @param rgba The color to clamp
 		 * @return The clamped color
 		 */
-		static RGBA clamp(const RGBA& rgba);
+		[[nodiscard]] static RGBA clamp(const RGBA& rgba);
 	};
 } // namespace roulette
 

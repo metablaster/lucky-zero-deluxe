@@ -46,11 +46,12 @@ namespace roulette {
 
 	class Application {
 	public:
+		/** @brief Default constructor is disabled */
+		Application() = delete;
+
 		/**
 		 * @brief Creates the window and all Vulkan and UI state
-		 * @param width Initial client width in pixels
-		 * @param height Initial client height in pixels
-		 * @param title Window title
+		 * @param name Application name and indirectly window title
 		 * @throw std::invalid_argument if chip or wheel animation settings are invalid
 		 * @throw std::runtime_error or vkException on initialization failure
 		 */
@@ -59,10 +60,10 @@ namespace roulette {
 		/** @brief Destructor, releases all resources in dependency order */
 		~Application();
 
-		/** @brief Copy constructor disabled */
+		/** @brief Copy constructor is disabled */
 		Application(const Application&) = delete;
 
-		/** @brief Copy assignment disabled */
+		/** @brief Copy assignment is disabled */
 		Application& operator=(const Application&) = delete;
 
 		/** @brief Move constructor is disabled */
@@ -78,11 +79,11 @@ namespace roulette {
 		void Run();
 
 	private:
-		/** @brief Releases all resources, safe to call more than once */
+		/** @brief Releases owned resources in reverse dependency order, safe to call more than once */
 		void Destroy();
 
 		/*
-		 * Declared in dependency order, Destroy() releases them in reverse
+		 * Declared in dependency order, Destroy() releases owned members in reverse
 		 */
 
 	private:

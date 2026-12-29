@@ -42,6 +42,9 @@ namespace roulette {
 		 */
 		using RecordFunc = std::function<void(VkCommandBuffer cmd, VkExtent2D extent)>;
 
+		/** @brief Default constructor is disabled */
+		FrameRenderer() = delete;
+
 		/**
 		 * @brief Creates synchronization objects and command buffers
 		 * @param context Vulkan context providing device, queues and command pool
@@ -53,11 +56,17 @@ namespace roulette {
 		/** @brief Waits for the device to become idle and releases all owned objects */
 		~FrameRenderer();
 
-		/** @brief Copy constructor disabled */
+		/** @brief Copy constructor is disabled */
 		FrameRenderer(const FrameRenderer&) = delete;
 
-		/** @brief Copy assignment disabled */
+		/** @brief Copy assignment is disabled */
 		FrameRenderer& operator=(const FrameRenderer&) = delete;
+
+		/** @brief Move constructor is disabled */
+		FrameRenderer(FrameRenderer&&) = delete;
+
+		/** @brief Move assignment is disabled */
+		FrameRenderer& operator=(FrameRenderer&&) = delete;
 
 		/**
 		 * @brief Renders and presents one frame
@@ -67,7 +76,7 @@ namespace roulette {
 		 *		   the frame is skipped and the caller must recreate the swapchain
 		 * @throw vkException on unrecoverable Vulkan failure
 		 */
-		VkResult DrawFrame(const RecordFunc& record);
+		[[nodiscard]] VkResult DrawFrame(const RecordFunc& record);
 
 		/**
 		 * @brief Rebuilds image-count-dependent resources
@@ -101,9 +110,14 @@ namespace roulette {
 		 */
 		void RecordCommands(VkCommandBuffer cmd, std::uint32_t index, const RecordFunc& record);
 
-		/** @brief Release all resources */
+		/** @brief Releases owned resources in reverse dependency order, safe to call more than once */
 		void Destroy();
 
+		/*
+		 * Declared in dependency order, Destroy() releases owned members in reverse
+		 */
+
+	private:
 		VulkanContext& _context;                       ///< Owning context, not owned by FrameRenderer
 		Swapchain& _swapchain;                         ///< Swapchain being rendered to, not owned
 		VkSemaphore _image_available = VK_NULL_HANDLE; ///< Signaled when an image is acquired, destroy before device

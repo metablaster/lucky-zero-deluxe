@@ -185,6 +185,17 @@ namespace roulette {
 		return value;
 	}
 
+	VkClearColorValue Color::ToVkClearColorRgb8(std::uint8_t r, std::uint8_t g, std::uint8_t b, float alpha) {
+		// clang-format off
+			return ToVkClearColor({
+				static_cast<float>(r) / 255.0F,
+				static_cast<float>(g) / 255.0F,
+				static_cast<float>(b) / 255.0F,
+				alpha
+			});
+		// clang-format on
+	}
+
 	VkClearColorValue Color::ToVkClearColorRgb8Linear(std::uint8_t r, std::uint8_t g, std::uint8_t b, float alpha) {
 		VkClearColorValue value{ };
 		value.float32[0] = SrgbToLinear(r / 255.0F);

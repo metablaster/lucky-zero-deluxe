@@ -28,16 +28,19 @@ namespace roulette {
 
 	class GuiRenderer {
 	public:
+		/** @brief Default constructor is disabled */
+		GuiRenderer() = delete;
+
 		/** @brief Creates the ImGui context and Vulkan backend */
 		GuiRenderer(Window& window, VulkanRenderer& renderer);
 
 		/** @brief Destructor, releases all resources in dependency order */
 		~GuiRenderer();
 
-		/** @brief Copy constructor disabled */
+		/** @brief Copy constructor is disabled */
 		GuiRenderer(const GuiRenderer&) = delete;
 
-		/** @brief Copy assignment disabled */
+		/** @brief Copy assignment is disabled */
 		GuiRenderer& operator=(const GuiRenderer&) = delete;
 
 		/** @brief Move constructor is disabled */
@@ -54,11 +57,11 @@ namespace roulette {
 		/** @brief Builds the ImGui frame for this render */
 		void RenderUI(Game& game);
 
-		/** @brief Releases all resources, safe to call more than once */
+		/** @brief Releases owned resources in reverse dependency order, safe to call more than once */
 		void Destroy();
 
 		/*
-		 * Declared in dependency order, Destroy() releases them in reverse
+		 * Declared in dependency order, Destroy() releases owned members in reverse
 		 */
 
 	private:

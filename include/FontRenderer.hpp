@@ -16,7 +16,7 @@
 
 #include "AllocatedBuffer.hpp" // AllocatedBuffer
 #include "FontDescriptor.hpp"  // FontDescriptor
-#include "FontPipeline.hpp"    // FontPipeline, FontDescriptor, TextVertex
+#include "FontPipeline.hpp"    // FontPipeline, TextVertex
 #include "TableCell.hpp"       // Rect // TODO: Decouple
 #include "VulkanContext.hpp"   // VulkanContext
 #include "vk_mem_alloc.h"      // VmaAllocation
@@ -43,6 +43,9 @@ namespace roulette {
 	 */
 	class FontRenderer {
 	public:
+		/** @brief Default constructor is disabled */
+		FontRenderer() = delete;
+
 		/**
 		 * @brief Loads the font, creates its SDF atlas, and builds the text pipeline
 		 * @param context Vulkan context used for allocation, upload, and rendering
@@ -62,6 +65,12 @@ namespace roulette {
 
 		/** @brief Copy assignment is disabled */
 		FontRenderer& operator=(const FontRenderer&) = delete;
+
+		/** @brief Move constructor is disabled */
+		FontRenderer(FontRenderer&&) = delete;
+
+		/** @brief Move assignment is disabled */
+		FontRenderer& operator=(FontRenderer&&) = delete;
 
 		/** @brief Clears text geometry accumulated for the next frame */
 		void BeginFrame();
@@ -128,11 +137,11 @@ namespace roulette {
 		 */
 		void EnsureVertexCapacity(std::size_t vertex_count);
 
-		/** @brief Releases owned resources and safely handles partial initialization */
+		/** @brief Releases owned resources in reverse dependency order, safe to call more than once */
 		void Destroy() noexcept;
 
 		/*
-		 * Declared in dependency order, Destroy() releases them in reverse
+		 * Declared in dependency order, Destroy() releases owned members in reverse
 		 */
 
 	private:

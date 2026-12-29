@@ -22,6 +22,7 @@
 #include <algorithm>          // std::find_if, std::min#include <cmath>     // std::isfinite
 #include <filesystem>         // std::path
 #include <iostream>           // std::cerr, std::endl
+#include <optional>           // std::nullopt
 #include <random>             // std::random_device, std::mt19937, std::uniform_int_distribution
 #include <stdexcept>          // std::invalid_argument, std::runtime_error
 #include <utility>            // std::move
@@ -71,10 +72,6 @@ namespace roulette {
 			ChipLayout::default_return_speed);
 
 		_table_layout.MapIdsToBetSpots();
-	}
-
-	Game::~Game() {
-		Destroy();
 	}
 
 	void Game::UpdateFrame(VkExtent2D extent) {
@@ -431,8 +428,5 @@ namespace roulette {
 		}
 
 		_table_layout.SetHoveredBet(hovered_bet);
-	}
-
-	void Game::Destroy() {
 	}
 } // namespace roulette

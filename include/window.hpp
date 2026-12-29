@@ -14,25 +14,9 @@
 #ifndef WINDOW_HPP
 #define WINDOW_HPP
 
-#include "ChipLayout.hpp"       // ChipLayout
-#include "FontRenderer.hpp"     // FontRenderer
-#include "FrameRenderer.hpp"    // FrameRenderer
-#include "QuadMesh.hpp"         // QuadMesh
-#include "SpriteController.hpp" // SpriteController
-#include "SpritePipeline.hpp"   // SpritePipeline
-#include "TableLayout.hpp"      // TableLayout, Rect, Pocket
-#include "TableRenderer.hpp"    // TableRenderer
-#include "VulkanContext.hpp"    // VulkanContext
-#include "WheelController.hpp"  // WheelController, WheelDefinition
-#include "pipeline.hpp"         // Pipeline
-#include "swapchain.hpp"        // Swapchain
+#include "ChipLayout.hpp" // ChipLayout
 
-#include <vulkan/vulkan.h>      // Vulkan API
-
-#include <cstddef>              // std::size_t
-#include <optional>             // std::optional
-#include <string>               // std::string
-#include <vector>               // std::vector
+#include <string>         // std::string
 
 struct GLFWwindow;
 
@@ -46,8 +30,11 @@ namespace roulette {
 	 */
 	class Window {
 	public:
-		static constexpr float default_chip_drift_speed = ChipLayout::default_drop_speed;    ///< Compatibility alias for drop speed
-		static constexpr float default_chip_return_speed = ChipLayout::default_return_speed; ///< Default invalid-drop return speed
+		static constexpr int min_width = 1'400; ///< Minimum window width in pixels
+		static constexpr int min_height = 550;  ///< Minimum window height in pixels
+
+		/** @brief Default constructor is disabled */
+		Window() = delete;
 
 		/**
 		 * @brief Creates the window and all Vulkan and UI state
@@ -57,23 +44,22 @@ namespace roulette {
 		 * @throw std::invalid_argument if chip or wheel animation settings are invalid
 		 * @throw std::runtime_error or vkException on initialization failure
 		 */
-		Window(int width, int height, const std::string& title);
+		Window(const std::string& title, int width = min_width, int height = min_height);
 
 		/** @brief Releases all resources in dependency order */
 		~Window();
 
-		/**
-		 * @brief Copy constructor disabled
-		 */
+		/** @brief Copy constructor is disabled */
 		Window(const Window&) = delete;
 
-		/**
-		 * @brief Copy assignment disabled
-		 */
+		/** @brief Copy assignment is disabled */
 		Window& operator=(const Window&) = delete;
 
-		static constexpr int min_width = 1'400; ///< Minimum window width in pixels
-		static constexpr int min_height = 550;  ///< Minimum window height in pixels
+		/** @brief Move constructor is disabled */
+		Window(Window&&) = delete;
+
+		/** @brief Move assignment is disabled */
+		Window& operator=(Window&&) = delete;
 
 		/**
 		 * @brief Set the Window icon
@@ -85,36 +71,37 @@ namespace roulette {
 		bool SetWindowIcon(const std::string& path);
 
 		/** @brief Returns the value of the close flag of this window */
-		[[nodiscard]] int ShouldClose();
+		[[nodiscard]] int ShouldClose() const noexcept;
+
+		/** @brief Processes all pending events of this window */
+		void PollEvents() noexcept;
+
+		[[nodiscard]] bool ConsumeFramebufferResized() noexcept;
+
+		void RequestClose() noexcept;
 
 		/** @brief Returns underlaying GLFW window handle */
 		[[nodiscard]] GLFWwindow* GetHandle() const noexcept {
 			return _window;
 		}
 
-		/** @brief Processes all pending events of this window */
-		void PollEvents();
-
-		[[nodiscard]] bool ConsumeFramebufferResized() noexcept;
-
-		void RequestClose() noexcept;
-
 	private:
 		/** @brief Marks the swapchain as needing recreation */
-		void OnResize();
+		void OnResize() noexcept;
 
 		static void FramebufferResizeCallback(GLFWwindow* window, int width, int height);
 
 		/** @brief GLFW error callback */
 		static void glfwErrorCallback(int code, const char* description);
 
-		/** @brief Releases all resources, safe to call more than once */
-		void Destroy();
+		/** @brief Releases owned resources in reverse dependency order, safe to call more than once */
+		void Destroy() noexcept;
 
 		/*
-		 * Declared in dependency order, Destroy() releases them in reverse
+		 * Declared in dependency order, Destroy() releases owned members in reverse
 		 */
 
+	private:
 		GLFWwindow* _window = nullptr;     ///< Window the swapchain presents to
 		bool _framebuffer_resized = false; ///< Whether the window was resized
 	};

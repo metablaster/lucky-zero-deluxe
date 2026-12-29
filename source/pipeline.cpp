@@ -200,7 +200,7 @@ namespace roulette {
 		return module;
 	}
 
-	void Pipeline::Destroy() {
+	void Pipeline::Destroy() noexcept {
 		if (_pipeline != VK_NULL_HANDLE) {
 			vkDestroyPipeline(_device, _pipeline, nullptr);
 			_pipeline = VK_NULL_HANDLE;

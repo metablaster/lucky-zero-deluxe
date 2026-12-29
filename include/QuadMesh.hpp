@@ -43,6 +43,9 @@ namespace roulette {
 	 */
 	class QuadMesh {
 	public:
+		/** @brief Default constructor is disabled */
+		QuadMesh() = delete;
+
 		/**
 		 * @brief Creates and uploads the unit quad geometry
 		 * @param allocator VMA allocator used for both buffers; must outlive this object
@@ -50,17 +53,23 @@ namespace roulette {
 		 */
 		explicit QuadMesh(VmaAllocator allocator);
 
-		/** @brief Copy constructor disabled */
+		/** @brief Copy constructor is disabled */
 		QuadMesh(const QuadMesh&) = delete;
 
-		/** @brief Copy assignment disabled */
+		/** @brief Copy assignment is disabled */
 		QuadMesh& operator=(const QuadMesh&) = delete;
+
+		/** @brief Move constructor is disabled */
+		QuadMesh(QuadMesh&&) = delete;
+
+		/** @brief Move assignment is disabled */
+		QuadMesh& operator=(QuadMesh&&) = delete;
 
 		/**
 		 * @brief Gets the unit quad vertex buffer
 		 * @return Non-owning vertex buffer handle
 		 */
-		[[nodiscard]] inline VkBuffer GetVertexBuffer() const noexcept {
+		[[nodiscard]] VkBuffer GetVertexBuffer() const noexcept {
 			return _vertex_buffer.GetBuffer();
 		}
 
@@ -68,7 +77,7 @@ namespace roulette {
 		 * @brief Gets the unit quad index buffer
 		 * @return Non-owning index buffer handle
 		 */
-		[[nodiscard]] inline VkBuffer GetIndexBuffer() const noexcept {
+		[[nodiscard]] VkBuffer GetIndexBuffer() const noexcept {
 			return _index_buffer.GetBuffer();
 		}
 
@@ -76,7 +85,7 @@ namespace roulette {
 		 * @brief Gets the number of indices in the index buffer
 		 * @return Index count; indices are stored as 16-bit unsigned integers
 		 */
-		[[nodiscard]] inline std::uint32_t GetIndexCount() const noexcept {
+		[[nodiscard]] std::uint32_t GetIndexCount() const noexcept {
 			return _index_count;
 		}
 

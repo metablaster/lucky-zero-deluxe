@@ -36,15 +36,18 @@ namespace roulette {
 
 	class Game {
 	public:
+		/** @brief Default constructor is disabled */
+		Game() = delete;
+
 		Game(Window& window, VulkanRenderer& renderer, ma_engine& audio_engine);
 
-		/** @brief Destructor, releases all resources in dependency order */
-		~Game();
+		/** @brief Game destructor */
+		~Game() = default;
 
-		/** @brief Copy constructor disabled */
+		/** @brief Copy constructor is disabled */
 		Game(const Game&) = delete;
 
-		/** @brief Copy assignment disabled */
+		/** @brief Copy assignment is disabled */
 		Game& operator=(const Game&) = delete;
 
 		/** @brief Move constructor is disabled */
@@ -88,7 +91,7 @@ namespace roulette {
 		 * @param placed true when chip is placed on the table, false when removed
 		 * @return true if action should be allowed, false otherwise
 		 */
-		bool ValidateBet(std::size_t chip_index, std::size_t bet_index, bool placed);
+		[[nodiscard]] bool ValidateBet(std::size_t chip_index, std::size_t bet_index, bool placed);
 
 		[[nodiscard]] TableLayout& GetTableLayout() noexcept {
 			return _table_layout;
@@ -146,12 +149,12 @@ namespace roulette {
 		using TooltipClock = std::chrono::steady_clock;
 
 		/** @brief Returns table limit hit tooltip data */
-		auto& GetLimitTooltip() {
+		[[nodiscard]] auto& GetLimitTooltip() {
 			return _limit_tooltip_info;
 		}
 
 		/** @brief Returns table limit hit tooltip timer */
-		TooltipClock::time_point GetLimitTooltipTimeout() const {
+		[[nodiscard]] TooltipClock::time_point GetLimitTooltipTimeout() const {
 			return _limit_tooltip_expiry;
 		}
 
@@ -169,13 +172,6 @@ namespace roulette {
 		 * @param extent Current framebuffer extent
 		 */
 		void UpdateChipDrag(VkExtent2D extent);
-
-		/** @brief Releases all resources, safe to call more than once */
-		void Destroy();
-
-		/*
-		 * Declared in dependency order, Destroy() releases them in reverse
-		 */
 
 	private:
 		Window& _window;

@@ -8,35 +8,35 @@
 
 /**
  * @file GameModel.hpp
- * @brief GameModel struct declaration
+ * @brief GameModel class declaration
  */
 
 #ifndef GAME_MODEL_HPP
 #define GAME_MODEL_HPP
 
-#include "TableLayout.hpp"
+#include "TableLayout.hpp" // BetType
 
-#include <cstddef> // std::size_t
+#include <cstddef>         // std::size_t
 
 namespace roulette {
 	class GameModel {
 	public:
-		/** @brief Construtor */
+		/** @brief Default construtor */
 		GameModel();
 
 		/** @brief Destructor */
 		~GameModel() = default;
 
-		/** @brief Copy constructor disabled */
+		/** @brief Copy constructor is disabled */
 		GameModel(const GameModel&) = delete;
 
-		/** @brief Copy assignment disabled */
+		/** @brief Copy assignment is disabled */
 		GameModel& operator=(const GameModel&) = delete;
 
-		/** @brief Move constructor disabled */
+		/** @brief Move constructor is disabled */
 		GameModel(GameModel&&) = delete;
 
-		/** @brief Move assignment disabled */
+		/** @brief Move assignment is disabled */
 		GameModel& operator=(GameModel&&) = delete;
 
 		/**
@@ -46,23 +46,13 @@ namespace roulette {
 		 */
 		void UpdateBankroll(long delta);
 
-		/** @brief Get current bankroll */
-		[[nodiscard]] std::size_t GetBankroll() const noexcept {
-			return _bankroll;
-		}
-
-		/** @brief Get current bankroll */
-		[[nodiscard]] std::string GetBankrollString() const noexcept {
-			return std::to_string(_bankroll);
-		}
-
 		/**
 		 * @brief Get the limit of a bet type
 		 *
 		 * @param bet Bet type for which to get limit
 		 * @return std::size_t
 		 */
-		std::size_t GetBetLimit(BetType bet) const;
+		[[nodiscard]] std::size_t GetBetLimit(BetType bet) const;
 
 		/**
 		 * @brief Get payout factor for winning bet type
@@ -70,7 +60,7 @@ namespace roulette {
 		 * @param bet Bet type for which to get payout
 		 * @return std::size_t
 		 */
-		std::size_t GetPayout(BetType bet) const;
+		[[nodiscard]] std::size_t GetPayout(BetType bet) const;
 
 		/**
 		 * @brief Calcuates total payout per bet type with amount bet
@@ -81,7 +71,17 @@ namespace roulette {
 		 * @param amount Amout bet on bet type
 		 * @return std::size_t
 		 */
-		std::size_t CalculatePayout(BetType bet, std::size_t amount) const;
+		[[nodiscard]] std::size_t CalculatePayout(BetType bet, std::size_t amount) const;
+
+		/** @brief Get current bankroll */
+		[[nodiscard]] std::size_t GetBankroll() const noexcept {
+			return _bankroll;
+		}
+
+		/** @brief Get current bankroll */
+		[[nodiscard]] std::string GetBankrollString() const noexcept {
+			return std::to_string(_bankroll);
+		}
 
 		/** @brief returns table wide maximum bet */
 		[[nodiscard]] constexpr std::size_t GetTableMax() const noexcept {

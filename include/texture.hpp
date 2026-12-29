@@ -37,6 +37,9 @@ namespace roulette {
 	 */
 	class Texture {
 	public:
+		/** @brief Default constructor is disabled */
+		Texture() = delete;
+
 		/**
 		 * @brief Loads a PNG file and uploads it to the GPU as a sampled texture
 		 * @param context
@@ -48,47 +51,17 @@ namespace roulette {
 		/** @brief Texture destructor */
 		~Texture();
 
-		/** @brief Copy constructor disabled */
+		/** @brief Copy constructor is disabled */
 		Texture(const Texture&) = delete;
 
-		/** @brief Copy assignment disabled */
+		/** @brief Copy assignment is disabled */
 		Texture& operator=(const Texture&) = delete;
 
-		/**
-		 * @brief Returns the image view handle
-		 *
-		 * @return The VkImageView used for sampling or attachment
-		 */
-		[[nodiscard]] inline VkImageView GetView() const noexcept {
-			return _view;
-		}
+		/** @brief Move constructor is disabled */
+		Texture(Texture&&) = delete;
 
-		/**
-		 * @brief Returns the sampler handle
-		 *
-		 * @return The VkSampler associated with this texture
-		 */
-		[[nodiscard]] inline VkSampler GetSampler() const noexcept {
-			return _sampler;
-		}
-
-		/**
-		 * @brief Returns the image width
-		 *
-		 * @return The width in pixels
-		 */
-		[[nodiscard]] inline std::uint32_t GetWidth() const noexcept {
-			return _width;
-		}
-
-		/**
-		 * @brief Returns the image height
-		 *
-		 * @return The height in pixels
-		 */
-		[[nodiscard]] inline std::uint32_t GetHeight() const noexcept {
-			return _height;
-		}
+		/** @brief Move assignment is disabled */
+		Texture& operator=(Texture&&) = delete;
 
 		/**
 		 * @brief Tests whether the texture has visible alpha at normalized coordinates
@@ -101,11 +74,47 @@ namespace roulette {
 		[[nodiscard]] bool IsVisibleAt(float u, float v) const noexcept;
 
 		/**
+		 * @brief Returns the image view handle
+		 *
+		 * @return The VkImageView used for sampling or attachment
+		 */
+		[[nodiscard]] VkImageView GetView() const noexcept {
+			return _view;
+		}
+
+		/**
+		 * @brief Returns the sampler handle
+		 *
+		 * @return The VkSampler associated with this texture
+		 */
+		[[nodiscard]] VkSampler GetSampler() const noexcept {
+			return _sampler;
+		}
+
+		/**
+		 * @brief Returns the image width
+		 *
+		 * @return The width in pixels
+		 */
+		[[nodiscard]] std::uint32_t GetWidth() const noexcept {
+			return _width;
+		}
+
+		/**
+		 * @brief Returns the image height
+		 *
+		 * @return The height in pixels
+		 */
+		[[nodiscard]] std::uint32_t GetHeight() const noexcept {
+			return _height;
+		}
+
+		/**
 		 * @brief Returns the logical device that owns this texture
 		 *
 		 * @return The VkDevice handle
 		 */
-		[[nodiscard]] inline VkDevice GetDevice() const noexcept {
+		[[nodiscard]] VkDevice GetDevice() const noexcept {
 			return _device;
 		}
 
@@ -152,18 +161,23 @@ namespace roulette {
 		 * 		   so the caller should treat that case as an error
 		 * @throw std::runtime_error on failure
 		 */
-		std::uint32_t FindMemoryType(
+		[[nodiscard]] std::uint32_t FindMemoryType(
 			VkPhysicalDevice phy_device, std::uint32_t type_filter, VkMemoryPropertyFlags props);
 
-		/** @brief Release all resources */
-		void Destroy();
+		/** @brief Releases owned resources in reverse dependency order, safe to call more than once */
+		void Destroy() noexcept;
 
+		/*
+		 * Declared in dependency order, Destroy() releases owned members in reverse
+		 */
+
+	private:
 		VkDevice _device;                        ///< Logical device used to create and destroy the image, view, sampler, and memory
 		VkImage _image = VK_NULL_HANDLE;         ///< GPU image holding the decoded PNG pixels
 		VkDeviceMemory _memory = VK_NULL_HANDLE; ///< Device memory bound to _image
 		VkImageView _view = VK_NULL_HANDLE;      ///< View of _image used by the descriptor set
 		VkSampler _sampler = VK_NULL_HANDLE;     ///< Sampler used by the fragment shader to read _image
-		uint32_t _width = 0, _height = 0;        ///< Image dimensions in pixels, used to compute the quad's aspect ratio
+		std::uint32_t _width = 0, _height = 0;   ///< Image dimensions in pixels, used to compute the quad's aspect ratio
 		std::vector<std::uint8_t> _alpha;        ///< CPU-side alpha channel used for alpha-aware hit testing
 	};
 } // namespace roulette

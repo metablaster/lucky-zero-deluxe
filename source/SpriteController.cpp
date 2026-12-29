@@ -85,6 +85,14 @@ namespace roulette {
 		return frame;
 	}
 
+	void SpriteController::Reset(bool pressed) noexcept {
+		_active_target.reset();
+		_press_x_px = 0.0F;
+		_press_y_px = 0.0F;
+		_dragging = false;
+		_pressed_last_frame = pressed;
+	}
+
 	bool SpriteController::HitTest(const Sprite& sprite, const Rect& bounds,
 		float cursor_x_px, float cursor_y_px) noexcept {
 		if (bounds.width <= 0.0F || bounds.height <= 0.0F || !bounds.contains(cursor_x_px, cursor_y_px)) {
@@ -94,13 +102,5 @@ namespace roulette {
 		const float u = (cursor_x_px - bounds.x) / bounds.width;
 		const float v = (cursor_y_px - bounds.y) / bounds.height;
 		return sprite.GetTexture().IsVisibleAt(u, v);
-	}
-
-	void SpriteController::Reset(bool pressed) noexcept {
-		_active_target.reset();
-		_press_x_px = 0.0F;
-		_press_y_px = 0.0F;
-		_dragging = false;
-		_pressed_last_frame = pressed;
 	}
 } // namespace roulette

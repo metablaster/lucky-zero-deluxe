@@ -14,16 +14,19 @@
 #ifndef TABLE_PIPELINE_HPP
 #define TABLE_PIPELINE_HPP
 
-#include "VulkanContext.hpp"  // VulkanContext
-#include "pipeline.hpp"       // Pipeline
+#include "VulkanContext.hpp" // VulkanContext
+#include "pipeline.hpp"      // Pipeline
 
-#include <vulkan/vulkan.h>    // Vulkan API
+#include <vulkan/vulkan.h>   // Vulkan API
 
-#include <memory>             // std::unique_ptr
+#include <memory>            // std::unique_ptr
 
 namespace roulette {
 	class TablePipeline {
 	public:
+		/** @brief Default constructor is disabled */
+		TablePipeline() = delete;
+
 		/**
 		 * @brief Creates a shared image pipeline and its texture descriptor pool
 		 * @param context
@@ -61,7 +64,7 @@ namespace roulette {
 		}
 
 	private:
-		/** @brief Releases owned Vulkan handles in dependency order */
+		/** @brief Releases owned resources in reverse dependency order, safe to call more than once */
 		void Destroy() noexcept;
 
 		/*

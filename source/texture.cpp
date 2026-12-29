@@ -268,7 +268,7 @@ namespace roulette {
 		throw std::runtime_error("No suitable memory type found");
 	}
 
-	void Texture::Destroy() {
+	void Texture::Destroy() noexcept {
 		if (_sampler != VK_NULL_HANDLE) {
 			vkDestroySampler(_device, _sampler, nullptr);
 			_sampler = VK_NULL_HANDLE;

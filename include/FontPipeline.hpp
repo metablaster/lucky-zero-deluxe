@@ -32,6 +32,9 @@ namespace roulette {
 
 	class FontPipeline {
 	public:
+		/** @brief Default constructor is disabled */
+		FontPipeline() = delete;
+
 		/**
 		 * @brief Creates a shared image pipeline and its texture descriptor pool
 		 * @param context
@@ -69,7 +72,7 @@ namespace roulette {
 		}
 
 	private:
-		/** @brief Releases owned Vulkan handles in dependency order */
+		/** @brief Releases owned resources in reverse dependency order, safe to call more than once */
 		void Destroy() noexcept;
 
 		/*

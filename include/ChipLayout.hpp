@@ -16,6 +16,7 @@
 
 #include "SpriteDescriptor.hpp" // SpriteDescriptor
 #include "SpritePipeline.hpp"   // SpritePipeline
+#include "TableCell.hpp"        // Rect
 #include "TableLayout.hpp"      // BetSpot
 #include "VulkanContext.hpp"    // VulkanContext
 #include "sprite.hpp"           // Sprite
@@ -25,10 +26,9 @@
 #include <array>                // std::array
 #include <chrono>               // std::chrono::steady_clock
 #include <cstddef>              // std::size_t
-#include <cstdint>              // std::uint8_t
 #include <functional>           // std::function
 #include <memory>               // std::unique_ptr
-#include <optional>             // std::optional
+#include <optional>             // std::optional, std::nullopt
 #include <vector>               // std::vector
 
 struct ma_engine;
@@ -61,12 +61,16 @@ namespace roulette {
 		inline static constexpr float default_drop_speed = 250.0F;   ///< Default speed when drifting to a wager, in pixels per second
 		inline static constexpr float default_return_speed = 500.0F; ///< Default speed when returning to the palette, in pixels per second
 
+		/** @brief Default constructor is disabled */
+		ChipLayout() = delete;
+
 		/**
 		 * @brief Loads the indexed textures and creates their image sprites
 		 * @param context
 		 * @param descriptor
 		 * @param pipeline
 		 * @param bet_validator A callback that validates bet placements
+		 * @param audio_engine
 		 * @param spacing Gap between neighboring chips, in pixels
 		 * @param drop_speed Speed toward a wager spot, in pixels per second
 		 * @param return_speed Speed toward the palette, in pixels per second
@@ -79,20 +83,17 @@ namespace roulette {
 
 		~ChipLayout() = default;
 
-		/** @brief Copy constructor disabled */
+		/** @brief Copy constructor is disabled */
 		ChipLayout(const ChipLayout&) = delete;
 
-		/** @brief Copy assignment disabled */
+		/** @brief Copy assignment is disabled */
 		ChipLayout& operator=(const ChipLayout&) = delete;
 
-		/** @brief Move constructor disabled */
+		/** @brief Move constructor is disabled */
 		ChipLayout(ChipLayout&&) = delete;
 
-		/** @brief Move assignment disabled */
+		/** @brief Move assignment is disabled */
 		ChipLayout& operator=(ChipLayout&&) = delete;
-
-		/** @brief Sets the gap between neighboring chips, clamping negative values to zero */
-		void SetSpacing(float spacing) noexcept;
 
 		/**
 		 * @brief Centers the chip row in the area below the table
@@ -147,7 +148,7 @@ namespace roulette {
 		 * @param index Chip palette index
 		 * @return ChipDenomination
 		 */
-		static std::size_t ChipIndexToValue(std::size_t index);
+		[[nodiscard]] static std::size_t ChipIndexToValue(std::size_t index);
 
 		/**
 		 * @brief Play sound when chip is placed
@@ -172,24 +173,10 @@ namespace roulette {
 		 * @throw std::invalid_argument if the framebuffer extent is empty
 		 * @throw std::runtime_error if a chip refers to a missing wager spot
 		 */
-		std::size_t ResolveWinningBets(const GameModel& model, Pocket winning_pocket, const std::vector<BetSpot>& bet_spots,
-			float display_height, VkExtent2D extent, DriftClock::time_point time_point,
-			std::optional<std::size_t> dragged_chip_index, const Rect& dragged_chip_bounds);
-
-		/** @brief Gets the number of chips currently committed to wager spots */
-		[[nodiscard]] std::size_t GetPlacedChipCount() const noexcept {
-			return _placed_chips.size();
-		}
-
-		/** @brief Gets the number of chips currently committed to wager spots */
-		[[nodiscard]] const auto& GetPlacedChips() const noexcept {
-			return _placed_chips;
-		}
-
-		/** @brief Checks whether any chip drift animation is still active */
-		[[nodiscard]] bool HasDriftingChips() const noexcept {
-			return !_drifting_chips.empty();
-		}
+		[[nodiscard]] std::size_t ResolveWinningBets(const GameModel& model, Pocket winning_pocket,
+			const std::vector<BetSpot>& bet_spots, float display_height, VkExtent2D extent,
+			DriftClock::time_point time_point, std::optional<std::size_t> dragged_chip_index,
+			const Rect& dragged_chip_bounds);
 
 		/** @brief Gets the framebuffer bounds of a placed chip */
 		[[nodiscard]] Rect GetPlacedChipBounds(std::size_t chip_index, float display_height,
@@ -225,6 +212,26 @@ namespace roulette {
 		void RecordCopies(VkCommandBuffer cmd, VkExtent2D extent, float display_height,
 			const std::vector<Rect>& wager_bounds,
 			std::optional<std::size_t> dragged_chip_index = std::nullopt);
+
+		/** @brief Sets the gap between neighboring chips, clamping negative values to zero */
+		void SetSpacing(float spacing) noexcept {
+			_spacing = std::max(0.0F, spacing);
+		}
+
+		/** @brief Gets the number of chips currently committed to wager spots */
+		[[nodiscard]] std::size_t GetPlacedChipCount() const noexcept {
+			return _placed_chips.size();
+		}
+
+		/** @brief Gets the number of chips currently committed to wager spots */
+		[[nodiscard]] const auto& GetPlacedChips() const noexcept {
+			return _placed_chips;
+		}
+
+		/** @brief Checks whether any chip drift animation is still active */
+		[[nodiscard]] bool HasDriftingChips() const noexcept {
+			return !_drifting_chips.empty();
+		}
 
 	private:
 		/** @brief A chip index copy committed to a specific wager target */

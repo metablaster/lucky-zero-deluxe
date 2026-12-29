@@ -16,33 +16,19 @@
 #include "window.hpp"    // Main header
 
 #include "exception.hpp" // vkException
-#include "version.hpp"   // Version information
 
 #ifndef GLFW_INCLUDE_VULKAN
 	#define GLFW_INCLUDE_VULKAN
 #endif
-#include <GLFW/glfw3.h>                       // GLFW API
-#include <imgui/backends/imgui_impl_glfw.h>   // ImGui_ImplGlfw_InitForVulkan
-#include <imgui/backends/imgui_impl_vulkan.h> // ImGui_ImplVulkan_Init
-#include <imgui/imgui.h>                      // ImGui API
-#include <stb/stb_image.h>                    // stbi_load, stbi_image_free
-#include <vulkan/vk_enum_string_helper.h>     // string_VkResult
+#include <GLFW/glfw3.h>    // GLFW API
+#include <stb/stb_image.h> // stbi_load, stbi_image_free
 
-#include <algorithm>                          // std::find_if, std::min
-#include <cmath>                              // std::isfinite
-#include <cstddef>                            // offsetof
-#include <iostream>                           // std::cerr, std::endl
-#include <iterator>                           // std::size
-#include <optional>                           // std::nullopt
-#include <random>                             // std::random_device, std::mt19937, std::uniform_int_distribution
-#include <source_location>                    // std::source_location
-#include <stdexcept>                          // std::invalid_argument, std::runtime_error
-#include <utility>                            // std::move
-#include <variant>                            // std::get_if
-#include <vector>                             // std::vector
+#include <cmath>           // std::isfinite
+#include <iostream>        // std::cerr, std::endl
+#include <stdexcept>       // std::invalid_argument, std::runtime_error
 
 namespace roulette {
-	Window::Window(int width, int height, const std::string& title) {
+	Window::Window(const std::string& title, int width, int height) {
 		if (!std::isfinite(ChipLayout::default_drop_speed) ||
 			ChipLayout::default_drop_speed <= 0.0F ||
 			!std::isfinite(ChipLayout::default_return_speed) ||
@@ -102,11 +88,11 @@ namespace roulette {
 		}
 	}
 
-	int Window::ShouldClose() {
+	int Window::ShouldClose() const noexcept {
 		return glfwWindowShouldClose(_window);
 	}
 
-	void Window::PollEvents() {
+	void Window::PollEvents() noexcept {
 		glfwPollEvents();
 	}
 
@@ -120,7 +106,7 @@ namespace roulette {
 		glfwSetWindowShouldClose(_window, GLFW_TRUE);
 	}
 
-	void Window::OnResize() {
+	void Window::OnResize() noexcept {
 		_framebuffer_resized = true;
 	}
 
@@ -134,7 +120,7 @@ namespace roulette {
 		std::cerr << "GLFW error " << code << ": " << description << std::endl;
 	}
 
-	void Window::Destroy() {
+	void Window::Destroy() noexcept {
 		if (_window != nullptr) {
 			glfwDestroyWindow(_window);
 			_window = nullptr;

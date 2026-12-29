@@ -11,21 +11,25 @@
  * @brief Application class definition
  */
 
-#include "pch.hpp"            // Precompiled header
+#include "pch.hpp"                        // Precompiled header
 
-#include "application.hpp"    // Main Header
+#include "application.hpp"                // Main Header
 
-#include "GuiRenderer.hpp"    // GuiRenderer
-#include "VulkanRenderer.hpp" // VulkanRenderer
-#include "exception.hpp"      // vkException
-#include "game.hpp"           // Game
-#include "miniaudio.h"        // ma_engine
-#include "window.hpp"         // Window
+#include "GuiRenderer.hpp"                // GuiRenderer
+#include "VulkanRenderer.hpp"             // VulkanRenderer
+#include "exception.hpp"                  // vkException
+#include "game.hpp"                       // Game
+#include "miniaudio.h"                    // ma_engine
+#include "window.hpp"                     // Window
+
+#include <vulkan/vk_enum_string_helper.h> // string_VkResult
 
 #ifndef GLFW_INCLUDE_VULKAN
 	#define GLFW_INCLUDE_VULKAN
 #endif
-#include <GLFW/glfw3.h> // GLFW API
+#include <GLFW/glfw3.h>    // GLFW API
+
+#include <source_location> // std::source_location
 
 namespace roulette {
 	Application::Application(const std::string& name) {
@@ -48,7 +52,7 @@ namespace roulette {
 				throw std::runtime_error(ma_result_description(result));
 			}
 
-			_window = std::make_unique<Window>(Window::min_width, Window::min_height, name);
+			_window = std::make_unique<Window>(name);
 			_vulkan_renderer = std::make_unique<VulkanRenderer>(*_window, name);
 			_game = std::make_unique<Game>(*_window, *_vulkan_renderer, _audio_engine);
 			_gui_renderer = std::make_unique<GuiRenderer>(*_window, *_vulkan_renderer);

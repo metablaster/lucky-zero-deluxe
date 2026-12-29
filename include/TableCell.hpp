@@ -15,7 +15,7 @@
 #define TABLE_CELL_HPP
 
 #include <chrono>  // std::chrono::steady_clock
-#include <cstdint> // std::uint32_t
+#include <cstdint> // std::uint32_t, std::uint8_t
 #include <string>  // std::string
 #include <variant> // std::variant
 
@@ -144,6 +144,9 @@ namespace roulette {
 	 */
 	class TableCell {
 	public:
+		/** @brief Default constructor is disabled */
+		TableCell() = delete;
+
 		/**
 		 * @brief Constructs a table cell
 		 * @param id Pocket or betting-cell identity
@@ -155,49 +158,26 @@ namespace roulette {
 		/** @brief Default destructor */
 		~TableCell() = default;
 
-		/** @brief Gets the typed identity of this cell */
-		[[nodiscard]] inline const CellId& GetId() const noexcept {
-			return _id;
-		}
+		/** @brief Copy constructor is disabled */
+		TableCell(const TableCell&) = delete;
+
+		/** @brief Copy assignment is disabled */
+		TableCell& operator=(const TableCell&) = delete;
+
+		/** @brief Move constructor */
+		TableCell(TableCell&&) = default;
+
+		/** @brief Move assignment */
+		TableCell& operator=(TableCell&&) = default;
 
 		/** @brief Gets the display label for this pocket or betting cell */
 		[[nodiscard]] std::string GetLabel() const;
-
-		/** @brief Gets the color category of this cell */
-		[[nodiscard]] inline CellColor GetColor() const noexcept {
-			return _color;
-		}
-
-		/** @brief Gets the layout bounds of this cell */
-		[[nodiscard]] inline const Rect& GetBounds() const noexcept {
-			return _bounds;
-		}
-
-		/** @brief Sets the layout bounds of this cell */
-		inline void SetBounds(const Rect& bounds) noexcept {
-			_bounds = bounds;
-		}
-
-		/** @brief Sets whether this cell is hovered */
-		inline void SetHovered(bool hovered) noexcept {
-			_hovered = hovered;
-		}
 
 		/**
 		 * @brief Sets the winning state and starts or stops its finite blink animation
 		 * @param winning true to start the animation if inactive, false to stop it
 		 */
 		void SetWinning(bool winning) noexcept;
-
-		/** @brief Checks whether this cell is hovered */
-		[[nodiscard]] inline bool IsHovered() const noexcept {
-			return _hovered;
-		}
-
-		/** @brief Checks whether this cell is marked as winning */
-		[[nodiscard]] inline bool IsWinning() const noexcept {
-			return _winning;
-		}
 
 		/** @brief Checks whether this cell's winning blink duration has elapsed */
 		[[nodiscard]] bool IsWinningAnimationComplete() const noexcept;
@@ -215,6 +195,41 @@ namespace roulette {
 		 * @return CellInstance with position, size, color, and flags filled in
 		 */
 		[[nodiscard]] CellInstance ToInstance() const noexcept;
+
+		/** @brief Gets the typed identity of this cell */
+		[[nodiscard]] const CellId& GetId() const noexcept {
+			return _id;
+		}
+
+		/** @brief Gets the color category of this cell */
+		[[nodiscard]] CellColor GetColor() const noexcept {
+			return _color;
+		}
+
+		/** @brief Gets the layout bounds of this cell */
+		[[nodiscard]] const Rect& GetBounds() const noexcept {
+			return _bounds;
+		}
+
+		/** @brief Sets the layout bounds of this cell */
+		void SetBounds(const Rect& bounds) noexcept {
+			_bounds = bounds;
+		}
+
+		/** @brief Sets whether this cell is hovered */
+		void SetHovered(bool hovered) noexcept {
+			_hovered = hovered;
+		}
+
+		/** @brief Checks whether this cell is hovered */
+		[[nodiscard]] bool IsHovered() const noexcept {
+			return _hovered;
+		}
+
+		/** @brief Checks whether this cell is marked as winning */
+		[[nodiscard]] bool IsWinning() const noexcept {
+			return _winning;
+		}
 
 	private:
 		CellId _id;                                                ///< Typed pocket or betting-cell identity

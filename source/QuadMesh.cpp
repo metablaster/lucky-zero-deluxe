@@ -15,17 +15,21 @@
 
 #include "QuadMesh.hpp" // Main header
 
-namespace roulette {
-	constexpr QuadVertex kVertices[4] = {
-		{ { 0.0F, 0.0F }, { 0.0F, 0.0F } }, // top-left
-		{ { 1.0F, 0.0F }, { 1.0F, 0.0F } }, // top-right
-		{ { 1.0F, 1.0F }, { 1.0F, 1.0F } }, // bottom-right
-		{ { 0.0F, 1.0F }, { 0.0F, 1.0F } }, // bottom-left
-	};
+#include <cstdint>      // std::unit16_t
 
-	constexpr uint16_t kIndices[6] = {
-		0, 1, 2, 2, 3, 0
-	};
+namespace roulette {
+	namespace {
+		constexpr QuadVertex kVertices[4] = {
+			{ { 0.0F, 0.0F }, { 0.0F, 0.0F } }, // top-left
+			{ { 1.0F, 0.0F }, { 1.0F, 0.0F } }, // top-right
+			{ { 1.0F, 1.0F }, { 1.0F, 1.0F } }, // bottom-right
+			{ { 0.0F, 1.0F }, { 0.0F, 1.0F } }, // bottom-left
+		};
+
+		constexpr std::uint16_t kIndices[6] = {
+			0, 1, 2, 2, 3, 0
+		};
+	} // namespace
 
 	QuadMesh::QuadMesh(VmaAllocator allocator) :
 		_vertex_buffer(allocator,

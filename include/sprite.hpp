@@ -29,6 +29,9 @@ namespace roulette {
 	 */
 	class Sprite {
 	public:
+		/** @brief Default constructor is disabled */
+		Sprite() = delete;
+
 		/**
 		 * @brief Creates a drawable image instance from a texture
 		 * @param pipeline Shared renderer that must outlive the sprite
@@ -51,18 +54,6 @@ namespace roulette {
 
 		/** @brief Move assignment is disabled to keep resource references stable */
 		Sprite& operator=(Sprite&&) = delete;
-
-		/**
-		 * @brief Sets the sprite's display height in framebuffer pixels
-		 * @param pixel_height Desired rendered height; width follows the texture aspect ratio
-		 */
-		void SetDisplayHeight(float pixel_height) noexcept;
-
-		/**
-		 * @brief Sets rotation in radians; positive angles rotate clockwise on screen
-		 * @param rotation_radians Clockwise screen rotation
-		 */
-		void SetRotation(float rotation_radians) noexcept;
 
 		/**
 		 * @brief Positions the sprite center, clamped to the framebuffer
@@ -103,6 +94,22 @@ namespace roulette {
 		 * @param bounds Bounds in framebuffer pixels
 		 */
 		void RecordAt(VkCommandBuffer cmd, VkExtent2D extent, const Rect& bounds) const;
+
+		/**
+		 * @brief Sets the sprite's display height in framebuffer pixels
+		 * @param pixel_height Desired rendered height; width follows the texture aspect ratio
+		 */
+		void SetDisplayHeight(float pixel_height) noexcept {
+			_display_height_px = pixel_height;
+		}
+
+		/**
+		 * @brief Sets rotation in radians; positive angles rotate clockwise on screen
+		 * @param rotation_radians Clockwise screen rotation
+		 */
+		void SetRotation(float rotation_radians) noexcept {
+			_rotation_radians = rotation_radians;
+		}
 
 		/** @brief Gets the texture referenced by this sprite */
 		[[nodiscard]] const Texture& GetTexture() const noexcept {

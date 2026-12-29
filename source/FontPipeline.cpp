@@ -17,6 +17,8 @@
 
 #include "exception.hpp"    // vkException
 
+#include <cstddef>          // offsetof
+
 namespace roulette {
 	FontPipeline::FontPipeline(VulkanContext& context, VkRenderPass render_pass, const FontDescriptor& descriptor) :
 		_context(context) {

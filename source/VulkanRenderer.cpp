@@ -11,16 +11,18 @@
  * @brief VulkanRenderer class definition
  */
 
-#include "pch.hpp"            // Precompiled header
+#include "pch.hpp"                        // Precompiled header
 
-#include "VulkanRenderer.hpp" // Main header
+#include "VulkanRenderer.hpp"             // Main header
 
-#include "GuiRenderer.hpp"    // GuiRenderer
-#include "exception.hpp"      // vkException
-#include "game.hpp"           // Game
-#include "window.hpp"         // Window
+#include "GuiRenderer.hpp"                // GuiRenderer
+#include "exception.hpp"                  // vkException
+#include "game.hpp"                       // Game
+#include "window.hpp"                     // Window
 
-#include <source_location>    // std::source_location
+#include <vulkan/vk_enum_string_helper.h> // string_VkResult
+
+#include <source_location>                // std::source_location
 
 namespace roulette {
 	namespace {
@@ -118,10 +120,13 @@ namespace roulette {
 			return false;
 		}
 
-		_swapchain->Recreate();
-		gui_renderer.SetMinImageCount(_swapchain->GetImageCount());
-		_frame_renderer->Recreate();
-		return true;
+		if (_swapchain->Recreate()) {
+			gui_renderer.SetMinImageCount(_swapchain->GetImageCount());
+			_frame_renderer->Recreate();
+			return true;
+		}
+
+		return false;
 	}
 
 	void VulkanRenderer::CreateDescriptorPool(VkDescriptorType type) {

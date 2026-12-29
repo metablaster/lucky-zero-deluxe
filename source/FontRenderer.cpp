@@ -21,7 +21,6 @@
 #include <stb/stb_truetype.h>  // stbtt_GetCodepointKernAdvance
 
 #include <algorithm>           // std::copy, std::copy_n, std::min, std::max
-#include <cstddef>             // offsetof
 #include <cstdint>             // std::uint8_t, std::uint32_t
 #include <fstream>             // std::ifstream
 #include <limits>              // std::numeric_limits

@@ -26,6 +26,9 @@ namespace roulette {
 	 */
 	class Log {
 	public:
+		/** @brief Default constructor is disabled */
+		Log() = delete;
+
 		/**
 		 * @brief Construct a new Log object
 		 *
@@ -33,10 +36,20 @@ namespace roulette {
 		 */
 		Log(const std::string& filename);
 
-		/**
-		 * @brief Destroy the Log object
-		 */
+		/** @brief Log destructor */
 		~Log();
+
+		/** @brief Copy constructor is disabled */
+		Log(const Log&) = delete;
+
+		/** @brief Copy assignment is disabled */
+		Log& operator=(const Log&) = delete;
+
+		/** @brief Move constructor is disabled */
+		Log(Log&&) = delete;
+
+		/** @brief Move assignment is disabled */
+		Log& operator=(Log&&) = delete;
 
 		/**
 		 * @brief Writes message to log file
@@ -54,12 +67,9 @@ namespace roulette {
 		 *
 		 * @return std::string
 		 */
-		static std::string timestamp();
+		[[nodiscard]] static std::string timestamp();
 
-		/**
-		 * @brief file handle
-		 */
-		std::ofstream file;
+		std::ofstream file; ///< file handle
 	};
 
 	/**

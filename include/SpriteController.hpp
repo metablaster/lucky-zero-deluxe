@@ -14,6 +14,7 @@
 #ifndef SPRITE_CONTROLLER_HPP
 #define SPRITE_CONTROLLER_HPP
 
+#include "TableCell.hpp"   // Rect
 #include "sprite.hpp"      // Sprite
 
 #include <vulkan/vulkan.h> // Vulkan API
@@ -70,6 +71,24 @@ namespace roulette {
 	class SpriteController {
 	public:
 		inline static constexpr float default_drag_threshold = 5.0F; ///< Pointer movement required to begin a drag, in pixels
+
+		/** @brief Default constructor */
+		SpriteController() = default;
+
+		/** @brief SpriteController destructor */
+		~SpriteController() = default;
+
+		/** @brief Copy constructor is disabled */
+		SpriteController(const SpriteController&) = delete;
+
+		/** @brief Copy assignment is disabled */
+		SpriteController& operator=(const SpriteController&) = delete;
+
+		/** @brief Move constructor is disabled */
+		SpriteController(SpriteController&&) = delete;
+
+		/** @brief Move assignment is disabled */
+		SpriteController& operator=(SpriteController&&) = delete;
 
 		/**
 		 * @brief Detects pointer edges, target clicks, and drags for one frame

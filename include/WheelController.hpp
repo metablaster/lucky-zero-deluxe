@@ -129,6 +129,9 @@ namespace roulette {
 	public:
 		using Clock = std::chrono::steady_clock; ///< Monotonic clock used to time wheel animation
 
+		/** @brief Default constructor is disabled */
+		WheelController() = delete;
+
 		/**
 		 * @brief Loads the selected wheel assets and prepares rendering state
 		 * @param context
@@ -171,16 +174,6 @@ namespace roulette {
 		 */
 		void SetWheel(WheelDefinition definition);
 
-		/** @brief Returns the active wheel's configuration */
-		[[nodiscard]] const WheelConfig& GetConfig() const noexcept {
-			return _definition.config;
-		}
-
-		/** @brief Returns the active wheel profile's original configuration */
-		[[nodiscard]] const WheelConfig& GetDefaultConfig() const noexcept {
-			return _default_config;
-		}
-
 		/**
 		 * @brief Validates and applies new tuning to the active wheel
 		 * @param config New visual and motion configuration
@@ -217,6 +210,16 @@ namespace roulette {
 		 * @param extent Current framebuffer dimensions
 		 */
 		void Record(VkCommandBuffer cmd, VkExtent2D extent) const;
+
+		/** @brief Returns the active wheel's configuration */
+		[[nodiscard]] const WheelConfig& GetConfig() const noexcept {
+			return _definition.config;
+		}
+
+		/** @brief Returns the active wheel profile's original configuration */
+		[[nodiscard]] const WheelConfig& GetDefaultConfig() const noexcept {
+			return _default_config;
+		}
 
 		/** @brief Returns whether the rotor is still animating */
 		[[nodiscard]] bool IsSpinning() const noexcept {

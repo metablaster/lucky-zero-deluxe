@@ -17,6 +17,8 @@
 
 #include <vulkan/vk_enum_string_helper.h> // string_VkResult
 
+#include <source_location>                // std::source_location
+
 namespace roulette {
 	vkException::vkException(const std::string& message, const VkResult& result, const std::source_location location) {
 		_message = std::string(message) + " " + string_VkResult(result) + " " + location.function_name();

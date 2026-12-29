@@ -24,7 +24,6 @@
 #include "TablePipeline.hpp"    // TablePipeline
 #include "TableRenderer.hpp"    // TableRenderer
 #include "VulkanContext.hpp"    // VulkanContext
-#include "pipeline.hpp"         // Pipeline
 #include "swapchain.hpp"        // Swapchain
 
 #include <vulkan/vulkan.h>      // Vulkan API
@@ -39,15 +38,18 @@ namespace roulette {
 
 	class VulkanRenderer {
 	public:
+		/** @brief Default constructor is disabled */
+		VulkanRenderer() = delete;
+
 		VulkanRenderer(Window& window, const std::string& application_name);
 
 		/** @brief Destructor, releases all resources in dependency order */
 		~VulkanRenderer();
 
-		/** @brief Copy constructor disabled */
+		/** @brief Copy constructor is disabled */
 		VulkanRenderer(const VulkanRenderer&) = delete;
 
-		/** @brief Copy assignment disabled */
+		/** @brief Copy assignment is disabled */
 		VulkanRenderer& operator=(const VulkanRenderer&) = delete;
 
 		/** @brief Move constructor is disabled */
@@ -96,11 +98,11 @@ namespace roulette {
 		 */
 		void CreateDescriptorPool(VkDescriptorType type);
 
-		/** @brief Releases all resources, safe to call more than once */
+		/** @brief Releases owned resources in reverse dependency order, safe to call more than once */
 		void Destroy();
 
 		/*
-		 * Declared in dependency order, Destroy() releases them in reverse
+		 * Declared in dependency order, Destroy() releases owned members in reverse
 		 */
 
 	private:

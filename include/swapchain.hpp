@@ -43,6 +43,9 @@ namespace roulette {
 	 */
 	class Swapchain {
 	public:
+		/** @brief Default constructor is disabled */
+		Swapchain() = delete;
+
 		/**
 		 * @brief Creates the swapchain, image views, render pass, and framebuffers
 		 * @param context Vulkan context providing the device, surface, and allocator queries
@@ -57,11 +60,17 @@ namespace roulette {
 		 */
 		~Swapchain();
 
-		/** @brief Copy constructor disabled */
+		/** @brief Copy constructor is disabled */
 		Swapchain(const Swapchain&) = delete;
 
-		/** @brief Copy assignment disabled */
+		/** @brief Copy assignment is disabled */
 		Swapchain& operator=(const Swapchain&) = delete;
+
+		/** @brief Move constructor is disabled */
+		Swapchain(Swapchain&&) = delete;
+
+		/** @brief Move assignment is disabled */
+		Swapchain& operator=(Swapchain&&) = delete;
 
 		/**
 		 * @brief Recreates the swapchain and all size-dependent objects
@@ -71,7 +80,7 @@ namespace roulette {
 		 *
 		 * @return false if the window was closed while waiting for framebuffer size
 		 */
-		bool Recreate();
+		[[nodiscard]] bool Recreate();
 
 		/**
 		 * @brief Acquires the next image to render into
@@ -80,7 +89,7 @@ namespace roulette {
 		 * @return VK_SUCCESS, VK_SUBOPTIMAL_KHR, or VK_ERROR_OUT_OF_DATE_KHR
 		 *         On the last two, the caller should call recreate()
 		 */
-		VkResult Acquire(VkSemaphore image_available, std::uint32_t& image_index) const;
+		[[nodiscard]] VkResult Acquire(VkSemaphore image_available, std::uint32_t& image_index) const;
 
 		/**
 		 * @brief Queues an image for presentation
@@ -89,7 +98,7 @@ namespace roulette {
 		 * @param render_finished Semaphore the presentation waits on
 		 * @return VK_SUCCESS, VK_SUBOPTIMAL_KHR, or VK_ERROR_OUT_OF_DATE_KHR
 		 */
-		VkResult Present(VkQueue present_queue, std::uint32_t image_index, VkSemaphore render_finished) const;
+		[[nodiscard]] VkResult Present(VkQueue present_queue, std::uint32_t image_index, VkSemaphore render_finished) const;
 
 		/**
 		 * @brief Wait until framebuffer width/height is non zero
@@ -99,12 +108,12 @@ namespace roulette {
 		[[nodiscard]] bool WaitForFramebuffer();
 
 		/** @return The swapchain handle */
-		[[nodiscard]] inline VkSwapchainKHR GetHandle() const noexcept {
+		[[nodiscard]] VkSwapchainKHR GetHandle() const noexcept {
 			return _swapchain;
 		}
 
 		/** @return The render pass that draws into swapchain images */
-		[[nodiscard]] inline VkRenderPass GetRenderPass() const noexcept {
+		[[nodiscard]] VkRenderPass GetRenderPass() const noexcept {
 			return _render_pass;
 		}
 
@@ -113,22 +122,22 @@ namespace roulette {
 		 * @param imageIndex Index returned by acquire()
 		 * @return The framebuffer handle
 		 */
-		[[nodiscard]] inline VkFramebuffer GetFramebuffer(std::uint32_t imageIndex) const noexcept {
+		[[nodiscard]] VkFramebuffer GetFramebuffer(std::uint32_t imageIndex) const noexcept {
 			return _framebuffers[imageIndex];
 		}
 
 		/** @return The chosen swapchain extent in pixels */
-		[[nodiscard]] inline VkExtent2D GetExtent() const noexcept {
+		[[nodiscard]] VkExtent2D GetExtent() const noexcept {
 			return _extent;
 		}
 
 		/** @return The chosen swapchain image format */
-		[[nodiscard]] inline VkFormat GetImageFormat() const noexcept {
+		[[nodiscard]] VkFormat GetImageFormat() const noexcept {
 			return _surface_format.format;
 		}
 
 		/** @return The number of swapchain images */
-		[[nodiscard]] inline std::uint32_t GetImageCount() const noexcept {
+		[[nodiscard]] std::uint32_t GetImageCount() const noexcept {
 			return static_cast<std::uint32_t>(_images.size());
 		}
 
@@ -156,14 +165,14 @@ namespace roulette {
 		 * @param formats Formats reported by the surface
 		 * @return The chosen surface format
 		 */
-		static VkSurfaceFormatKHR ChooseSurfaceFormat(const std::vector<VkSurfaceFormatKHR>& formats);
+		[[nodiscard]] static VkSurfaceFormatKHR ChooseSurfaceFormat(const std::vector<VkSurfaceFormatKHR>& formats);
 
 		/**
 		 * @brief Prefers mailbox for low-latency triple buffering, otherwise falls back to FIFO
 		 * @param modes Present modes reported by the surface
 		 * @return The chosen present mode. FIFO is always available.
 		 */
-		static VkPresentModeKHR ChoosePresentMode(const std::vector<VkPresentModeKHR>& modes);
+		[[nodiscard]] static VkPresentModeKHR ChoosePresentMode(const std::vector<VkPresentModeKHR>& modes);
 
 		/**
 		 * @brief Computes the swapchain extent from surface capabilities and window size
@@ -171,13 +180,16 @@ namespace roulette {
 		 * @param window Window used when the surface does not dictate the size
 		 * @return The extent clamped to the surface limits
 		 */
-		static VkExtent2D ChooseExtent(const VkSurfaceCapabilitiesKHR& caps, GLFWwindow* window);
+		[[nodiscard]] static VkExtent2D ChooseExtent(const VkSurfaceCapabilitiesKHR& caps, GLFWwindow* window);
 
-		/**
-		 * @brief Release all resources
-		 */
+		/** @brief Releases owned resources in reverse dependency order, safe to call more than once */
 		void Destroy();
 
+		/*
+		 * Declared in dependency order, Destroy() releases owned members in reverse
+		 */
+
+	private:
 		VulkanContext& _context;                                   ///< Owning context, not owned by Swapchain
 		GLFWwindow* _window;                                       ///< Window the swapchain presents to, not owned
 

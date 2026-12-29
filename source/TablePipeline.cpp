@@ -19,6 +19,8 @@
 #include "TableCell.hpp"     // CellInstance
 #include "exception.hpp"     // vkException
 
+#include <cstddef>           // offsetof
+
 namespace roulette {
 	TablePipeline::TablePipeline(VulkanContext& context, VkRenderPass render_pass) :
 		_context(context) {

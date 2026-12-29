@@ -30,6 +30,9 @@ namespace roulette {
 	 */
 	class AllocatedBuffer {
 	public:
+		/** @brief Default constructor is disabled */
+		AllocatedBuffer() = delete;
+
 		/**
 		 * @brief Creates a buffer and allocates its memory through VMA
 		 *
@@ -52,10 +55,10 @@ namespace roulette {
 		/** @brief Destroys the buffer and frees its allocation, unmaps the memory if mapped */
 		~AllocatedBuffer();
 
-		/** @brief Copy constructor disabled */
+		/** @brief Copy constructor is disabled */
 		AllocatedBuffer(const AllocatedBuffer&) = delete;
 
-		/** @brief Copy assignment disabled */
+		/** @brief Copy assignment is disabled */
 		AllocatedBuffer& operator=(const AllocatedBuffer&) = delete;
 
 		/**
@@ -88,7 +91,7 @@ namespace roulette {
 		 * @brief Returns the underlying Vulkan buffer handle
 		 * @return VkBuffer handle, or VK_NULL_HANDLE if the buffer has been moved from
 		 */
-		[[nodiscard]] inline VkBuffer GetBuffer() const noexcept {
+		[[nodiscard]] VkBuffer GetBuffer() const noexcept {
 			return _buffer;
 		}
 
@@ -96,7 +99,7 @@ namespace roulette {
 		 * @brief Returns the VMA allocation handle
 		 * @return VmaAllocation handle
 		 */
-		[[nodiscard]] inline VmaAllocation GetVmaAllocation() const noexcept {
+		[[nodiscard]] VmaAllocation GetVmaAllocation() const noexcept {
 			return _allocation;
 		}
 
@@ -104,7 +107,7 @@ namespace roulette {
 		 * @brief Returns the buffer size
 		 * @return Size in bytes
 		 */
-		[[nodiscard]] inline VkDeviceSize GetSize() const noexcept {
+		[[nodiscard]] VkDeviceSize GetSize() const noexcept {
 			return _size;
 		}
 
@@ -112,7 +115,7 @@ namespace roulette {
 		 * @brief Returns whether the buffer memory is currently mapped to CPU address space
 		 * @return True if a mapped pointer is available
 		 */
-		[[nodiscard]] inline bool IsMapped() const noexcept {
+		[[nodiscard]] bool IsMapped() const noexcept {
 			return _mapped != nullptr;
 		}
 

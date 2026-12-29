@@ -48,14 +48,6 @@ namespace roulette {
 		}
 	}
 
-	void Sprite::SetDisplayHeight(float pixel_height) noexcept {
-		_display_height_px = pixel_height;
-	}
-
-	void Sprite::SetRotation(float rotation_radians) noexcept {
-		_rotation_radians = rotation_radians;
-	}
-
 	void Sprite::SetCenter(float center_x_px, float center_y_px, VkExtent2D extent) noexcept {
 		if (extent.width == 0 || extent.height == 0) {
 			return;

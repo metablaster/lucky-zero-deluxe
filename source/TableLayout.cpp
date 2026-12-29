@@ -15,12 +15,14 @@
 
 #include "TableLayout.hpp"  // Main header
 
-#include <algorithm>        // std::min, std::max, std::ranges::all_of, std::fill
+#include <algorithm>        // std::min, std::max, std::ranges::all_of, std::fill, std::find_if
 #include <array>            // std::array
 #include <initializer_list> // initializer-list range loops
 #include <limits>           // std::numeric_limits
+#include <optional>         // std::nullopt
 #include <ranges>           // std::ranges
 #include <utility>          // std::to_underlying, std::unreachable
+#include <variant>          // std::get_if
 
 namespace roulette {
 	namespace {

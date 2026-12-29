@@ -20,6 +20,7 @@
 
 #include <algorithm>   // std::clamp, std::max
 #include <cmath>       // std::hypot, std::isfinite
+#include <optional>    // std::nullopt
 #include <stdexcept>   // std::invalid_argument, std::out_of_range, std::runtime_error
 
 namespace roulette {
@@ -49,10 +50,6 @@ namespace roulette {
 			_textures[index] = std::make_unique<Texture>(context, chip_paths[index]);
 			_sprites[index] = std::make_unique<Sprite>(context.GetDevice(), descriptor, pipeline, *_textures[index]);
 		}
-	}
-
-	void ChipLayout::SetSpacing(float spacing) noexcept {
-		_spacing = std::max(0.0F, spacing);
 	}
 
 	void ChipLayout::Layout(float available_width, float available_height, float area_height,
