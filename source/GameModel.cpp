@@ -49,13 +49,13 @@ namespace roulette {
 	}
 
 	void GameModel::UpdateBankroll(long delta) {
-#ifdef ROULETTE_DEBUG
-		std::cout << "Updating bankroll by " << std::to_string(delta) << std::endl;
-#endif
-
 		if (delta == 0) {
 			return;
 		}
+
+#ifdef ROULETTE_DEBUG
+		std::cout << "Updating bankroll by " << std::to_string(delta) << std::endl;
+#endif
 
 		if (delta > 0) {
 			const auto amount = static_cast<std::size_t>(delta);

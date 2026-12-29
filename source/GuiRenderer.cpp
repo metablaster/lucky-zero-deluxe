@@ -436,7 +436,7 @@ namespace roulette {
 				ImGui::SetNextWindowPos(tooltip_info->first, ImGuiCond_Always);
 				ImGui::SetNextWindowBgAlpha(0.9F);
 
-				ImGui::Begin("ManualTooltip",
+				ImGui::Begin("Limit hit",
 					nullptr,
 					ImGuiWindowFlags_Tooltip |
 						ImGuiWindowFlags_NoTitleBar |

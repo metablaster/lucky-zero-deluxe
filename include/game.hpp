@@ -69,7 +69,7 @@ namespace roulette {
 		 * @param placed true when chip is placed on the table, false when removed
 		 * @return true if action should be allowed, false otherwise
 		 */
-		bool BetCallback(std::size_t chip_index, std::size_t bet_index, bool placed);
+		bool ValidateBet(std::size_t chip_index, std::size_t bet_index, bool placed);
 
 		[[nodiscard]] TableLayout& GetTableLayout() noexcept {
 			return _table_layout;

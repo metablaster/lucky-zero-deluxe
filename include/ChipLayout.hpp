@@ -42,8 +42,12 @@ namespace roulette {
 		Chip100 = 100 ///< $100 chip
 	};
 
-	/** @brief Invoked when player places, moves or removes chips from/to table */
-	using BetCallback = std::function<bool(std::size_t, std::size_t, bool)>;
+	/**
+	 * @brief Invoked when player places, moves or removes chips from/to table
+	 *
+	 * @see Game::ValidateBet
+	 */
+	using BetValidateCallback = std::function<bool(std::size_t, std::size_t, bool)>;
 
 	class ChipLayout {
 	public:
@@ -60,6 +64,7 @@ namespace roulette {
 		 * @param context
 		 * @param descriptor
 		 * @param pipeline
+		 * @param bet_validator A callback that validates bet placements
 		 * @param spacing Gap between neighboring chips, in pixels
 		 * @param drop_speed Speed toward a wager spot, in pixels per second
 		 * @param return_speed Speed toward the palette, in pixels per second
@@ -67,7 +72,7 @@ namespace roulette {
 		 * @throw vkException or std::runtime_error on failure
 		 */
 		ChipLayout(VulkanContext& context, SpriteDescriptor& descriptor, SpritePipeline& pipeline,
-			BetCallback bet_callback, float spacing = default_spacing,
+			BetValidateCallback bet_validator, float spacing = default_spacing,
 			float drop_speed = default_drop_speed, float return_speed = default_return_speed);
 
 		~ChipLayout() = default;
@@ -230,7 +235,7 @@ namespace roulette {
 		float _return_speed = default_return_speed;                 ///< Drift speed toward the palette, in pixels per second
 		std::vector<PlacedChip> _placed_chips;                      ///< Copies that have reached wager spots
 		std::vector<DriftingChip> _drifting_chips;                  ///< Copies animating after drag release
-		BetCallback _bet_callback;
+		BetValidateCallback _bet_validator;
 	};
 } // namespace roulette
 

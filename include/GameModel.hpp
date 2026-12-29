@@ -95,8 +95,8 @@ namespace roulette {
 
 	private:
 		static constexpr std::size_t _max_buy_in = 5'000;     ///< Maximum buy-in
-		static constexpr std::size_t _table_min = 1;             ///< Table wide minimum bet (needs to be lowest denomination chip)
-		static constexpr std::size_t _table_max = 1'000;         ///< Table wide maximum bet (20% of max bankroll)
+		static constexpr std::size_t _table_min = 1;          ///< Table wide minimum bet (needs to be lowest denomination chip)
+		static constexpr std::size_t _table_max = 1'000;      ///< Table wide maximum bet (20% of max bankroll)
 
 		std::size_t _bankroll;                                ///< Player bankroll
 		std::unordered_map<BetType, std::size_t> _bet_limits; ///< Limit per bet type

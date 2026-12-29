@@ -33,10 +33,10 @@ namespace roulette {
 	}
 
 	ChipLayout::ChipLayout(VulkanContext& context, SpriteDescriptor& descriptor, SpritePipeline& pipeline,
-		BetCallback bet_callback, float spacing, float drop_speed, float return_speed) :
+		BetValidateCallback bet_validator, float spacing, float drop_speed, float return_speed) :
 		_drop_speed(drop_speed),
 		_return_speed(return_speed),
-		_bet_callback(bet_callback) {
+		_bet_validator(bet_validator) {
 		if (!std::isfinite(_drop_speed) || _drop_speed <= 0.0F || !std::isfinite(_return_speed) || _return_speed <= 0.0F) {
 			throw std::invalid_argument("Chip drift speeds must be positive and finite");
 		}
@@ -158,7 +158,7 @@ namespace roulette {
 				animation->start_y_ndc + (destination_y_ndc - animation->start_y_ndc) * progress;
 
 			if (progress >= 1.0F) {
-				if (animation->bet_index && _bet_callback(animation->index, *animation->bet_index, true)) {
+				if (animation->bet_index && _bet_validator(animation->index, *animation->bet_index, true)) {
 					_placed_chips.push_back({ animation->index, *animation->bet_index });
 				}
 				animation = _drifting_chips.erase(animation);
@@ -173,7 +173,7 @@ namespace roulette {
 			throw std::out_of_range("Chip index is outside the palette");
 		}
 
-		if (_bet_callback(index, bet_index, true)) {
+		if (_bet_validator(index, bet_index, true)) {
 			_placed_chips.push_back({ index, bet_index });
 		}
 	}
@@ -303,7 +303,8 @@ namespace roulette {
 		VkExtent2D extent, DriftClock::time_point time_point) {
 		const PlacedChip chip = _placed_chips.at(chip_index);
 		StartDrift(chip.index, start_bounds, destination_bounds, bet_index, extent, time_point);
-		if (_bet_callback(chip.index, *bet_index, false)) {
+		// Remove from the spot the chip came FROM, not the drop target
+		if (_bet_validator(chip.index, chip.bet_index, false)) {
 			_placed_chips.erase(_placed_chips.begin() + static_cast<std::ptrdiff_t>(chip_index));
 		}
 	}

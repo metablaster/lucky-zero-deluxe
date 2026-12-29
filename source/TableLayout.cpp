@@ -484,7 +484,7 @@ namespace roulette {
 		auto& chips = _chips_by_spot.at(GetBetSpotId(spot.pockets));
 
 		if (amount > chips) {
-			throw std::runtime_error("Attempt to remove more chips from bet spot that what a spot currently contains");
+			throw std::runtime_error("Attempt to remove more chips from bet spot than what a spot currently contains");
 		}
 
 		chips -= amount;

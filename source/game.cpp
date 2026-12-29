@@ -63,7 +63,7 @@ namespace roulette {
 			WheelDefinition::DefaultFor(table_config.double_zero ? WheelLayout::American : WheelLayout::European));
 
 		_chip_layout.emplace(context, descriptor, pipeline,
-			std::bind(&Game::BetCallback, this, std::placeholders::_1, std::placeholders::_2, std::placeholders::_3),
+			std::bind(&Game::ValidateBet, this, std::placeholders::_1, std::placeholders::_2, std::placeholders::_3),
 			ChipLayout::default_spacing, ChipLayout::default_drop_speed,
 			ChipLayout::default_return_speed);
 
@@ -184,11 +184,19 @@ namespace roulette {
 		_table_layout.SetHoveredBet(std::nullopt);
 	}
 
-	bool Game::BetCallback(std::size_t chip_index, std::size_t bet_index, bool placed) {
+	bool Game::ValidateBet(std::size_t chip_index, std::size_t bet_index, bool placed) {
 		std::size_t value = ChipLayout::ChipIndexToValue(chip_index);
 		const auto& spot = _table_layout.GetBetSpots().at(bet_index);
 
 		if (placed) {
+			if (value > _model.GetBankroll()) {
+				_limit_tooltip_info = std::make_pair(
+					ImVec2(spot.hit_bounds.x, spot.hit_bounds.y),
+					"Bankroll is too low to make this bet");
+				_limit_tooltip_expiry = TooltipClock::now() + _tooltip_duration;
+				return false;
+			}
+
 			auto limit = _model.GetBetLimit(spot.type);
 			if (*_table_layout.GetChipsPlacedAtSpot(spot) + value > limit) {
 				_limit_tooltip_info = std::make_pair(
