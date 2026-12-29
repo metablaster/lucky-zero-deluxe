@@ -15,9 +15,11 @@
 
 #include "ChipLayout.hpp" // Main header
 
-#include <algorithm>      // std::clamp, std::max
-#include <cmath>          // std::hypot, std::isfinite
-#include <stdexcept>      // std::invalid_argument, std::out_of_range, std::runtime_error
+#include "GameModel.hpp"
+
+#include <algorithm> // std::clamp, std::max
+#include <cmath>     // std::hypot, std::isfinite
+#include <stdexcept> // std::invalid_argument, std::out_of_range, std::runtime_error
 
 namespace roulette {
 	namespace {
@@ -31,9 +33,10 @@ namespace roulette {
 	}
 
 	ChipLayout::ChipLayout(VulkanContext& context, SpriteDescriptor& descriptor, SpritePipeline& pipeline,
-		float spacing, float drop_speed, float return_speed) :
+		BetCallback bet_callback, float spacing, float drop_speed, float return_speed) :
 		_drop_speed(drop_speed),
-		_return_speed(return_speed) {
+		_return_speed(return_speed),
+		_bet_callback(bet_callback) {
 		if (!std::isfinite(_drop_speed) || _drop_speed <= 0.0F || !std::isfinite(_return_speed) || _return_speed <= 0.0F) {
 			throw std::invalid_argument("Chip drift speeds must be positive and finite");
 		}
@@ -87,11 +90,11 @@ namespace roulette {
 		}
 	}
 
-	void ChipLayout::StartDrift(std::size_t denomination, const Rect& start_bounds,
+	void ChipLayout::StartDrift(std::size_t index, const Rect& start_bounds,
 		const Rect& destination_bounds, std::optional<std::size_t> bet_index,
 		VkExtent2D extent, DriftClock::time_point time_point) {
-		if (denomination >= _sprites.size()) {
-			throw std::out_of_range("Chip denomination index is outside the palette");
+		if (index >= _sprites.size()) {
+			throw std::out_of_range("Chip index is outside the palette");
 		}
 		if (extent.width == 0 || extent.height == 0) {
 			throw std::invalid_argument("Cannot animate a chip with a zero-sized extent");
@@ -106,7 +109,7 @@ namespace roulette {
 		const float start_x_ndc = 2.0F * start_x / static_cast<float>(extent.width) - 1.0F;
 		const float start_y_ndc = 2.0F * start_y / static_cast<float>(extent.height) - 1.0F;
 
-		_drifting_chips.push_back({ denomination,
+		_drifting_chips.push_back({ index,
 			bet_index,
 			time_point,
 			distance / static_cast<double>(speed),
@@ -134,7 +137,7 @@ namespace roulette {
 				destination_x = target.x + target.width * 0.5F;
 				destination_y = target.y + target.height * 0.5F;
 			} else {
-				const Rect home_bounds = _sprites[animation->denomination]->GetDisplayBounds(extent);
+				const Rect home_bounds = _sprites[animation->index]->GetDisplayBounds(extent);
 				destination_x = home_bounds.x + home_bounds.width * 0.5F;
 				destination_y = home_bounds.y + home_bounds.height * 0.5F;
 			}
@@ -156,7 +159,8 @@ namespace roulette {
 
 			if (progress >= 1.0F) {
 				if (animation->bet_index) {
-					_placed_chips.push_back({ animation->denomination, *animation->bet_index });
+					_placed_chips.push_back({ animation->index, *animation->bet_index });
+					_bet_callback(animation->index, true);
 				}
 				animation = _drifting_chips.erase(animation);
 			} else {
@@ -165,12 +169,13 @@ namespace roulette {
 		}
 	}
 
-	void ChipLayout::PlaceChip(std::size_t denomination, std::size_t bet_index) {
-		if (denomination >= _sprites.size()) {
-			throw std::out_of_range("Chip denomination index is outside the palette");
+	void ChipLayout::PlaceChip(std::size_t index, std::size_t bet_index) {
+		if (index >= _sprites.size()) {
+			throw std::out_of_range("Chip index is outside the palette");
 		}
 
-		_placed_chips.push_back({ denomination, bet_index });
+		_placed_chips.push_back({ index, bet_index });
+		_bet_callback(index, true);
 	}
 
 	void ChipLayout::ClearTableChips() noexcept {
@@ -178,7 +183,24 @@ namespace roulette {
 		_drifting_chips.clear();
 	}
 
-	void ChipLayout::ResolveWinningBets(Pocket winning_pocket,
+	std::size_t ChipLayout::ChipIndexToValue(std::size_t index) {
+		switch (index) {
+			case 0:
+				return std::to_underlying(ChipDenomination::Chip1);
+			case 1:
+				return std::to_underlying(ChipDenomination::Chip5);
+			case 2:
+				return std::to_underlying(ChipDenomination::Chip25);
+			case 3:
+				return std::to_underlying(ChipDenomination::Chip50);
+			case 4:
+				return std::to_underlying(ChipDenomination::Chip100);
+			default:
+				std::unreachable();
+		}
+	}
+
+	std::size_t ChipLayout::ResolveWinningBets(const GameModel& model, Pocket winning_pocket,
 		const std::vector<BetSpot>& bet_spots, float display_height, VkExtent2D extent,
 		DriftClock::time_point time_point, std::optional<std::size_t> dragged_chip_index,
 		const Rect& dragged_chip_bounds) {
@@ -195,17 +217,23 @@ namespace roulette {
 			if (bet_index >= bet_spots.size()) {
 				throw std::runtime_error("Wager chip refers to a missing table bet spot");
 			}
+
 			return bet_spots[bet_index].pockets.test(pocket_index);
 		};
 
+		std::size_t winnings = 0;
 		for (std::size_t index = 0; index < _placed_chips.size(); ++index) {
 			const PlacedChip& chip = _placed_chips[index];
+			std::size_t value = ChipIndexToValue(chip.index);
 			if (!is_winning_bet(chip.bet_index)) {
+				// Bankroll already reduced in BetCallback
 				continue;
 			}
 
+			winnings += model.CalculatePayout(bet_spots[chip.bet_index].type, value);
+
 			const BetSpot& spot = bet_spots[chip.bet_index];
-			Sprite& sprite = *_sprites[chip.denomination];
+			Sprite& sprite = *_sprites[chip.index];
 			const Rect start_bounds =
 				dragged_chip_index == index && dragged_chip_bounds.width > 0.0F ?
 					dragged_chip_bounds :
@@ -213,7 +241,7 @@ namespace roulette {
 						spot.hit_bounds.x + spot.hit_bounds.width * 0.5F,
 						spot.hit_bounds.y + spot.hit_bounds.height * 0.5F,
 						display_height);
-			StartDrift(chip.denomination, start_bounds, sprite.GetDisplayBounds(extent),
+			StartDrift(chip.index, start_bounds, sprite.GetDisplayBounds(extent),
 				std::nullopt, extent, time_point);
 		}
 		_placed_chips.clear();
@@ -228,7 +256,7 @@ namespace roulette {
 				continue;
 			}
 
-			const Rect home_bounds = _sprites[animation->denomination]->GetDisplayBounds(extent);
+			const Rect home_bounds = _sprites[animation->index]->GetDisplayBounds(extent);
 			const float current_x =
 				(animation->current_x_ndc + 1.0F) * 0.5F * static_cast<float>(extent.width);
 			const float current_y =
@@ -249,6 +277,8 @@ namespace roulette {
 			animation->current_y_ndc = animation->start_y_ndc;
 			++animation;
 		}
+
+		return winnings;
 	}
 
 	Rect ChipLayout::GetPlacedChipBounds(std::size_t chip_index, float display_height,
@@ -259,21 +289,22 @@ namespace roulette {
 		}
 
 		const Rect& target = wager_bounds[chip.bet_index];
-		return _sprites[chip.denomination]->GetDisplayBoundsAt(
+		return _sprites[chip.index]->GetDisplayBoundsAt(
 			target.x + target.width * 0.5F,
 			target.y + target.height * 0.5F,
 			display_height);
 	}
 
-	std::size_t ChipLayout::GetPlacedChipDenomination(std::size_t chip_index) const {
-		return _placed_chips.at(chip_index).denomination;
+	std::size_t ChipLayout::GetPlacedChipIndex(std::size_t chip_index) const {
+		return _placed_chips.at(chip_index).index;
 	}
 
 	void ChipLayout::StartPlacedChipDrift(std::size_t chip_index, const Rect& start_bounds,
 		const Rect& destination_bounds, std::optional<std::size_t> bet_index,
 		VkExtent2D extent, DriftClock::time_point time_point) {
 		const PlacedChip chip = _placed_chips.at(chip_index);
-		StartDrift(chip.denomination, start_bounds, destination_bounds, bet_index, extent, time_point);
+		StartDrift(chip.index, start_bounds, destination_bounds, bet_index, extent, time_point);
+		_bet_callback(chip.index, false);
 		_placed_chips.erase(_placed_chips.begin() + static_cast<std::ptrdiff_t>(chip_index));
 	}
 
@@ -290,7 +321,7 @@ namespace roulette {
 			}
 
 			const Rect& target = wager_bounds[chip.bet_index];
-			Sprite& sprite = *_sprites[chip.denomination];
+			Sprite& sprite = *_sprites[chip.index];
 			sprite.RecordAt(cmd, extent, sprite.GetDisplayBoundsAt(target.x + target.width * 0.5F, target.y + target.height * 0.5F, display_height));
 		}
 
@@ -299,7 +330,7 @@ namespace roulette {
 				(chip.current_x_ndc + 1.0F) * 0.5F * static_cast<float>(extent.width);
 			const float center_y =
 				(chip.current_y_ndc + 1.0F) * 0.5F * static_cast<float>(extent.height);
-			Sprite& sprite = *_sprites[chip.denomination];
+			Sprite& sprite = *_sprites[chip.index];
 			sprite.RecordAt(cmd, extent,
 				sprite.GetDisplayBoundsAt(center_x, center_y, display_height));
 		}

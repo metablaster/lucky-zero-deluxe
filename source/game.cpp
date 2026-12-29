@@ -65,6 +65,7 @@ namespace roulette {
 			WheelDefinition::DefaultFor(table_config.double_zero ? WheelLayout::American : WheelLayout::European));
 
 		_chip_layout.emplace(context, descriptor, pipeline,
+			std::bind(&Game::BetCallback, this, std::placeholders::_1, std::placeholders::_2),
 			ChipLayout::default_spacing, ChipLayout::default_drop_speed,
 			ChipLayout::default_return_speed);
 	}
@@ -121,7 +122,7 @@ namespace roulette {
 		_chip_layout->AdvanceDrifts(drift_time, extent, _wager_bounds);
 
 		if (_spin_result && _winning_highlight_active && _table_layout.IsWinningHighlightComplete()) {
-			_chip_layout->ResolveWinningBets(
+			long balance_change = _chip_layout->ResolveWinningBets(_model,
 				*_spin_result, bet_spots, _chip_display_height, extent, drift_time,
 				_dragged_placed_chip_index, _dragged_chip_bounds);
 
@@ -133,6 +134,8 @@ namespace roulette {
 			_table_layout.SetWinningPocket(std::nullopt);
 			_spin_result.reset();
 			_winning_highlight_active = false;
+
+			_model.UpdateBankroll(balance_change);
 		}
 
 		if (_wager_interaction_locked && !_spin_result && !_chip_layout->HasDriftingChips()) {
@@ -178,6 +181,17 @@ namespace roulette {
 		_dragged_chip_bounds = { };
 		_sprite_controller.Reset();
 		_table_layout.SetHoveredBet(std::nullopt);
+	}
+
+	void Game::BetCallback(std::size_t index, bool placed) {
+		std::size_t value = ChipLayout::ChipIndexToValue(index);
+
+#ifdef ROULETTE_DEBUG
+		const std::string status = placed ? " placed" : " removed";
+		std::cout << "Chip " << std::to_string(value) << status << std::endl;
+#endif
+
+		_model.UpdateBankroll(placed ? -value : value);
 	}
 
 	void Game::ApplyPendingWheelDefinition() {
@@ -236,11 +250,10 @@ namespace roulette {
 		targets.reserve(ChipLayout::chip_count + _chip_layout->GetPlacedChipCount());
 		for (std::size_t index = 0; index < ChipLayout::chip_count; ++index) {
 			Sprite& sprite = _chip_layout->GetSprite(index);
-			targets.push_back({ index, &sprite, sprite.GetDisplayBounds(extent),
-				true, true, true });
+			targets.push_back({ index, &sprite, sprite.GetDisplayBounds(extent), true, true, true });
 		}
 		for (std::size_t index = 0; index < _chip_layout->GetPlacedChipCount(); ++index) {
-			const std::size_t denomination = _chip_layout->GetPlacedChipDenomination(index);
+			const std::size_t denomination = _chip_layout->GetPlacedChipIndex(index);
 			Sprite& sprite = _chip_layout->GetSprite(denomination);
 			targets.push_back({ ChipLayout::chip_count + index, &sprite,
 				_chip_layout->GetPlacedChipBounds(index, _chip_display_height, _wager_bounds),
@@ -269,7 +282,7 @@ namespace roulette {
 		std::optional<std::size_t> hovered_bet;
 		if (_dragged_chip_index || _dragged_placed_chip_index) {
 			const std::size_t denomination = _dragged_placed_chip_index ?
-												 _chip_layout->GetPlacedChipDenomination(*_dragged_placed_chip_index) :
+												 _chip_layout->GetPlacedChipIndex(*_dragged_placed_chip_index) :
 												 *_dragged_chip_index;
 			Sprite& sprite = _chip_layout->GetSprite(denomination);
 			const float center_x = cursor_x +
@@ -302,15 +315,19 @@ namespace roulette {
 			}
 		}
 
-		const bool drag_released = event &&
-								   event->type == SpriteInteractionEvent::Type::DragReleased;
+		const bool drag_released = event && event->type == SpriteInteractionEvent::Type::DragReleased;
 		const bool clicked_placed_chip = event &&
 										 event->type == SpriteInteractionEvent::Type::Clicked &&
 										 event->target_id >= ChipLayout::chip_count;
-		if (!_dragged_chip_index && !_dragged_placed_chip_index && !drag_released && !interaction.target_active && _selected_chip_index && !ImGui::GetIO().WantCaptureMouse) {
+
+		if (!_dragged_chip_index &&
+			!_dragged_placed_chip_index &&
+			!drag_released &&
+			!interaction.target_active &&
+			_selected_chip_index &&
+			!ImGui::GetIO().WantCaptureMouse) {
 			hovered_bet = _table_layout.BetSpotAt(cursor_x, cursor_y);
-			if (((interaction.just_pressed && event == nullptr) || clicked_placed_chip) &&
-				hovered_bet) {
+			if (((interaction.just_pressed && event == nullptr) || clicked_placed_chip) && hovered_bet) {
 				_chip_layout->PlaceChip(*_selected_chip_index, *hovered_bet);
 			}
 		} else if (!_dragged_chip_index && !_dragged_placed_chip_index && !drag_released) {

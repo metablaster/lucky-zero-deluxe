@@ -409,6 +409,20 @@ namespace roulette {
 			}
 			ImGui::End();
 		}
+
+		// Bankroll window
+		auto& model = game.GetModel();
+
+		ImGui::SetNextWindowPos(
+			ImVec2(viewport->WorkPos.x + viewport->WorkSize.x - 20.0F, viewport->WorkPos.y + 40.0F),
+			ImGuiCond_FirstUseEver, ImVec2(1.0F, 0.0F) // Anchor the window's top-right corner
+		);
+		ImGui::SetNextWindowSize(ImVec2(100.0F, 50.0F), ImGuiCond_FirstUseEver);
+		ImGui::Begin("Bankroll");
+		ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(1.0F, 0.3F, 0.2F, 1.0F));
+		ImGui::Text("%s", model.GetBankrollString().c_str());
+		ImGui::PopStyleColor();
+		ImGui::End();
 	}
 
 	void GuiRenderer::Destroy() {

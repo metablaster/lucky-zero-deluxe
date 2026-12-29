@@ -26,18 +26,24 @@
 #include <chrono>               // std::chrono::steady_clock
 #include <cstddef>              // std::size_t
 #include <cstdint>              // std::uint8_t
+#include <functional>           // std::function
 #include <memory>               // std::unique_ptr
 #include <optional>             // std::optional
 #include <vector>               // std::vector
 
 namespace roulette {
-	enum class ChipDenomination : std::uint8_t {
+	class GameModel;
+
+	enum class ChipDenomination : std::size_t {
 		Chip1   = 1,  ///< $1 chip
 		Chip5   = 5,  ///< $5 chip
 		Chip25  = 25, ///< $25 chip
 		Chip50  = 50, ///< $50 chip
 		Chip100 = 100 ///< $100 chip
 	};
+
+	/** @brief Invoked when player places, moves or removes chips from/to table */
+	using BetCallback = std::function<void(std::size_t, bool)>;
 
 	class ChipLayout {
 	public:
@@ -50,7 +56,7 @@ namespace roulette {
 		inline static constexpr float default_return_speed = 500.0F; ///< Default speed when returning to the palette, in pixels per second
 
 		/**
-		 * @brief Loads the denomination textures and creates their image sprites
+		 * @brief Loads the indexed textures and creates their image sprites
 		 * @param context
 		 * @param descriptor
 		 * @param pipeline
@@ -61,8 +67,8 @@ namespace roulette {
 		 * @throw vkException or std::runtime_error on failure
 		 */
 		ChipLayout(VulkanContext& context, SpriteDescriptor& descriptor, SpritePipeline& pipeline,
-			float spacing = default_spacing, float drop_speed = default_drop_speed,
-			float return_speed = default_return_speed);
+			BetCallback bet_callback, float spacing = default_spacing,
+			float drop_speed = default_drop_speed, float return_speed = default_return_speed);
 
 		~ChipLayout() = default;
 
@@ -92,10 +98,10 @@ namespace roulette {
 		void Layout(float available_width, float available_height, float area_height,
 			float display_height, VkExtent2D extent);
 
-		/** @brief Gets the sprite for a denomination by row index */
+		/** @brief Gets the sprite for a chip by row index */
 		[[nodiscard]] Sprite& GetSprite(std::size_t index);
 
-		/** @brief Gets the sprite for a denomination by row index */
+		/** @brief Gets the sprite for a chip by row index */
 		[[nodiscard]] const Sprite& GetSprite(std::size_t index) const;
 
 		/** @brief Records every chip into the active render pass */
@@ -103,14 +109,14 @@ namespace roulette {
 
 		/**
 		 * @brief Starts a copy drifting from the drag position to a wager or palette destination
-		 * @param denomination Palette denomination index
+		 * @param index Palette chip index
 		 * @param start_bounds Bounds of the dragged copy when released
 		 * @param destination_bounds Bounds of the wager target or palette chip
 		 * @param bet_index Wager target index, or empty when returning to the palette
 		 * @param extent Current swapchain extent
 		 * @param time_point Current monotonic time
 		 */
-		void StartDrift(std::size_t denomination, const Rect& start_bounds, const Rect& destination_bounds,
+		void StartDrift(std::size_t index, const Rect& start_bounds, const Rect& destination_bounds,
 			std::optional<std::size_t> bet_index, VkExtent2D extent, DriftClock::time_point time_point);
 
 		/**
@@ -123,10 +129,18 @@ namespace roulette {
 			const std::vector<Rect>& wager_bounds);
 
 		/** @brief Adds a selected-chip copy directly to a wager target */
-		void PlaceChip(std::size_t denomination, std::size_t bet_index);
+		void PlaceChip(std::size_t index, std::size_t bet_index);
 
 		/** @brief Removes all placed chips and active chip drifts from the table */
 		void ClearTableChips() noexcept;
+
+		/**
+		 * @brief Convert chip palette index to its denomination
+		 *
+		 * @param index Chip palette index
+		 * @return ChipDenomination
+		 */
+		static std::size_t ChipIndexToValue(std::size_t index);
 
 		/**
 		 * @brief Removes losing wagers and returns winning chips to their palette sprites
@@ -137,10 +151,11 @@ namespace roulette {
 		 * @param time_point Current monotonic time
 		 * @param dragged_chip_index Placed chip currently being dragged, if any
 		 * @param dragged_chip_bounds Current bounds of the dragged placed chip
+		 * @return Amount of chips won including chips bet, zero if none
 		 * @throw std::invalid_argument if the framebuffer extent is empty
 		 * @throw std::runtime_error if a chip refers to a missing wager spot
 		 */
-		void ResolveWinningBets(Pocket winning_pocket, const std::vector<BetSpot>& bet_spots,
+		std::size_t ResolveWinningBets(const GameModel& model, Pocket winning_pocket, const std::vector<BetSpot>& bet_spots,
 			float display_height, VkExtent2D extent, DriftClock::time_point time_point,
 			std::optional<std::size_t> dragged_chip_index, const Rect& dragged_chip_bounds);
 
@@ -158,8 +173,8 @@ namespace roulette {
 		[[nodiscard]] Rect GetPlacedChipBounds(std::size_t chip_index, float display_height,
 			const std::vector<Rect>& wager_bounds) const;
 
-		/** @brief Gets the denomination index of a placed chip */
-		[[nodiscard]] std::size_t GetPlacedChipDenomination(std::size_t chip_index) const;
+		/** @brief Gets the index of a placed chip */
+		[[nodiscard]] std::size_t GetPlacedChipIndex(std::size_t chip_index) const;
 
 		/**
 		 * @brief Animates a placed chip to a new wager or back to the palette
@@ -190,15 +205,15 @@ namespace roulette {
 			std::optional<std::size_t> dragged_chip_index = std::nullopt);
 
 	private:
-		/** @brief A denomination copy committed to a specific wager target */
+		/** @brief An index copy committed to a specific wager target */
 		struct PlacedChip {
-			std::size_t denomination; ///< Palette denomination index
-			std::size_t bet_index;    ///< Index into the current wager bounds
+			std::size_t index;     ///< Palette chip index
+			std::size_t bet_index; ///< Index into the current wager bounds
 		};
 
-		/** @brief A denomination copy animating after drag release */
+		/** @brief An index copy animating after drag release */
 		struct DriftingChip {
-			std::size_t denomination;             ///< Palette denomination index
+			std::size_t index;                    ///< Palette chip index
 			std::optional<std::size_t> bet_index; ///< Wager target, or empty when returning to the palette
 			DriftClock::time_point started_at;    ///< Animation start time
 			double duration_seconds;              ///< Travel duration based on distance and drift speed
@@ -215,6 +230,7 @@ namespace roulette {
 		float _return_speed = default_return_speed;                 ///< Drift speed toward the palette, in pixels per second
 		std::vector<PlacedChip> _placed_chips;                      ///< Copies that have reached wager spots
 		std::vector<DriftingChip> _drifting_chips;                  ///< Copies animating after drag release
+		BetCallback _bet_callback;
 	};
 } // namespace roulette
 

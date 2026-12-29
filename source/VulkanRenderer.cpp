@@ -102,7 +102,7 @@ namespace roulette {
 
 		if (game.GetDraggedPlacedChipIndex()) {
 			// clang-format off
-			chip_layout.GetSprite(chip_layout.GetPlacedChipDenomination(
+			chip_layout.GetSprite(chip_layout.GetPlacedChipIndex(
 				*game.GetDraggedPlacedChipIndex())).RecordAt(cmd, extent, game.GetDraggedChipBounds());
 			// clang-format on
 		} else if (game.GetDraggedChipIndex()) {

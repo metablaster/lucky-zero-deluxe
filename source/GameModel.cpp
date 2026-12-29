@@ -15,5 +15,101 @@
 
 #include "GameModel.hpp" // Main header
 
+#include <iostream>      // std::cout, std::endl
+#include <limits>        // std::numeric_limits
+#include <stdexcept>     // std::invalid_argument
+
 namespace roulette {
-}
+	GameModel::GameModel() :
+		_bankroll(startup_bankroll),
+		_bet_limits{
+			{ BetType::Straight, 4 },
+			{ BetType::Split, 8 },
+			{ BetType::Corner, 16 },
+			{ BetType::Street, 12 },
+			{ BetType::SixLine, 24 },
+			{ BetType::Trio, 12 },
+			{ BetType::Basket, 24 },
+			{ BetType::Dozen, 48 },
+			{ BetType::Column, 48 },
+			{ BetType::EvenMoney, 80 }
+		},
+		_payouts{
+			{ BetType::Straight, 35 },
+			{ BetType::Split, 17 },
+			{ BetType::Corner, 8 },
+			{ BetType::Street, 11 },
+			{ BetType::SixLine, 5 },
+			{ BetType::Trio, 11 },
+			{ BetType::Basket, 6 },
+			{ BetType::Dozen, 2 },
+			{ BetType::Column, 2 },
+			{ BetType::EvenMoney, 1 }
+		} {
+	}
+
+	void GameModel::UpdateBankroll(long delta) {
+#ifdef ROULETTE_DEBUG
+		std::cout << "Updating bankroll by " << std::to_string(delta) << std::endl;
+#endif
+
+		if (delta == 0) {
+			return;
+		}
+
+		if (delta > 0) {
+			const auto amount = static_cast<std::size_t>(delta);
+			static constexpr auto max = std::numeric_limits<std::size_t>::max();
+			const auto available = max - _bankroll;
+
+			if (amount > available) {
+				const auto lost = amount - available;
+				std::cout << "Bankroll limit reached " << lost << " will be lost" << std::endl;
+				_bankroll = max;
+				return;
+			}
+
+			_bankroll += amount;
+			return;
+		}
+
+		// Avoid directly negating delta, which could overflow for LONG_MIN
+		const auto amount = static_cast<std::size_t>(-(delta + 1)) + 1;
+
+		if (amount > _bankroll) {
+			throw std::invalid_argument("Cannot reduce bankroll below zero");
+		}
+
+		_bankroll -= amount;
+	}
+
+	std::size_t GameModel::GetBetLimit(BetType bet) const {
+		auto iter = _bet_limits.find(bet);
+
+		if (iter != _bet_limits.end()) {
+			return iter->second;
+		}
+
+		throw std::invalid_argument("Invalid bet type");
+	}
+
+	std::size_t GameModel::GetPayout(BetType bet) const {
+		auto iter = _payouts.find(bet);
+
+		if (iter != _payouts.end()) {
+			return iter->second;
+		}
+
+		throw std::invalid_argument("Invalid bet type");
+	}
+
+	std::size_t GameModel::CalculatePayout(BetType bet, std::size_t amount) const {
+		const std::size_t payout = GetPayout(bet) * amount + amount;
+
+#ifdef ROULETTE_DEBUG
+		std::cout << "Won " << std::to_string(payout) << " chips" << std::endl;
+#endif
+
+		return payout;
+	}
+} // namespace roulette

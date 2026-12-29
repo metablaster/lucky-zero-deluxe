@@ -75,6 +75,7 @@
 #include <string>             // log.cpp (std::string)
 #include <string_view>        // FontRenderer.hpp (std::string_view)
 #include <system_error>       // VulkanContext.cpp (std::error_code)
+#include <unordered_map>      // GameModel.hpp (std::unordered_map)
 #include <utility>            // window.hpp (std::optional)
 #include <variant>            // TableCell.hpp (std::variant)
 #include <vector>             // TableRenderer.cpp (std::vector)

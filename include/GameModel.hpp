@@ -14,8 +14,84 @@
 #ifndef GAME_MODEL_HPP
 #define GAME_MODEL_HPP
 
+#include "TableLayout.hpp"
+
+#include <cstddef>       // std::size_t
+#include <unordered_map> // std::unordered_map
+
 namespace roulette {
-	struct GameModel {
+	class GameModel {
+	public:
+		/** @brief Default construtor */
+		GameModel();
+
+		/** @brief Destructor */
+		~GameModel() = default;
+
+		/** @brief Copy constructor disabled */
+		GameModel(const GameModel&) = delete;
+
+		/** @brief Copy assignment disabled */
+		GameModel& operator=(const GameModel&) = delete;
+
+		/** @brief Move constructor disabled */
+		GameModel(GameModel&&) = delete;
+
+		/** @brief Move assignment disabled */
+		GameModel& operator=(GameModel&&) = delete;
+
+		/**
+		 * @brief Modify bankroll by given amount
+		 *
+		 * @param delta Amount by which to modify (can be positive, zero or negative)
+		 */
+		void UpdateBankroll(long delta);
+
+		/** @brief Get current bankroll */
+		[[nodiscard]] std::size_t GetBankroll() const noexcept {
+			return _bankroll;
+		}
+
+		/** @brief Get current bankroll */
+		[[nodiscard]] std::string GetBankrollString() const noexcept {
+			return std::to_string(_bankroll);
+		}
+
+		/**
+		 * @brief Get the limit of a bet type
+		 *
+		 * @param bet Bet type for which to get limit
+		 * @return std::size_t
+		 */
+		std::size_t GetBetLimit(BetType bet) const;
+
+		/**
+		 * @brief Get payout factor for winning bet type
+		 *
+		 * @param bet Bet type for which to get payout
+		 * @return std::size_t
+		 */
+		std::size_t GetPayout(BetType bet) const;
+
+		/**
+		 * @brief Calcuates total payout per bet type with amount bet
+		 *
+		 * This includes both the bet placed plus amount won
+		 *
+		 * @param bet Bet type for which to calculate payout
+		 * @param amount Amout bet on bet type
+		 * @return std::size_t
+		 */
+		std::size_t CalculatePayout(BetType bet, std::size_t amount) const;
+
+	private:
+		static constexpr std::size_t startup_bankroll = 1'000; ///< Starting bankroll
+		static constexpr unsigned _table_min = 1;              ///< Table wide minimum bet
+		static constexpr unsigned _table_max = 100;            ///< Table wide maximum bet
+
+		std::size_t _bankroll;                                 ///< Player bankroll
+		std::unordered_map<BetType, std::size_t> _bet_limits;  ///< Limit per bet type
+		std::unordered_map<BetType, std::size_t> _payouts;     ///< Payout per bet type
 	};
 } // namespace roulette
 
