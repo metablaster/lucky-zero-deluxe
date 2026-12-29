@@ -73,7 +73,7 @@ namespace roulette {
 		Window& operator=(const Window&) = delete;
 
 		static constexpr int min_width = 1'400; ///< Minimum window width in pixels
-		static constexpr int min_height = 600;  ///< Minimum window height in pixels
+		static constexpr int min_height = 550;  ///< Minimum window height in pixels
 
 		/**
 		 * @brief Set the Window icon

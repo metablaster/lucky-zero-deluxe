@@ -155,6 +155,11 @@ namespace roulette {
 		void PlayChipPlaced();
 
 		/**
+		 * @brief Play sound when chip are won
+		 */
+		void PlayChipsWin();
+
+		/**
 		 * @brief Removes losing wagers and returns winning chips to their palette sprites
 		 * @param winning_pocket Pocket selected by the completed ball animation
 		 * @param bet_spots Wager definitions used by the current table layout
@@ -174,6 +179,11 @@ namespace roulette {
 		/** @brief Gets the number of chips currently committed to wager spots */
 		[[nodiscard]] std::size_t GetPlacedChipCount() const noexcept {
 			return _placed_chips.size();
+		}
+
+		/** @brief Gets the number of chips currently committed to wager spots */
+		[[nodiscard]] const auto& GetPlacedChips() const noexcept {
+			return _placed_chips;
 		}
 
 		/** @brief Checks whether any chip drift animation is still active */

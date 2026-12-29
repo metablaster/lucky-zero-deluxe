@@ -229,6 +229,11 @@ namespace roulette {
 	}
 
 	void Game::ClearChipBets() {
+		const auto& chips = _chip_layout->GetPlacedChips();
+		for (const auto& chip : chips) {
+			_model.UpdateBankroll(ChipLayout::ChipIndexToValue(chip.index));
+		}
+
 		_chip_layout->ClearTableChips();
 		_dragged_chip_index.reset();
 		_dragged_placed_chip_index.reset();
@@ -298,8 +303,7 @@ namespace roulette {
 		_dragged_chip_index.reset();
 		_dragged_placed_chip_index.reset();
 		_dragged_chip_bounds = { };
-		_sprite_controller.Reset(
-			glfwGetMouseButton(_window.GetHandle(), GLFW_MOUSE_BUTTON_LEFT) == GLFW_PRESS);
+		_sprite_controller.Reset(glfwGetMouseButton(_window.GetHandle(), GLFW_MOUSE_BUTTON_LEFT) == GLFW_PRESS);
 		_table_layout.SetWinningPocket(std::nullopt);
 
 		auto table_config = _table_layout.GetConfig();

@@ -184,6 +184,7 @@ namespace roulette {
 
 	void ChipLayout::ClearTableChips() noexcept {
 		_placed_chips.clear();
+		// TODO: Chips drifting should return to bankroll
 		_drifting_chips.clear();
 	}
 
@@ -206,6 +207,21 @@ namespace roulette {
 
 	void ChipLayout::PlayChipPlaced() {
 		std::filesystem::path path("assets/sounds/effects/chip.wav");
+
+		if (std::filesystem::exists(path)) {
+			const ma_result result = ma_engine_play_sound(&_audio_engine, path.c_str(), NULL);
+			if (result != MA_SUCCESS) {
+				throw std::runtime_error(ma_result_description(result));
+			}
+
+			return;
+		}
+
+		std::cerr << "Chip placement sound file not found: " << path << std::endl;
+	}
+
+	void ChipLayout::PlayChipsWin() {
+		std::filesystem::path path("assets/sounds/effects/win.wav");
 
 		if (std::filesystem::exists(path)) {
 			const ma_result result = ma_engine_play_sound(&_audio_engine, path.c_str(), NULL);
@@ -244,7 +260,7 @@ namespace roulette {
 		for (std::size_t index = 0; index < _placed_chips.size(); ++index) {
 			const PlacedChip& chip = _placed_chips[index];
 			if (!is_winning_bet(chip.bet_index)) {
-				// Bankroll already reduced in BetCallback
+				// Bankroll already reduced in BetValidateCallback
 				continue;
 			}
 
@@ -261,6 +277,10 @@ namespace roulette {
 						display_height);
 			StartDrift(chip.index, start_bounds, sprite.GetDisplayBounds(extent),
 				std::nullopt, extent, time_point);
+		}
+
+		if (winnings > 0) {
+			PlayChipsWin();
 		}
 		_placed_chips.clear();
 
