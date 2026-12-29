@@ -31,6 +31,8 @@
 #include <optional>             // std::optional
 #include <vector>               // std::vector
 
+struct ma_engine;
+
 namespace roulette {
 	class GameModel;
 
@@ -72,7 +74,7 @@ namespace roulette {
 		 * @throw vkException or std::runtime_error on failure
 		 */
 		ChipLayout(VulkanContext& context, SpriteDescriptor& descriptor, SpritePipeline& pipeline,
-			BetValidateCallback bet_validator, float spacing = default_spacing,
+			BetValidateCallback bet_validator, ma_engine& audio_engine, float spacing = default_spacing,
 			float drop_speed = default_drop_speed, float return_speed = default_return_speed);
 
 		~ChipLayout() = default;
@@ -146,6 +148,11 @@ namespace roulette {
 		 * @return ChipDenomination
 		 */
 		static std::size_t ChipIndexToValue(std::size_t index);
+
+		/**
+		 * @brief Play sound when chip is placed
+		 */
+		void PlayChipPlaced();
 
 		/**
 		 * @brief Removes losing wagers and returns winning chips to their palette sprites
@@ -228,6 +235,7 @@ namespace roulette {
 			float current_y_ndc;                  ///< Current vertical position in NDC
 		};
 
+		ma_engine& _audio_engine;
 		std::array<std::unique_ptr<Texture>, chip_count> _textures; ///< Chip images, kept alive for their sprites
 		std::array<std::unique_ptr<Sprite>, chip_count> _sprites;   ///< Palette sprites sharing Window's image pipeline
 		float _spacing = default_spacing;                           ///< Horizontal gap between adjacent palette chips, in pixels

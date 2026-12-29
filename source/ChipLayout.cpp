@@ -16,10 +16,11 @@
 #include "ChipLayout.hpp" // Main header
 
 #include "GameModel.hpp"
+#include "miniaudio.h" // ma_engine, ma_engine_play_sound
 
-#include <algorithm> // std::clamp, std::max
-#include <cmath>     // std::hypot, std::isfinite
-#include <stdexcept> // std::invalid_argument, std::out_of_range, std::runtime_error
+#include <algorithm>   // std::clamp, std::max
+#include <cmath>       // std::hypot, std::isfinite
+#include <stdexcept>   // std::invalid_argument, std::out_of_range, std::runtime_error
 
 namespace roulette {
 	namespace {
@@ -33,7 +34,8 @@ namespace roulette {
 	}
 
 	ChipLayout::ChipLayout(VulkanContext& context, SpriteDescriptor& descriptor, SpritePipeline& pipeline,
-		BetValidateCallback bet_validator, float spacing, float drop_speed, float return_speed) :
+		BetValidateCallback bet_validator, ma_engine& audio_engine, float spacing, float drop_speed, float return_speed) :
+		_audio_engine(audio_engine),
 		_drop_speed(drop_speed),
 		_return_speed(return_speed),
 		_bet_validator(bet_validator) {
@@ -159,6 +161,7 @@ namespace roulette {
 
 			if (progress >= 1.0F) {
 				if (animation->bet_index && _bet_validator(animation->index, *animation->bet_index, true)) {
+					PlayChipPlaced();
 					_placed_chips.push_back({ animation->index, *animation->bet_index });
 				}
 				animation = _drifting_chips.erase(animation);
@@ -174,6 +177,7 @@ namespace roulette {
 		}
 
 		if (_bet_validator(index, bet_index, true)) {
+			PlayChipPlaced();
 			_placed_chips.push_back({ index, bet_index });
 		}
 	}
@@ -197,6 +201,17 @@ namespace roulette {
 				return std::to_underlying(ChipDenomination::Chip100);
 			default:
 				std::unreachable();
+		}
+	}
+
+	void ChipLayout::PlayChipPlaced() {
+		std::filesystem::path path("assets/sounds/effects/chip.wav");
+
+		if (std::filesystem::exists(path)) {
+			const ma_result result = ma_engine_play_sound(&_audio_engine, path.c_str(), NULL);
+			if (result != MA_SUCCESS) {
+				throw std::runtime_error(ma_result_description(result));
+			}
 		}
 	}
 

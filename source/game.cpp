@@ -67,7 +67,7 @@ namespace roulette {
 
 		_chip_layout.emplace(context, descriptor, pipeline,
 			std::bind(&Game::ValidateBet, this, std::placeholders::_1, std::placeholders::_2, std::placeholders::_3),
-			ChipLayout::default_spacing, ChipLayout::default_drop_speed,
+			audio_engine, ChipLayout::default_spacing, ChipLayout::default_drop_speed,
 			ChipLayout::default_return_speed);
 
 		_table_layout.MapIdsToBetSpots();
