@@ -36,6 +36,8 @@
 #include <memory> // std::unique_ptr
 #include <string> // std::string
 
+struct ma_engine;
+
 namespace roulette {
 	class Window;
 	class VulkanRenderer;
@@ -84,11 +86,13 @@ namespace roulette {
 		 */
 
 	private:
+		bool _glfw_initialized = false;                   ///< Status about whether GLFW was initilized
+		ma_engine _audio_engine;                          ///< Miniaudio engine
+
 		std::unique_ptr<Window> _window;                  ///< Owning GLFW window
 		std::unique_ptr<VulkanRenderer> _vulkan_renderer; ///< Owning Vulkan renderer
 		std::unique_ptr<Game> _game;                      ///< Owning game state
 		std::unique_ptr<GuiRenderer> _gui_renderer;       ///< Owning ImGui renderer
-		bool _glfw_initialized = false;                   ///< Status about whether GLFW was initilized
 	};
 } // namespace roulette
 

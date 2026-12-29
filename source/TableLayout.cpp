@@ -235,6 +235,10 @@ namespace roulette {
 
 		if (_laid_out) {
 			Rebuild(_window_width, _window_height);
+
+			// Wager spots are not longer valid
+			ClearChipsBySpot();
+			MapIdsToBetSpots();
 		}
 	}
 

@@ -1,7 +1,8 @@
 # Compiling
 
-To build this project you need `Vulkan SDK`, `ImGui`, `GLFW` and `stb` libraries,\
-either provided by your OS or built manually.
+To build this project you need `Vulkan SDK`, `ImGui`, `GLFW`, and `stb` libraries,\
+either provided by your OS or built manually.\
+`miniaudio` is included in source tree.
 
 Development is done on Debian on which the steps are simple:
 

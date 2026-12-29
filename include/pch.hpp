@@ -34,6 +34,8 @@
 	#include <unistd.h> // log.cpp (getuid), software.cpp (access)
 #endif
 
+#include "miniaudio.h"                    // Audio API
+
 #include <vulkan/vk_enum_string_helper.h> // exception.cpp (string_VkResult)
 
 // #define VMA_IMPLEMENTATION (defined in impl.cpp)

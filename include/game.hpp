@@ -28,13 +28,15 @@
 #include <optional>             // std::optional
 #include <vector>               // std::vector
 
+struct ma_engine;
+
 namespace roulette {
 	class Window;
 	class VulkanRenderer;
 
 	class Game {
 	public:
-		Game(Window& window, VulkanRenderer& renderer);
+		Game(Window& window, VulkanRenderer& renderer, ma_engine& audio_engine);
 
 		/** @brief Destructor, releases all resources in dependency order */
 		~Game();
@@ -55,6 +57,13 @@ namespace roulette {
 
 		/** @brief Starts a non-blocking wheel spin that lands on the requested number */
 		void SpinWheel();
+
+		/**
+		 * @brief Play sound for spin result
+		 *
+		 * @param pocket spin result
+		 */
+		void PlaySpinResult(Pocket pocket);
 
 		/** @brief Selects wheel art and pocket layout, keeping the table layout in sync */
 		void SetWheelDefinition(WheelDefinition definition);
@@ -136,6 +145,11 @@ namespace roulette {
 			return _limit_tooltip_expiry;
 		}
 
+		/** @brief Audio configuration settings */
+		struct AudioSettings {
+			bool use_male_narator = false; ///< If true male narator is used, female otherwise
+		} audio_settings;
+
 	private:
 		/** @brief Applies a queued wheel change before recording the next frame */
 		void ApplyPendingWheelDefinition();
@@ -155,6 +169,7 @@ namespace roulette {
 
 	private:
 		Window& _window;
+		ma_engine& _audio_engine;
 		std::optional<WheelController> _wheel_controller;                  ///< Renders and animates the roulette wheel
 		std::optional<ChipLayout> _chip_layout;                            ///< Owns and arranges inexed chips
 		SpriteController _sprite_controller;                               ///< Handles clickable and draggable image targets

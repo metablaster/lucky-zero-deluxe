@@ -16,9 +16,11 @@
 
 #include "VulkanRenderer.hpp" // VulkanRenderer
 #include "game.hpp"           // Main header
+#include "miniaudio.h"        // ma_engine, ma_engine_play_sound
 #include "window.hpp"         // Window
 
 #include <algorithm>          // std::find_if, std::min#include <cmath>     // std::isfinite
+#include <filesystem>         // std::path
 #include <iostream>           // std::cerr, std::endl
 #include <random>             // std::random_device, std::mt19937, std::uniform_int_distribution
 #include <stdexcept>          // std::invalid_argument, std::runtime_error
@@ -45,8 +47,9 @@ namespace roulette {
 		}
 	} // namespace
 
-	Game::Game(Window& window, VulkanRenderer& renderer) :
-		_window(window) {
+	Game::Game(Window& window, VulkanRenderer& renderer, ma_engine& audio_engine) :
+		_window(window),
+		_audio_engine(audio_engine) {
 		if (!std::isfinite(ChipLayout::default_drop_speed) ||
 			ChipLayout::default_drop_speed <= 0.0F ||
 			!std::isfinite(ChipLayout::default_return_speed) ||
@@ -108,6 +111,7 @@ namespace roulette {
 		_wheel_controller->Update(WheelController::Clock::now());
 
 		if (_spin_result && !_winning_highlight_active && _wheel_controller->HasBallLanded()) {
+			PlaySpinResult(*_spin_result);
 			_table_layout.SetWinningPocket(_spin_result);
 			_winning_highlight_active = true;
 		}
@@ -169,6 +173,19 @@ namespace roulette {
 		_dragged_chip_bounds = { };
 		_sprite_controller.Reset(glfwGetMouseButton(_window.GetHandle(), GLFW_MOUSE_BUTTON_LEFT) == GLFW_PRESS);
 		_table_layout.SetHoveredBet(std::nullopt);
+	}
+
+	void Game::PlaySpinResult(Pocket pocket) {
+		std::filesystem::path path("assets/sounds/numbers/");
+		audio_settings.use_male_narator ? path.append("male/") : path.append("female/");
+		path.append(std::to_string(std::to_underlying(pocket)) + ".wav");
+
+		if (std::filesystem::exists(path)) {
+			const ma_result result = ma_engine_play_sound(&_audio_engine, path.c_str(), NULL);
+			if (result != MA_SUCCESS) {
+				throw std::runtime_error(ma_result_description(result));
+			}
+		}
 	}
 
 	void Game::SetWheelDefinition(WheelDefinition definition) {

@@ -5,7 +5,7 @@
 
 ## About
 
-An attempt to create a roulette game from zero using `Vulkan`, `ImGui` and `GLFW`.
+An attempt to create a roulette game from zero using `Vulkan`, `ImGui`, `GLFW`, `miniaudio` and `stb`.
 
 ## Coding reference
 
@@ -14,11 +14,14 @@ An attempt to create a roulette game from zero using `Vulkan`, `ImGui` and `GLFW
 - [Dear ImGui explorer](https://pthom.github.io/imgui_explorer/?lib=imgui)
 - [GLFW docs](https://www.glfw.org/docs/latest/)
 - [stb](https://github.com/nothings/stb)
+- [miniaudio](https://github.com/mackron/miniaudio)
 
 ## License
 
-The source code including shaders, scripts and build config is released under the
+The C++ source code including shaders, scripts and build config is released under the
 [GPLv2](https://github.com/metablaster/lucky-zero-deluxe/blob/master/LICENSE.md)
+
+miniaudio library is released under the `MIT-0`, see `miniaudio.h` for details.
 
 Fonts, images and various other assets have their own license,
 see [ASSETS_LICENSE.md](https://github.com/metablaster/lucky-zero-deluxe/blob/master/ASSETS_LICENSE.md)

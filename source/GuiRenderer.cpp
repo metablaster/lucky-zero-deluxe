@@ -138,31 +138,10 @@ namespace roulette {
 					}
 					ImGui::EndMenu();
 				}
-				if (ImGui::BeginMenu("Wheel skin")) {
-					const bool is_american = game.GetTableLayout().GetConfig().double_zero;
-					const WheelSkin active_skin = wheel.GetSkin();
-					if (ImGui::BeginMenu("European", !is_american)) {
-						if (ImGui::MenuItem("Black (default)", nullptr,
-								active_skin == WheelSkin::EuropeanBlack)) {
-							_show_wheel_config_window = false;
-							_wheel_config_error.clear();
-							game.SetWheelDefinition(WheelDefinition::EuropeanBlack());
-						}
-						if (ImGui::MenuItem("Silver", nullptr,
-								active_skin == WheelSkin::EuropeanSilver)) {
-							_show_wheel_config_window = false;
-							_wheel_config_error.clear();
-							game.SetWheelDefinition(WheelDefinition::EuropeanSilver());
-						}
-						if (ImGui::MenuItem("Wood", nullptr,
-								active_skin == WheelSkin::EuropeanWood)) {
-							_show_wheel_config_window = false;
-							_wheel_config_error.clear();
-							game.SetWheelDefinition(WheelDefinition::EuropeanWood());
-						}
-						ImGui::EndMenu();
-					}
-					if (ImGui::BeginMenu("American", is_american)) {
+
+				const WheelSkin active_skin = wheel.GetSkin();
+				if (game.GetTableLayout().GetConfig().double_zero) {
+					if (ImGui::BeginMenu("Wheel skin")) {
 						if (ImGui::MenuItem("Wood 2 (default)", nullptr,
 								active_skin == WheelSkin::AmericanWood2)) {
 							_show_wheel_config_window = false;
@@ -177,9 +156,40 @@ namespace roulette {
 						}
 						ImGui::EndMenu();
 					}
+				} else if (ImGui::BeginMenu("Wheel skin")) {
+					if (ImGui::MenuItem("Black (default)", nullptr,
+							active_skin == WheelSkin::EuropeanBlack)) {
+						_show_wheel_config_window = false;
+						_wheel_config_error.clear();
+						game.SetWheelDefinition(WheelDefinition::EuropeanBlack());
+					}
+					if (ImGui::MenuItem("Silver", nullptr,
+							active_skin == WheelSkin::EuropeanSilver)) {
+						_show_wheel_config_window = false;
+						_wheel_config_error.clear();
+						game.SetWheelDefinition(WheelDefinition::EuropeanSilver());
+					}
+					if (ImGui::MenuItem("Wood", nullptr,
+							active_skin == WheelSkin::EuropeanWood)) {
+						_show_wheel_config_window = false;
+						_wheel_config_error.clear();
+						game.SetWheelDefinition(WheelDefinition::EuropeanWood());
+					}
 					ImGui::EndMenu();
 				}
 				if (ImGui::BeginMenu("Table skin", false)) {
+					ImGui::EndMenu();
+				}
+				if (ImGui::BeginMenu("Audio")) {
+					if (ImGui::BeginMenu("Narrator", true)) {
+						if (ImGui::MenuItem("Male", nullptr, game.audio_settings.use_male_narator)) {
+							game.audio_settings.use_male_narator = true;
+						}
+						if (ImGui::MenuItem("Female", nullptr, !game.audio_settings.use_male_narator)) {
+							game.audio_settings.use_male_narator = false;
+						}
+						ImGui::EndMenu();
+					}
 					ImGui::EndMenu();
 				}
 				if (ImGui::BeginMenu("Debug")) {

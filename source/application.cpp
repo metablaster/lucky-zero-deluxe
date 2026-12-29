@@ -19,6 +19,7 @@
 #include "VulkanRenderer.hpp" // VulkanRenderer
 #include "exception.hpp"      // vkException
 #include "game.hpp"           // Game
+#include "miniaudio.h"        // ma_engine
 #include "window.hpp"         // Window
 
 #ifndef GLFW_INCLUDE_VULKAN
@@ -39,11 +40,22 @@ namespace roulette {
 			throw std::runtime_error(std::string("Failed to init GLFW: ") + description);
 		}
 
-		_window = std::make_unique<Window>(Window::min_width, Window::min_height, name);
-		_vulkan_renderer = std::make_unique<VulkanRenderer>(*_window, name);
-		_game = std::make_unique<Game>(*_window, *_vulkan_renderer);
-		_gui_renderer = std::make_unique<GuiRenderer>(*_window, *_vulkan_renderer);
 		_glfw_initialized = true;
+
+		try {
+			ma_result result = ma_engine_init(NULL, &_audio_engine);
+			if (result != MA_SUCCESS) {
+				throw std::runtime_error(ma_result_description(result));
+			}
+
+			_window = std::make_unique<Window>(Window::min_width, Window::min_height, name);
+			_vulkan_renderer = std::make_unique<VulkanRenderer>(*_window, name);
+			_game = std::make_unique<Game>(*_window, *_vulkan_renderer, _audio_engine);
+			_gui_renderer = std::make_unique<GuiRenderer>(*_window, *_vulkan_renderer);
+		} catch (...) {
+			Destroy();
+			throw;
+		}
 	}
 
 	Application::~Application() {
@@ -72,6 +84,8 @@ namespace roulette {
 		_game.reset();
 		_vulkan_renderer.reset();
 		_window.reset();
+
+		ma_engine_uninit(&_audio_engine);
 
 		if (_glfw_initialized) {
 			glfwTerminate();
