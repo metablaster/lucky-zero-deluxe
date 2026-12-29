@@ -21,6 +21,7 @@
 #include <cstdint>       // std::uint8_t
 #include <optional>      // std::optional
 #include <vector>        // std::vector
+#include <unordered_map> // std::unordered_map
 
 namespace roulette {
 	/**
@@ -180,6 +181,67 @@ namespace roulette {
 		 */
 		[[nodiscard]] static bool IsRed(int number) noexcept;
 
+		/** @brief Unique ID corresponding to a BetSpot */
+		using BetSpotId = std::uint64_t;
+
+		/**
+		 * @brief Map unique BetSpotId to every BetSpot
+		 *
+		 * The map is independed of BetSpot instances.
+		 * Must remap when table layout changes.
+		 */
+		void MapIdsToBetSpots();
+
+		/**
+		 * @brief Get the BetSpot unique Id
+		 *
+		 * This ID survives table rebuilds
+		 *
+		 * @param pockets BetSpot::pockets
+		 * @return BetSpotId
+		 */
+		BetSpotId GetBetSpotId(const std::bitset<38>& pockets) const {
+			// Every BetSpot covers unique set of pockets
+			return pockets.to_ullong();
+		}
+
+		/**
+		 * @brief Add chips bet spot
+		 *
+		 * @param spot Bet spot to which to add chips
+		 * @param amount Amount of chips to add
+		 * @throw std::out_of_range if bet spot does not exist
+		 */
+		void AddChipsToSpot(const BetSpot& spot, std::size_t amount);
+
+		/**
+		 * @brief Remove chips from bet spot that were previously added
+		 *
+		 * @param spot Bet spot from which to remove chips
+		 * @param amount Amount of chips to remove from bet spot
+		 * @throw std::out_of_range if bet spot does not exist
+		 * @throw std::runtime_error if trying to remove more chips than what the bet spot contains
+		 */
+		void RemoveChipsFromSpot(const BetSpot& spot, std::size_t amount);
+
+		/**
+		 * @brief Get current amount of chips placed at bet spot
+		 *
+		 * @param spot Bet spot from which to get current amount of chips
+		 * @return Amount of chips or std::nullopt if spot does not exist
+		 */
+		std::optional<std::size_t> GetChipsPlacedAtSpot(const BetSpot& spot);
+
+		/** @brief Returns the total chips placed on table */
+		std::size_t GetTotalChipsPlaced();
+
+		/**
+		 * @brief Reset chips placed of all bet spots to zero
+		 *
+		 * This should be called after every spin
+		 */
+		void ClearChipsBySpot();
+
 	private:
 		/**
 		 * @brief Creates the pocket and betting-cell objects for the configuration
@@ -189,12 +251,13 @@ namespace roulette {
 		/** @brief Recreates wager hit regions from the current cell bounds */
 		void BuildBetSpots();
 
-		LayoutConfig _config;            ///< Current layout settings
-		std::vector<TableCell> _cells;   ///< All visible cells on the table
-		std::vector<BetSpot> _bet_spots; ///< Hit regions and pocket sets for every wager
-		float _window_width = 0.0F;      ///< Width passed to the last rebuild() call, in pixels
-		float _window_height = 0.0F;     ///< Height passed to the last rebuild() call, in pixels
-		bool _laid_out = false;          ///< true once rebuild() has computed the cell bounds
+		LayoutConfig _config;                                      ///< Current layout settings
+		std::vector<TableCell> _cells;                             ///< All visible cells on the table
+		std::vector<BetSpot> _bet_spots;                           ///< Hit regions and pocket sets for every wager
+		float _window_width = 0.0F;                                ///< Width passed to the last rebuild() call, in pixels
+		float _window_height = 0.0F;                               ///< Height passed to the last rebuild() call, in pixels
+		bool _laid_out = false;                                    ///< true once rebuild() has computed the cell bounds
+		std::unordered_map<BetSpotId, std::size_t> _chips_by_spot; ///< Keeps track of chips placed per bet spot on table
 	};
 } // namespace roulette
 

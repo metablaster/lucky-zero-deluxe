@@ -21,18 +21,18 @@
 
 namespace roulette {
 	GameModel::GameModel() :
-		_bankroll(startup_bankroll),
+		_bankroll(_max_buy_in),
 		_bet_limits{
-			{ BetType::Straight, 4 },
-			{ BetType::Split, 8 },
-			{ BetType::Corner, 16 },
-			{ BetType::Street, 12 },
-			{ BetType::SixLine, 24 },
-			{ BetType::Trio, 12 },
-			{ BetType::Basket, 24 },
-			{ BetType::Dozen, 48 },
-			{ BetType::Column, 48 },
-			{ BetType::EvenMoney, 80 }
+			{ BetType::Straight, 40 },
+			{ BetType::Split, 80 },
+			{ BetType::Corner, 160 },
+			{ BetType::Street, 120 },
+			{ BetType::SixLine, 240 },
+			{ BetType::Trio, 120 },
+			{ BetType::Basket, 240 },
+			{ BetType::Dozen, 480 },
+			{ BetType::Column, 480 },
+			{ BetType::EvenMoney, 800 } // 80% of table max
 		},
 		_payouts{
 			{ BetType::Straight, 35 },

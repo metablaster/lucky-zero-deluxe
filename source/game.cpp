@@ -54,9 +54,7 @@ namespace roulette {
 			throw std::invalid_argument("Chip drift speeds must be positive and finite");
 		}
 
-		const auto table_config = _table_layout.GetConfig();
-		_table_layout.SetConfig(table_config);
-
+		const auto& table_config = _table_layout.GetConfig();
 		VulkanContext& context = renderer.GetContext();
 		SpritePipeline& pipeline = renderer.GetSpritePipeline();
 		SpriteDescriptor& descriptor = renderer.GetSpriteDescriptor();
@@ -65,9 +63,11 @@ namespace roulette {
 			WheelDefinition::DefaultFor(table_config.double_zero ? WheelLayout::American : WheelLayout::European));
 
 		_chip_layout.emplace(context, descriptor, pipeline,
-			std::bind(&Game::BetCallback, this, std::placeholders::_1, std::placeholders::_2),
+			std::bind(&Game::BetCallback, this, std::placeholders::_1, std::placeholders::_2, std::placeholders::_3),
 			ChipLayout::default_spacing, ChipLayout::default_drop_speed,
 			ChipLayout::default_return_speed);
+
+		_table_layout.MapIdsToBetSpots();
 	}
 
 	Game::~Game() {
@@ -136,6 +136,7 @@ namespace roulette {
 			_winning_highlight_active = false;
 
 			_model.UpdateBankroll(balance_change);
+			_table_layout.ClearChipsBySpot();
 		}
 
 		if (_wager_interaction_locked && !_spin_result && !_chip_layout->HasDriftingChips()) {
@@ -183,8 +184,34 @@ namespace roulette {
 		_table_layout.SetHoveredBet(std::nullopt);
 	}
 
-	void Game::BetCallback(std::size_t index, bool placed) {
-		std::size_t value = ChipLayout::ChipIndexToValue(index);
+	bool Game::BetCallback(std::size_t chip_index, std::size_t bet_index, bool placed) {
+		std::size_t value = ChipLayout::ChipIndexToValue(chip_index);
+		const auto& spot = _table_layout.GetBetSpots().at(bet_index);
+
+		if (placed) {
+			auto limit = _model.GetBetLimit(spot.type);
+			if (*_table_layout.GetChipsPlacedAtSpot(spot) + value > limit) {
+				_limit_tooltip_info = std::make_pair(
+					ImVec2(spot.hit_bounds.x, spot.hit_bounds.y),
+					"Maximum bet on this cell is " + std::to_string(limit));
+				_limit_tooltip_expiry = TooltipClock::now() + _tooltip_duration;
+				return false;
+			}
+
+			auto total_chips = _table_layout.GetTotalChipsPlaced();
+			auto table_max = _model.GetTableMax();
+			if (total_chips + value > table_max) {
+				_limit_tooltip_info = std::make_pair(
+					ImVec2(spot.hit_bounds.x, spot.hit_bounds.y),
+					"Table limit exceeded: " + std::to_string(table_max));
+				_limit_tooltip_expiry = TooltipClock::now() + _tooltip_duration;
+				return false;
+			}
+
+			_table_layout.AddChipsToSpot(spot, value);
+		} else {
+			_table_layout.RemoveChipsFromSpot(spot, value);
+		}
 
 #ifdef ROULETTE_DEBUG
 		const std::string status = placed ? " placed" : " removed";
@@ -192,6 +219,7 @@ namespace roulette {
 #endif
 
 		_model.UpdateBankroll(placed ? -value : value);
+		return true;
 	}
 
 	void Game::ApplyPendingWheelDefinition() {

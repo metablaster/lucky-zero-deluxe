@@ -68,6 +68,7 @@
 #include <memory>             // SpritePipeline (std::unique_ptr)
 #include <optional>           // VulkanContext.cpp (std::optional)
 #include <random>             // window.cpp std::random_device, std::mt19937, std::uniform_int_distribution
+#include <ranges>             // TableLayout.cpp (std::ranges)
 #include <set>                // VulkanContext.cpp (std::set)
 #include <source_location>    // log.cpp
 #include <sstream>            // log.cpp

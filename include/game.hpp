@@ -20,8 +20,10 @@
 #include "TableLayout.hpp"      // TableLayout, Rect, Pocket
 #include "WheelController.hpp"  // WheelController, WheelDefinition
 
+#include <imgui.h>              // ImVec2
 #include <vulkan/vulkan.h>      // Vulkan API
 
+#include <chrono>               // std::chrono::steady_clock
 #include <cstddef>              // std::size_t
 #include <optional>             // std::optional
 #include <vector>               // std::vector
@@ -65,8 +67,9 @@ namespace roulette {
 		 *
 		 * @param index Palette chip index
 		 * @param placed true when chip is placed on the table, false when removed
+		 * @return true if action should be allowed, false otherwise
 		 */
-		void BetCallback(std::size_t index, bool placed);
+		bool BetCallback(std::size_t chip_index, std::size_t bet_index, bool placed);
 
 		[[nodiscard]] TableLayout& GetTableLayout() noexcept {
 			return _table_layout;
@@ -121,6 +124,18 @@ namespace roulette {
 			return _model;
 		}
 
+		using TooltipClock = std::chrono::steady_clock;
+
+		/** @brief Returns table limit hit tooltip data */
+		auto& GetLimitTooltip() {
+			return _limit_tooltip_info;
+		}
+
+		/** @brief Returns table limit hit tooltip timer */
+		TooltipClock::time_point GetLimitTooltipTimeout() const {
+			return _limit_tooltip_expiry;
+		}
+
 	private:
 		/** @brief Applies a queued wheel change before recording the next frame */
 		void ApplyPendingWheelDefinition();
@@ -140,23 +155,26 @@ namespace roulette {
 
 	private:
 		Window& _window;
-		std::optional<WheelController> _wheel_controller;         ///< Renders and animates the roulette wheel
-		std::optional<ChipLayout> _chip_layout;                   ///< Owns and arranges inexed chips
-		SpriteController _sprite_controller;                      ///< Handles clickable and draggable image targets
-		TableLayout _table_layout;                                ///< Layout and cell data for the table
+		std::optional<WheelController> _wheel_controller;                  ///< Renders and animates the roulette wheel
+		std::optional<ChipLayout> _chip_layout;                            ///< Owns and arranges inexed chips
+		SpriteController _sprite_controller;                               ///< Handles clickable and draggable image targets
+		TableLayout _table_layout;                                         ///< Layout and cell data for the table
 		std::vector<Rect> _wager_bounds;
-		std::optional<std::size_t> _dragged_chip_index;           ///< Chip index of the temporary dragged copy
-		std::optional<std::size_t> _dragged_placed_chip_index;    ///< Existing wager chip being moved
-		std::optional<std::size_t> _selected_chip_index;          ///< Selected chip index shown raised and enlarged
-		std::optional<WheelDefinition> _pending_wheel_definition; ///< Wheel change applied before recording the next frame
-		std::optional<Pocket> _spin_result;                       ///< Pocket to highlight when the active spin completes
-		bool _winning_highlight_active = false;                   ///< Whether the ball result is currently blinking on the table
-		bool _wager_interaction_locked = false;                   ///< Whether chip dragging and wager hover are disabled during spin resolution
+		std::optional<std::size_t> _dragged_chip_index;                    ///< Chip index of the temporary dragged copy
+		std::optional<std::size_t> _dragged_placed_chip_index;             ///< Existing wager chip being moved
+		std::optional<std::size_t> _selected_chip_index;                   ///< Selected chip index shown raised and enlarged
+		std::optional<WheelDefinition> _pending_wheel_definition;          ///< Wheel change applied before recording the next frame
+		std::optional<Pocket> _spin_result;                                ///< Pocket to highlight when the active spin completes
+		bool _winning_highlight_active = false;                            ///< Whether the ball result is currently blinking on the table
+		bool _wager_interaction_locked = false;                            ///< Whether chip dragging and wager hover are disabled during spin resolution
 		Rect _dragged_chip_bounds{ };
-		float _drag_anchor_x = 0.0F;                              ///< Cursor-to-chip-center offset in NDC
-		float _drag_anchor_y = 0.0F;                              ///< Cursor-to-chip-center offset in NDC
+		float _drag_anchor_x = 0.0F;                                       ///< Cursor-to-chip-center offset in NDC
+		float _drag_anchor_y = 0.0F;                                       ///< Cursor-to-chip-center offset in NDC
 		float _chip_display_height = 0.0F;
-		GameModel _model;
+		GameModel _model;                                                  ///< Owned game model
+		static constexpr auto _tooltip_duration = std::chrono::seconds(3); ///< Table limit hit tooltip duration
+		TooltipClock::time_point _limit_tooltip_expiry;                    ///< Table limit hit tooltip timer
+		std::optional<std::pair<ImVec2, std::string>> _limit_tooltip_info; ///< Table limit hit tooltip data
 	};
 } // namespace roulette
 

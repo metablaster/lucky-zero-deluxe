@@ -15,10 +15,11 @@
 
 #include "TableLayout.hpp"  // Main header
 
-#include <algorithm>        // std::min, std::max, std::ranges::all_of
+#include <algorithm>        // std::min, std::max, std::ranges::all_of, std::fill
 #include <array>            // std::array
 #include <initializer_list> // initializer-list range loops
 #include <limits>           // std::numeric_limits
+#include <ranges>           // std::ranges
 #include <utility>          // std::to_underlying, std::unreachable
 
 namespace roulette {
@@ -463,6 +464,54 @@ namespace roulette {
 			default:
 				return false;
 		}
+	}
+
+	void TableLayout::MapIdsToBetSpots() {
+		if (_chips_by_spot.empty()) {
+			Rebuild(_window_width, _window_height);
+
+			for (const auto& spot : _bet_spots) {
+				_chips_by_spot.emplace(GetBetSpotId(spot.pockets), 0);
+			}
+		}
+	}
+
+	void TableLayout::AddChipsToSpot(const BetSpot& spot, std::size_t amount) {
+		_chips_by_spot.at(GetBetSpotId(spot.pockets)) += amount;
+	}
+
+	void TableLayout::RemoveChipsFromSpot(const BetSpot& spot, std::size_t amount) {
+		auto& chips = _chips_by_spot.at(GetBetSpotId(spot.pockets));
+
+		if (amount > chips) {
+			throw std::runtime_error("Attempt to remove more chips from bet spot that what a spot currently contains");
+		}
+
+		chips -= amount;
+	}
+
+	std::optional<std::size_t> TableLayout::GetChipsPlacedAtSpot(const BetSpot& spot) {
+		const auto id = GetBetSpotId(spot.pockets);
+
+		if (_chips_by_spot.contains(id)) {
+			return _chips_by_spot.at(id);
+		}
+
+		return std::nullopt;
+	}
+
+	std::size_t TableLayout::GetTotalChipsPlaced() {
+		std::size_t total = 0;
+
+		for (const auto& [id, amount] : _chips_by_spot) {
+			total += amount;
+		}
+
+		return total;
+	}
+
+	void TableLayout::ClearChipsBySpot() {
+		std::ranges::fill(_chips_by_spot | std::views::values, 0);
 	}
 
 	void TableLayout::BuildCells() {

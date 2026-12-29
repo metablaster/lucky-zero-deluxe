@@ -115,7 +115,9 @@ namespace roulette {
 				if (ImGui::MenuItem("Close")) {
 					_window.RequestClose();
 				}
-				if (ImGui::MenuItem("Spin", nullptr, false, !wheel.IsSpinning())) {
+
+				if (ImGui::MenuItem("Spin", nullptr, false,
+						game.GetTableLayout().GetTotalChipsPlaced() > 0 && !wheel.IsSpinning())) {
 					game.SpinWheel();
 				}
 				ImGui::EndMenu();
@@ -423,6 +425,29 @@ namespace roulette {
 		ImGui::Text("%s", model.GetBankrollString().c_str());
 		ImGui::PopStyleColor();
 		ImGui::End();
+
+		// Tooltip for table limit
+		auto& tooltip_info = game.GetLimitTooltip();
+
+		if (tooltip_info.has_value()) {
+			if (Game::TooltipClock::now() >= game.GetLimitTooltipTimeout()) {
+				tooltip_info.reset();
+			} else {
+				ImGui::SetNextWindowPos(tooltip_info->first, ImGuiCond_Always);
+				ImGui::SetNextWindowBgAlpha(0.9F);
+
+				ImGui::Begin("ManualTooltip",
+					nullptr,
+					ImGuiWindowFlags_Tooltip |
+						ImGuiWindowFlags_NoTitleBar |
+						ImGuiWindowFlags_NoMove |
+						ImGuiWindowFlags_NoResize |
+						ImGuiWindowFlags_AlwaysAutoResize);
+
+				ImGui::TextUnformatted(tooltip_info->second.c_str());
+				ImGui::End();
+			}
+		}
 	}
 
 	void GuiRenderer::Destroy() {

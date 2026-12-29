@@ -16,13 +16,12 @@
 
 #include "TableLayout.hpp"
 
-#include <cstddef>       // std::size_t
-#include <unordered_map> // std::unordered_map
+#include <cstddef> // std::size_t
 
 namespace roulette {
 	class GameModel {
 	public:
-		/** @brief Default construtor */
+		/** @brief Construtor */
 		GameModel();
 
 		/** @brief Destructor */
@@ -84,14 +83,24 @@ namespace roulette {
 		 */
 		std::size_t CalculatePayout(BetType bet, std::size_t amount) const;
 
-	private:
-		static constexpr std::size_t startup_bankroll = 1'000; ///< Starting bankroll
-		static constexpr unsigned _table_min = 1;              ///< Table wide minimum bet
-		static constexpr unsigned _table_max = 100;            ///< Table wide maximum bet
+		/** @brief returns table wide maximum bet */
+		[[nodiscard]] constexpr std::size_t GetTableMax() const noexcept {
+			return _table_max;
+		}
 
-		std::size_t _bankroll;                                 ///< Player bankroll
-		std::unordered_map<BetType, std::size_t> _bet_limits;  ///< Limit per bet type
-		std::unordered_map<BetType, std::size_t> _payouts;     ///< Payout per bet type
+		/** @brief returns table wide minimum bet */
+		[[nodiscard]] constexpr std::size_t GetTableMin() const noexcept {
+			return _table_min;
+		}
+
+	private:
+		static constexpr std::size_t _max_buy_in = 5'000;     ///< Maximum buy-in
+		static constexpr std::size_t _table_min = 1;             ///< Table wide minimum bet (needs to be lowest denomination chip)
+		static constexpr std::size_t _table_max = 1'000;         ///< Table wide maximum bet (20% of max bankroll)
+
+		std::size_t _bankroll;                                ///< Player bankroll
+		std::unordered_map<BetType, std::size_t> _bet_limits; ///< Limit per bet type
+		std::unordered_map<BetType, std::size_t> _payouts;    ///< Payout per bet type
 	};
 } // namespace roulette
 

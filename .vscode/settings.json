@@ -214,7 +214,8 @@
 		"source_location": "cpp",
 		"unordered_set": "cpp",
 		"expected": "cpp",
-		"shared_mutex": "cpp"
+		"shared_mutex": "cpp",
+		"ranges": "cpp"
 	},
 	"files.autoSave": "afterDelay",
 	"files.autoSaveDelay": 500,

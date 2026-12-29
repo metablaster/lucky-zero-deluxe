@@ -158,9 +158,8 @@ namespace roulette {
 				animation->start_y_ndc + (destination_y_ndc - animation->start_y_ndc) * progress;
 
 			if (progress >= 1.0F) {
-				if (animation->bet_index) {
+				if (animation->bet_index && _bet_callback(animation->index, *animation->bet_index, true)) {
 					_placed_chips.push_back({ animation->index, *animation->bet_index });
-					_bet_callback(animation->index, true);
 				}
 				animation = _drifting_chips.erase(animation);
 			} else {
@@ -174,8 +173,9 @@ namespace roulette {
 			throw std::out_of_range("Chip index is outside the palette");
 		}
 
-		_placed_chips.push_back({ index, bet_index });
-		_bet_callback(index, true);
+		if (_bet_callback(index, bet_index, true)) {
+			_placed_chips.push_back({ index, bet_index });
+		}
 	}
 
 	void ChipLayout::ClearTableChips() noexcept {
@@ -224,13 +224,12 @@ namespace roulette {
 		std::size_t winnings = 0;
 		for (std::size_t index = 0; index < _placed_chips.size(); ++index) {
 			const PlacedChip& chip = _placed_chips[index];
-			std::size_t value = ChipIndexToValue(chip.index);
 			if (!is_winning_bet(chip.bet_index)) {
 				// Bankroll already reduced in BetCallback
 				continue;
 			}
 
-			winnings += model.CalculatePayout(bet_spots[chip.bet_index].type, value);
+			winnings += model.CalculatePayout(bet_spots[chip.bet_index].type, ChipIndexToValue(chip.index));
 
 			const BetSpot& spot = bet_spots[chip.bet_index];
 			Sprite& sprite = *_sprites[chip.index];
@@ -304,8 +303,9 @@ namespace roulette {
 		VkExtent2D extent, DriftClock::time_point time_point) {
 		const PlacedChip chip = _placed_chips.at(chip_index);
 		StartDrift(chip.index, start_bounds, destination_bounds, bet_index, extent, time_point);
-		_bet_callback(chip.index, false);
-		_placed_chips.erase(_placed_chips.begin() + static_cast<std::ptrdiff_t>(chip_index));
+		if (_bet_callback(chip.index, *bet_index, false)) {
+			_placed_chips.erase(_placed_chips.begin() + static_cast<std::ptrdiff_t>(chip_index));
+		}
 	}
 
 	void ChipLayout::RecordCopies(VkCommandBuffer cmd, VkExtent2D extent, float display_height,

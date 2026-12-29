@@ -43,7 +43,7 @@ namespace roulette {
 	};
 
 	/** @brief Invoked when player places, moves or removes chips from/to table */
-	using BetCallback = std::function<void(std::size_t, bool)>;
+	using BetCallback = std::function<bool(std::size_t, std::size_t, bool)>;
 
 	class ChipLayout {
 	public:
@@ -205,13 +205,13 @@ namespace roulette {
 			std::optional<std::size_t> dragged_chip_index = std::nullopt);
 
 	private:
-		/** @brief An index copy committed to a specific wager target */
+		/** @brief A chip index copy committed to a specific wager target */
 		struct PlacedChip {
 			std::size_t index;     ///< Palette chip index
 			std::size_t bet_index; ///< Index into the current wager bounds
 		};
 
-		/** @brief An index copy animating after drag release */
+		/** @brief A chip index copy animating after drag release */
 		struct DriftingChip {
 			std::size_t index;                    ///< Palette chip index
 			std::optional<std::size_t> bet_index; ///< Wager target, or empty when returning to the palette
