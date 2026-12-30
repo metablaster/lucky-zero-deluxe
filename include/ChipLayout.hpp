@@ -78,8 +78,7 @@ namespace roulette {
 		 * @throw vkException or std::runtime_error on failure
 		 */
 		ChipLayout(VulkanContext& context, SpriteDescriptor& descriptor, SpritePipeline& pipeline,
-			BetValidateCallback bet_validator, ma_engine& audio_engine, float spacing = default_spacing,
-			float drop_speed = default_drop_speed, float return_speed = default_return_speed);
+			ma_engine& audio_engine, BetValidateCallback bet_validator);
 
 		~ChipLayout() = default;
 
@@ -218,6 +217,22 @@ namespace roulette {
 			_spacing = std::max(0.0F, spacing);
 		}
 
+		void SetDropSpeed(float speed) noexcept {
+			_drop_speed = speed;
+		}
+
+		void SetReturnSpeed(float speed) noexcept {
+			_return_speed = speed;
+		}
+
+		float& GetDropSpeed() noexcept {
+			return _drop_speed;
+		}
+
+		float& GetReturnSpeed() noexcept {
+			return _return_speed;
+		}
+
 		/** @brief Gets the number of chips currently committed to wager spots */
 		[[nodiscard]] std::size_t GetPlacedChipCount() const noexcept {
 			return _placed_chips.size();
@@ -253,14 +268,16 @@ namespace roulette {
 		};
 
 		ma_engine& _audio_engine;
-		std::array<std::unique_ptr<Texture>, chip_count> _textures; ///< Chip images, kept alive for their sprites
-		std::array<std::unique_ptr<Sprite>, chip_count> _sprites;   ///< Palette sprites sharing Window's image pipeline
+		BetValidateCallback _bet_validator;
+
 		float _spacing = default_spacing;                           ///< Horizontal gap between adjacent palette chips, in pixels
 		float _drop_speed = default_drop_speed;                     ///< Drift speed toward wager spots, in pixels per second
 		float _return_speed = default_return_speed;                 ///< Drift speed toward the palette, in pixels per second
+
+		std::array<std::unique_ptr<Texture>, chip_count> _textures; ///< Chip images, kept alive for their sprites
+		std::array<std::unique_ptr<Sprite>, chip_count> _sprites;   ///< Palette sprites sharing Window's image pipeline
 		std::vector<PlacedChip> _placed_chips;                      ///< Copies that have reached wager spots
 		std::vector<DriftingChip> _drifting_chips;                  ///< Copies animating after drag release
-		BetValidateCallback _bet_validator;
 	};
 } // namespace roulette
 

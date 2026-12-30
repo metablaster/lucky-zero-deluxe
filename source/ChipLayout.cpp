@@ -35,16 +35,16 @@ namespace roulette {
 	}
 
 	ChipLayout::ChipLayout(VulkanContext& context, SpriteDescriptor& descriptor, SpritePipeline& pipeline,
-		BetValidateCallback bet_validator, ma_engine& audio_engine, float spacing, float drop_speed, float return_speed) :
+		ma_engine& audio_engine, BetValidateCallback bet_validator) :
 		_audio_engine(audio_engine),
-		_drop_speed(drop_speed),
-		_return_speed(return_speed),
 		_bet_validator(bet_validator) {
 		if (!std::isfinite(_drop_speed) || _drop_speed <= 0.0F || !std::isfinite(_return_speed) || _return_speed <= 0.0F) {
 			throw std::invalid_argument("Chip drift speeds must be positive and finite");
 		}
 
-		SetSpacing(spacing);
+		SetSpacing(default_spacing);
+		SetDropSpeed(default_drop_speed);
+		SetReturnSpeed(default_return_speed);
 
 		for (std::size_t index = 0; index < _textures.size(); ++index) {
 			_textures[index] = std::make_unique<Texture>(context, chip_paths[index]);

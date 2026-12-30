@@ -21,12 +21,8 @@
 #include <variant>       // std::get, std::get_if
 
 namespace roulette {
-	namespace {
-		// Total time the winning highlight blinks
-		constexpr auto winning_blink_duration = std::chrono::seconds{ 3 };
-		// Duration of each visible or hidden blink phase
-		constexpr auto winning_blink_phase = std::chrono::milliseconds{ 250 };
-	} // namespace
+	std::chrono::seconds TableCell::winning_blink_duration = TableCell::default_winning_blink_duration;
+	std::chrono::milliseconds TableCell::winning_blink_phase = TableCell::default_winning_blink_phase;
 
 	TableCell::TableCell(CellId id, CellColor color, Rect bounds) :
 		_id(std::move(id)),

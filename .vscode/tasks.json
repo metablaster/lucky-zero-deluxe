@@ -945,8 +945,8 @@
 			},
 			"dependsOrder": "sequence",
 			"dependsOn": [
-				"shader: compile all",
-				"asm: assemble all",
+				// "shader: compile all",
+				// "asm: assemble all",
 				"cpp: compile all",
 				"link: gui executable"
 			]

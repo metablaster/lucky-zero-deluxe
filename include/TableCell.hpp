@@ -144,6 +144,11 @@ namespace roulette {
 	 */
 	class TableCell {
 	public:
+		static constexpr auto default_winning_blink_duration = std::chrono::seconds{ 3 };     ///< Default total time the winning highlight blinks
+		static constexpr auto default_winning_blink_phase = std::chrono::milliseconds{ 250 }; ///< Default duration of each visible or hidden blink phase
+		static std::chrono::seconds winning_blink_duration;                                   ///< Total time the winning highlight blinks
+		static std::chrono::milliseconds winning_blink_phase;                                 ///< Duration of each visible or hidden blink phase
+
 		/** @brief Default constructor is disabled */
 		TableCell() = delete;
 

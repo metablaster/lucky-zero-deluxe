@@ -68,16 +68,19 @@ namespace roulette {
 		Window& _window;
 		VulkanRenderer& _renderer;
 		VkDescriptorPool _imgui_pool = VK_NULL_HANDLE; ///< Descriptor pool for ImGui
-		bool _imgui_context_created = false;
-		bool _glfw_backend_initialized = false;
-		bool _imgui_initialized = false;        ///< Whether ImGui was initialized
-		bool _show_debug_window = false;        ///< Whether the framerate window is open
-		bool _show_wheel_config_window = false; ///< Whether the wheel configuration window is open
-		bool _show_license_window = false;      ///< Whether the license window is open
-		bool _show_about_window = false;        ///< Whether the about window is open
-		bool _wheel_config_has_opened = false;  ///< Whether the editor has been opened during this run
-		WheelConfig _wheel_config_draft{ };     ///< Runtime wheel configuration being edited
-		std::string _wheel_config_error;        ///< Validation or apply error shown in the editor
+		bool _imgui_context_created = false;           ///< Status whether ImGui context was created
+		bool _glfw_backend_initialized = false;        ///< Status whether GLFW backend was initialized
+		bool _imgui_initialized = false;               ///< Whether ImGui was initialized
+		bool _show_fps_window = false;                 ///< Whether to keep showing framerate window
+		bool _show_wheel_config_window = false;        ///< Whether to keep showing wheel config window
+		bool _wheel_config_has_opened = false;         ///< Whether the wheel config window has been opened during this run
+		bool _show_license_window = false;             ///< Whether to keep showing license window
+		bool _show_about_window = false;               ///< Whether to keep showing about window
+		bool _show_chip_animations_window = false;     ///< Whether to keep showing chip animation config window
+		bool _show_table_animations_window = false;    ///< Whether to keep showing table animation config window
+		bool _show_bankroll_window = true;             ///< Whether to keep showing bankroll window
+		WheelConfig _wheel_config_draft{ };            ///< Runtime wheel configuration being edited
+		std::string _wheel_config_error;               ///< Validation or apply error shown in the wheel config window
 	};
 } // namespace roulette
 #endif // GUI_RENDERER_HPP

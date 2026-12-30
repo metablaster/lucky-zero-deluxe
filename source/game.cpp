@@ -66,10 +66,8 @@ namespace roulette {
 		_wheel_controller.emplace(context, descriptor, pipeline,
 			WheelDefinition::DefaultFor(table_config.double_zero ? WheelLayout::American : WheelLayout::European));
 
-		_chip_layout.emplace(context, descriptor, pipeline,
-			std::bind(&Game::ValidateBet, this, std::placeholders::_1, std::placeholders::_2, std::placeholders::_3),
-			audio_engine, ChipLayout::default_spacing, ChipLayout::default_drop_speed,
-			ChipLayout::default_return_speed);
+		_chip_layout.emplace(context, descriptor, pipeline, audio_engine,
+			std::bind(&Game::ValidateBet, this, std::placeholders::_1, std::placeholders::_2, std::placeholders::_3));
 
 		_table_layout.MapIdsToBetSpots();
 	}

@@ -15,6 +15,7 @@
 
 #include "GuiRenderer.hpp"    // Main header
 
+#include "TableCell.hpp"      // winning_blink_duration, winning_blink_phase
 #include "VulkanRenderer.hpp" // VulkanRenderer
 #include "exception.hpp"      // vkException
 #include "game.hpp"           // Game
@@ -115,13 +116,19 @@ namespace roulette {
 
 		if (ImGui::BeginMainMenuBar()) {
 			if (ImGui::BeginMenu("File")) {
-				if (ImGui::MenuItem("Close")) {
-					_window.RequestClose();
-				}
-
 				if (ImGui::MenuItem("Spin", nullptr, false,
 						game.GetTableLayout().GetTotalChipsPlaced() > 0 && !wheel.IsSpinning())) {
 					game.SpinWheel();
+				}
+				if (ImGui::MenuItem("Close")) {
+					_window.RequestClose();
+				}
+				ImGui::EndMenu();
+			}
+
+			if (ImGui::BeginMenu("View")) {
+				if (ImGui::MenuItem("Bankroll", nullptr, false)) {
+					_show_bankroll_window = true;
 				}
 				ImGui::EndMenu();
 			}
@@ -195,12 +202,16 @@ namespace roulette {
 					}
 					ImGui::EndMenu();
 				}
+				if (ImGui::BeginMenu("Animation")) {
+					if (ImGui::MenuItem("Chips", nullptr, &_show_chip_animations_window)) { }
+					if (ImGui::MenuItem("Table", nullptr, &_show_table_animations_window)) { }
+					ImGui::EndMenu();
+				}
 				if (ImGui::BeginMenu("Debug")) {
-					if (ImGui::MenuItem("Frame Rate", nullptr, _show_debug_window)) {
-						_show_debug_window = !_show_debug_window;
+					if (ImGui::MenuItem("Frame Rate", nullptr, _show_fps_window)) {
+						_show_fps_window = !_show_fps_window;
 					}
-					if (ImGui::MenuItem("Wheel configuration", nullptr,
-							_show_wheel_config_window)) {
+					if (ImGui::MenuItem("Wheel configuration", nullptr, _show_wheel_config_window)) {
 						_show_wheel_config_window = !_show_wheel_config_window;
 						if (_show_wheel_config_window) {
 							_wheel_config_draft = _wheel_config_has_opened ?
@@ -227,9 +238,94 @@ namespace roulette {
 			ImGui::EndMainMenuBar();
 		}
 
-		if (_show_debug_window) {
+		if (_show_chip_animations_window) {
 			ImGui::SetNextWindowPos(window_center, ImGuiCond_FirstUseEver, ImVec2(0.5F, 0.5F));
-			if (ImGui::Begin("Debug", &_show_debug_window)) {
+			ImGui::SetNextWindowSize(ImVec2(450.0F, 125.0F), ImGuiCond_FirstUseEver);
+			if (ImGui::Begin("Chip animations (pixels per second)", &_show_chip_animations_window)) {
+				auto& chip_layout = game.GetChipLayout();
+
+				if (ImGui::BeginTable("SettingsTable", 2, ImGuiTableFlags_SizingStretchProp)) {
+					ImGui::TableSetupColumn("Setting", ImGuiTableColumnFlags_WidthFixed);
+					ImGui::TableSetupColumn("Value", ImGuiTableColumnFlags_WidthStretch);
+					ImGui::TableHeadersRow();
+
+					ImGui::TableNextRow();
+					ImGui::TableNextColumn();
+					ImGui::TextUnformatted("Drop speed");
+					ImGui::TableNextColumn();
+					ImGui::SetNextItemWidth(-1.0F);
+					ImGui::SliderFloat("##DropSpeed", &chip_layout.GetDropSpeed(), 50.0F, 3000.0F, "%.0f");
+
+					ImGui::TableNextRow();
+					ImGui::TableNextColumn();
+					ImGui::TextUnformatted("Return speed");
+					ImGui::TableNextColumn();
+					ImGui::SetNextItemWidth(-1.0F);
+					ImGui::SliderFloat("##ReturnSpeed", &chip_layout.GetReturnSpeed(), 50.0F, 3000.0F, "%.0f");
+
+					ImGui::EndTable();
+				}
+				if (ImGui::Button("OK")) {
+					_show_chip_animations_window = false;
+				}
+				ImGui::SameLine();
+				if (ImGui::Button("Default")) {
+					chip_layout.SetDropSpeed(ChipLayout::default_drop_speed);
+					chip_layout.SetReturnSpeed(ChipLayout::default_return_speed);
+				}
+			}
+			ImGui::End();
+		}
+
+		if (_show_table_animations_window) {
+			ImGui::SetNextWindowPos(window_center, ImGuiCond_FirstUseEver, ImVec2(0.5F, 0.5F));
+			ImGui::SetNextWindowSize(ImVec2(450.0F, 125.0F), ImGuiCond_FirstUseEver);
+			if (ImGui::Begin("Table cell blink animation", &_show_table_animations_window)) {
+				auto& blink_duration = TableCell::winning_blink_duration;
+				auto& phase_duration = TableCell::winning_blink_phase;
+				int total_seconds = static_cast<int>(blink_duration.count());
+				int phase_milliseconds = static_cast<int>(phase_duration.count());
+
+				if (ImGui::BeginTable("SettingsTable", 2, ImGuiTableFlags_SizingStretchProp)) {
+					ImGui::TableSetupColumn("Setting", ImGuiTableColumnFlags_WidthFixed);
+					ImGui::TableSetupColumn("Value", ImGuiTableColumnFlags_WidthStretch);
+					ImGui::TableHeadersRow();
+
+					ImGui::TableNextRow();
+					ImGui::TableNextColumn();
+					ImGui::TextUnformatted("Blink duration");
+					ImGui::TableNextColumn();
+					ImGui::SetNextItemWidth(-1.0F);
+					if (ImGui::SliderInt("Blink duration", &total_seconds, 1, 10, "%d s")) {
+						blink_duration = std::chrono::seconds{ total_seconds };
+					}
+
+					ImGui::TableNextRow();
+					ImGui::TableNextColumn();
+					ImGui::TextUnformatted("Blink phase");
+					ImGui::TableNextColumn();
+					ImGui::SetNextItemWidth(-1.0F);
+					if (ImGui::SliderInt("Blink phase", &phase_milliseconds, 50, 1'000, "%d ms")) {
+						phase_duration = std::chrono::milliseconds{ phase_milliseconds };
+					}
+
+					ImGui::EndTable();
+				}
+				if (ImGui::Button("OK")) {
+					_show_table_animations_window = false;
+				}
+				ImGui::SameLine();
+				if (ImGui::Button("Default")) {
+					TableCell::winning_blink_duration = TableCell::default_winning_blink_duration;
+					TableCell::winning_blink_phase = TableCell::default_winning_blink_phase;
+				}
+			}
+			ImGui::End();
+		}
+
+		if (_show_fps_window) {
+			ImGui::SetNextWindowPos(window_center, ImGuiCond_FirstUseEver, ImVec2(0.5F, 0.5F));
+			if (ImGui::Begin("Debug", &_show_fps_window)) {
 				ImGui::Text("Framerate: %.1f FPS", ImGui::GetIO().Framerate);
 			}
 			ImGui::End();
@@ -426,22 +522,31 @@ namespace roulette {
 		}
 
 		// Bankroll window
-		auto& model = game.GetModel();
+		if (_show_bankroll_window) {
+			auto& model = game.GetModel();
 
-		ImGui::SetNextWindowPos(
-			ImVec2(viewport->WorkPos.x + viewport->WorkSize.x - 20.0F, viewport->WorkPos.y + 40.0F),
-			ImGuiCond_FirstUseEver, ImVec2(1.0F, 0.0F) // Anchor the window's top-right corner
-		);
-		ImGui::SetNextWindowSize(ImVec2(100.0F, 50.0F), ImGuiCond_FirstUseEver);
-		ImGui::Begin("Bankroll");
-		ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(1.0F, 0.3F, 0.2F, 1.0F));
-		ImGui::Text("%s", model.GetBankrollString().c_str());
-		ImGui::PopStyleColor();
-		ImGui::End();
+			ImGui::SetNextWindowPos(
+				ImVec2(viewport->WorkPos.x + viewport->WorkSize.x - 20.0F, viewport->WorkPos.y + 40.0F),
+				ImGuiCond_FirstUseEver, ImVec2(1.0F, 0.0F) // Anchor the window's top-right corner
+			);
+			ImGui::SetNextWindowSize(ImVec2(110.0F, 50.0F), ImGuiCond_FirstUseEver);
+			ImGui::Begin("Bankroll", &_show_bankroll_window);
+
+			// Center text
+			const char* text = model.GetBankrollString().c_str();
+			float text_width = ImGui::CalcTextSize(text).x;
+			float available_width = ImGui::GetContentRegionAvail().x;
+
+			ImGui::SetCursorPosX(ImGui::GetCursorPosX() + (available_width - text_width) * 0.5F);
+			ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(1.0F, 1.0F, 1.0F, 1.0F));
+			ImGui::TextUnformatted(text);
+
+			ImGui::PopStyleColor();
+			ImGui::End();
+		}
 
 		// Tooltip for table limit
 		auto& tooltip_info = game.GetLimitTooltip();
-
 		if (tooltip_info.has_value()) {
 			if (Game::TooltipClock::now() >= game.GetLimitTooltipTimeout()) {
 				tooltip_info.reset();
