@@ -111,7 +111,7 @@ namespace roulette {
 			chip_layout.GetSprite(*game.GetDraggedChipIndex()).RecordAt(cmd, extent, game.GetDraggedChipBounds());
 		}
 
-		gui_renderer.Render(cmd, game);
+		gui_renderer.Render(cmd);
 	}
 
 	bool VulkanRenderer::RecreateSwapchain(GuiRenderer& gui_renderer) {

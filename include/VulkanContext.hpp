@@ -13,8 +13,7 @@
 #ifndef VULKAN_CONTEXT_HPP
 #define VULKAN_CONTEXT_HPP
 
-#include "vk_mem_alloc.h"  // VmaAllocator
-
+#include <vk_mem_alloc.h>  // VmaAllocator
 #include <vulkan/vulkan.h> // Vulkan API
 
 #include <cstdint>         // std::uint32_t

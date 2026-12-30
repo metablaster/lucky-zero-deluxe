@@ -24,7 +24,7 @@ To build `Terminal -> Run Build Task` which does everything except precompiled h
 
 To execute the game `Run -> Run Without Debugging`
 
-To debug game put some breakpoints and select `Run -> Start Debugging` instead
+To debug game put some breakpoints and select `Run -> Start Debugging` instead.
 
 Let suggested VSCode extensions install for good coding experience.\
 They're suggeted when you open repo root with VSCode, if not install them manually,

@@ -32,7 +32,7 @@ namespace roulette {
 		GuiRenderer() = delete;
 
 		/** @brief Creates the ImGui context and Vulkan backend */
-		GuiRenderer(Window& window, VulkanRenderer& renderer);
+		GuiRenderer(Window& window, VulkanRenderer& renderer, Game& game);
 
 		/** @brief Destructor, releases all resources in dependency order */
 		~GuiRenderer();
@@ -49,13 +49,89 @@ namespace roulette {
 		/** @brief Move assignment is disabled */
 		GuiRenderer& operator=(GuiRenderer&&) = delete;
 
-		void Render(VkCommandBuffer cmd, Game& game);
+		void Render(VkCommandBuffer cmd);
 
 		void SetMinImageCount(std::uint32_t count);
 
 	private:
 		/** @brief Builds the ImGui frame for this render */
-		void RenderUI(Game& game);
+		void RenderUI();
+
+		/** @brief Draws main menu bar */
+		void DrawMainMenuBar();
+
+		/**
+		 * @brief Draws the bankroll window
+		 *
+		 * @param viewport Viewport the window is positioned and sized against
+		 */
+		void DrawBankrollWindow(ImGuiViewport* viewport);
+
+		/**
+		 * @brief Draws a button with custom colors
+		 *
+		 * @param label    Text shown on the button and used as its ImGui ID
+		 * @param size     Button width and height in pixels. Zero uses the default size.
+		 * @param normal   Background color when the button is idle
+		 * @param hovered  Background color when the mouse is over the button
+		 * @param active   Background color while the mouse button is held down on it
+		 * @param disabled If true, the button is greyed out and ignores clicks
+		 * @return true if the button was clicked this frame, false otherwise
+		 */
+		bool ColoredButton(const char* label, const ImVec2& size,
+			ImVec4 normal, ImVec4 hovered, ImVec4 active, bool disabled);
+
+		/**
+		 * @brief Draw game controls window
+		 *
+		 * @param close Pointer to a bool that controls the window's visibility
+		 */
+		void DrawControlsWindow(ImGuiViewport* viewport);
+
+		/**
+		 * @brief Draws the chip animations config window
+		 *
+		 * @param viewport Viewport the window is positioned and sized against
+		 */
+		void DrawChipAnimationsWindow(ImGuiViewport* viewport);
+
+		/**
+		 * @brief Draws the table animations config window
+		 *
+		 * @param viewport Viewport the window is positioned and sized against
+		 */
+		void DrawTableAnimationsWindow(ImGuiViewport* viewport);
+
+		/**
+		 * @brief Draws the frmerate window
+		 *
+		 * @param viewport Viewport the window is positioned and sized against
+		 */
+		void DrawFpsWindow(ImGuiViewport* viewport);
+
+		/**
+		 * @brief Draws the wheel config window
+		 *
+		 * @param viewport Viewport the window is positioned and sized against
+		 */
+		void DrawWheelConfigWindow(ImGuiViewport* viewport);
+
+		/**
+		 * @brief Draws the license window
+		 *
+		 * @param viewport Viewport the window is positioned and sized against
+		 */
+		void DrawLicenseWindow(ImGuiViewport* viewport);
+
+		/**
+		 * @brief Draws the about window
+		 *
+		 * @param viewport Viewport the window is positioned and sized against
+		 */
+		void DrawAboutWindow(ImGuiViewport* viewport);
+
+		/** @brief Draws tooltop on table cell if limit is hit */
+		void DrawTooltip();
 
 		/** @brief Releases owned resources in reverse dependency order, safe to call more than once */
 		void Destroy();
@@ -67,6 +143,7 @@ namespace roulette {
 	private:
 		Window& _window;
 		VulkanRenderer& _renderer;
+		Game& _game;
 		VkDescriptorPool _imgui_pool = VK_NULL_HANDLE; ///< Descriptor pool for ImGui
 		bool _imgui_context_created = false;           ///< Status whether ImGui context was created
 		bool _glfw_backend_initialized = false;        ///< Status whether GLFW backend was initialized
@@ -79,6 +156,7 @@ namespace roulette {
 		bool _show_chip_animations_window = false;     ///< Whether to keep showing chip animation config window
 		bool _show_table_animations_window = false;    ///< Whether to keep showing table animation config window
 		bool _show_bankroll_window = true;             ///< Whether to keep showing bankroll window
+		bool _show_controlls_window = true;            ///< Whether to keep showing game controls window
 		WheelConfig _wheel_config_draft{ };            ///< Runtime wheel configuration being edited
 		std::string _wheel_config_error;               ///< Validation or apply error shown in the wheel config window
 	};

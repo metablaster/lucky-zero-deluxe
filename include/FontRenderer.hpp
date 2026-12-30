@@ -19,8 +19,8 @@
 #include "FontPipeline.hpp"    // FontPipeline, TextVertex
 #include "TableCell.hpp"       // Rect // TODO: Decouple
 #include "VulkanContext.hpp"   // VulkanContext
-#include "vk_mem_alloc.h"      // VmaAllocation
 
+#include <vk_mem_alloc.h>      // VmaAllocation
 #include <vulkan/vulkan.h>     // Vulkan API
 
 #include <array>               // std::array

@@ -121,22 +121,22 @@ IncludeCategories:
     # Each regular expression can be marked as case sensitive with the field CaseSensitive,
     # per default it is not
     CaseSensitive: true
-  - Regex: '^"fc_types\.h'
+  - Regex: '^".*\.h'
     Priority: 1
     SortPriority: 1
     CaseSensitive: true
-  - Regex: '^".*\.h'
+  - Regex: '".*\.hpp'
     Priority: 2
     SortPriority: 2
-  - Regex: '".*\.hpp'
+    CaseSensitive: true
+  - Regex: '^<.*\.h>'
     Priority: 3
     SortPriority: 3
-  - Regex: '^<.*\.h>'
+    CaseSensitive: true
+  - Regex: "^<.*>"
     Priority: 4
     SortPriority: 4
-  - Regex: "^<.*>"
-    Priority: 5
-    SortPriority: 5
+    CaseSensitive: true
 
 # When guessing whether a #include is the "main" include, only the include directives that use the
 # specified character are considered

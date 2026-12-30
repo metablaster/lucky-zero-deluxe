@@ -15,7 +15,10 @@
  */
 
 #define VMA_IMPLEMENTATION           // Include and compile implementation for vk_mem_alloc.h
-#include "vk_mem_alloc.h"            // VmaAllocator
+#include <vk_mem_alloc.h>            // VmaAllocator
+
+#define MINIAUDIO_IMPLEMENTATION     // Include and compile implementation for miniaudio.h
+#include <miniaudio.h>               // ChipLayout.cpp, game.cpp
 
 #define STB_IMAGE_IMPLEMENTATION     // Include and compile implementation for stb_image.h
 #include <stb/stb_image.h>           // window.cpp
@@ -25,6 +28,3 @@
 
 #define STB_TRUETYPE_IMPLEMENTATION  // Include and compile implementation for stb_truetype.h
 #include <stb/stb_truetype.h>        // FontRenderer.cpp
-
-#define MINIAUDIO_IMPLEMENTATION     // Include and compile implementation for miniaudio.h
-#include <miniaudio.h>               // ChipLayout.cpp, game.cpp

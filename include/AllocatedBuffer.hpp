@@ -14,8 +14,7 @@
 #ifndef ALLOCATED_BUFFER_HPP
 #define ALLOCATED_BUFFER_HPP
 
-#include "vk_mem_alloc.h"  // VmaAllocator
-
+#include <vk_mem_alloc.h>  // VmaAllocator
 #include <vulkan/vulkan.h> // Vulkan API
 
 namespace roulette {

@@ -21,12 +21,22 @@
 #pragma GCC diagnostic push
 #pragma GCC diagnostic ignored "-Wunused-parameter"
 
+// clang-format off
+// particular include order
 #define GLFW_INCLUDE_VULKAN
+// #include <vulkan/vulkan.h>                 // Vulkan API
 #include <GLFW/glfw3.h>                       // window.hpp
+#include <vk_mem_alloc.h>                     // VmaAllocator (VMA_IMPLEMENTATION in impl.cpp)
+#include <vulkan/vk_enum_string_helper.h>     // exception.cpp (string_VkResult)
+// clang-format off
+
 #include <imgui/backends/imgui_impl_glfw.h>   // window.cpp
 #include <imgui/backends/imgui_impl_vulkan.h> // window.cpp
 #include <imgui/imgui.h>                      // window.cpp
-// #include <vulkan/vulkan.h>                 // Vulkan API
+#include <miniaudio.h>                        // Audio API
+#include <stb/stb_image.h>                    // window.cpp (STB_IMAGE_IMPLEMENTATION in impl.cpp)
+#include <stb/stb_rect_pack.h>                // FontRenderer.cpp (STB_RECT_PACK_IMPLEMENTATION in impl.cpp)
+#include <stb/stb_truetype.h>                 // FontRenderer.cpp (STB_TRUETYPE_IMPLEMENTATION in impl.cpp)
 
 #ifdef __linux__
 	#include <pwd.h>    // log.cpp (getpwuid)
@@ -34,53 +44,40 @@
 	#include <unistd.h> // log.cpp (getuid), software.cpp (access)
 #endif
 
-#include <miniaudio.h>                    // Audio API
-#include <vulkan/vk_enum_string_helper.h> // exception.cpp (string_VkResult)
-
-// #define VMA_IMPLEMENTATION (defined in impl.cpp)
-#include "vk_mem_alloc.h" // VmaAllocator
-
-// #define STB_IMAGE_IMPLEMENTATION (defined in impl.cpp)
-#include <stb/stb_image.h> // window.cpp
-// #define STB_RECT_PACK_IMPLEMENTATION (defined in impl.cpp)
-#include <stb/stb_rect_pack.h> // FontRenderer.cpp
-// #define STB_TRUETYPE_IMPLEMENTATION (defined in impl.cpp)
-#include <stb/stb_truetype.h> // FontRenderer.cpp
-
-#include <algorithm>          // window.cpp (std::clamp), sprite.cpp (std::clamp, std::max)
-#include <array>              // TableLayout.cpp (std::array)
-#include <bitset>             // TableLayout.hpp (std::bitset)
-#include <cassert>            // window.cpp (assert)
-#include <chrono>             // log.cpp
-#include <cmath>              // ChipLayout.cpp (std::hypot, std::isfinite)
-#include <cstddef>            // texture.cpp (std::size_t)
-#include <cstdint>            // window.cpp (UINT32_MAX)
-#include <cstdlib>            // log.cpp
-#include <cstring>            // window.cpp (memcpy)
-#include <ctime>              // log.cpp
-#include <filesystem>         // log.cpp pipeline.cpp
-#include <fstream>            // log.cpp, window.cpp (ReadFile)
-#include <functional>         // FrameRenderer.hpp (std::function)
-#include <initializer_list>   // TableLayout.cpp (initializer-list range loops)
-#include <iomanip>            // log.cpp
-#include <iostream>           // log.cpp
-#include <iterator>           // VulkanContext.cpp (std::istreambuf_iterator)
-#include <limits>             // Swapchain.cpp (std::numeric_limits)
-#include <memory>             // SpritePipeline (std::unique_ptr)
-#include <optional>           // VulkanContext.cpp (std::optional)
-#include <random>             // window.cpp std::random_device, std::mt19937, std::uniform_int_distribution
-#include <ranges>             // TableLayout.cpp (std::ranges)
-#include <set>                // VulkanContext.cpp (std::set)
-#include <source_location>    // log.cpp
-#include <sstream>            // log.cpp
-#include <stdexcept>          // pipeline.cpp
-#include <string>             // log.cpp (std::string)
-#include <string_view>        // FontRenderer.hpp (std::string_view)
-#include <system_error>       // VulkanContext.cpp (std::error_code)
-#include <unordered_map>      // GameModel.hpp (std::unordered_map)
-#include <utility>            // window.hpp (std::optional)
-#include <variant>            // TableCell.hpp (std::variant)
-#include <vector>             // TableRenderer.cpp (std::vector)
+#include <algorithm>        // window.cpp (std::clamp), sprite.cpp (std::clamp, std::max)
+#include <array>            // TableLayout.cpp (std::array)
+#include <bitset>           // TableLayout.hpp (std::bitset)
+#include <cassert>          // window.cpp (assert)
+#include <chrono>           // log.cpp
+#include <cmath>            // ChipLayout.cpp (std::hypot, std::isfinite)
+#include <cstddef>          // texture.cpp (std::size_t)
+#include <cstdint>          // window.cpp (UINT32_MAX)
+#include <cstdlib>          // log.cpp
+#include <cstring>          // window.cpp (memcpy)
+#include <ctime>            // log.cpp
+#include <filesystem>       // log.cpp pipeline.cpp
+#include <fstream>          // log.cpp, window.cpp (ReadFile)
+#include <functional>       // FrameRenderer.hpp (std::function)
+#include <initializer_list> // TableLayout.cpp (initializer-list range loops)
+#include <iomanip>          // log.cpp
+#include <iostream>         // log.cpp
+#include <iterator>         // VulkanContext.cpp (std::istreambuf_iterator)
+#include <limits>           // Swapchain.cpp (std::numeric_limits)
+#include <memory>           // SpritePipeline (std::unique_ptr)
+#include <optional>         // VulkanContext.cpp (std::optional)
+#include <random>           // window.cpp std::random_device, std::mt19937, std::uniform_int_distribution
+#include <ranges>           // TableLayout.cpp (std::ranges)
+#include <set>              // VulkanContext.cpp (std::set)
+#include <source_location>  // log.cpp
+#include <sstream>          // log.cpp
+#include <stdexcept>        // pipeline.cpp
+#include <string>           // log.cpp (std::string)
+#include <string_view>      // FontRenderer.hpp (std::string_view)
+#include <system_error>     // VulkanContext.cpp (std::error_code)
+#include <unordered_map>    // GameModel.hpp (std::unordered_map)
+#include <utility>          // window.hpp (std::optional)
+#include <variant>          // TableCell.hpp (std::variant)
+#include <vector>           // TableRenderer.cpp (std::vector)
 
 #pragma GCC diagnostic pop
 

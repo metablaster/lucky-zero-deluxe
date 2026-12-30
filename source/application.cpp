@@ -55,7 +55,7 @@ namespace roulette {
 			_window = std::make_unique<Window>(name);
 			_vulkan_renderer = std::make_unique<VulkanRenderer>(*_window, name);
 			_game = std::make_unique<Game>(*_window, *_vulkan_renderer, _audio_engine);
-			_gui_renderer = std::make_unique<GuiRenderer>(*_window, *_vulkan_renderer);
+			_gui_renderer = std::make_unique<GuiRenderer>(*_window, *_vulkan_renderer, *_game);
 		} catch (...) {
 			Destroy();
 			throw;
