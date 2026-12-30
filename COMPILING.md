@@ -1,18 +1,18 @@
 # Compiling
 
-To build this project you need `Vulkan SDK`, `ImGui`, `GLFW`, and `stb` libraries,\
-either provided by your OS or built manually.\
-`miniaudio` is included in source tree.
+To build this project you need `Vulkan SDK`, `ImGui`, `GLFW`, `miniaudio` and `stb`
+libraries, either provided by your OS or built manually.
 
 Development is done on Debian on which the steps are simple:
 
 ```bash
 sudo apt install build-essential
+sudo apt install glslc
 sudo apt install libvulkan-dev
 sudo apt install libglfw3-dev
 sudo apt install libimgui-dev
+sudo apt install libminiaudio-dev
 sudo apt install vulkan-utility-libraries-dev
-sudo apt install glslc
 sudo apt install libvulkan-memory-allocator-dev
 sudo apt install vulkan-validationlayers
 ```

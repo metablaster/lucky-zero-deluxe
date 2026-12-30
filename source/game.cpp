@@ -16,8 +16,9 @@
 
 #include "VulkanRenderer.hpp" // VulkanRenderer
 #include "game.hpp"           // Main header
-#include "miniaudio.h"        // ma_engine, ma_engine_play_sound
 #include "window.hpp"         // Window
+
+#include <miniaudio.h>        // ma_engine, ma_engine_play_sound
 
 #include <algorithm>          // std::find_if, std::min#include <cmath>     // std::isfinite
 #include <filesystem>         // std::path
@@ -317,8 +318,7 @@ namespace roulette {
 		int window_width = 0;
 		int window_height = 0;
 		glfwGetWindowSize(_window.GetHandle(), &window_width, &window_height);
-		const bool pressed = glfwGetMouseButton(
-								 _window.GetHandle(), GLFW_MOUSE_BUTTON_LEFT) == GLFW_PRESS;
+		const bool pressed = glfwGetMouseButton(_window.GetHandle(), GLFW_MOUSE_BUTTON_LEFT) == GLFW_PRESS;
 
 		if (window_width == 0 || window_height == 0 || extent.width == 0 || extent.height == 0) {
 			_dragged_chip_index.reset();
@@ -348,8 +348,8 @@ namespace roulette {
 				true, true, true });
 		}
 
-		const SpriteControllerFrame interaction = _sprite_controller.Update(targets,
-			cursor_x, cursor_y, pressed, ImGui::GetIO().WantCaptureMouse);
+		const SpriteControllerFrame interaction = _sprite_controller.Update(
+			targets, cursor_x, cursor_y, pressed, ImGui::GetIO().WantCaptureMouse);
 		const SpriteInteractionEvent* event = interaction.event ? &*interaction.event : nullptr;
 		if (event && event->type == SpriteInteractionEvent::Type::Pressed) {
 			if (event->target_id < ChipLayout::chip_count) {

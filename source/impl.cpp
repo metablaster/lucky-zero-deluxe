@@ -14,14 +14,17 @@
  * Copy the includes in precompiled header for these libraries here.
  */
 
-#define VMA_IMPLEMENTATION           // Include implementation for vk_mem_alloc.h
+#define VMA_IMPLEMENTATION           // Include and compile implementation for vk_mem_alloc.h
 #include "vk_mem_alloc.h"            // VmaAllocator
 
-#define STB_IMAGE_IMPLEMENTATION     // Include implementation for stb_image.h
+#define STB_IMAGE_IMPLEMENTATION     // Include and compile implementation for stb_image.h
 #include <stb/stb_image.h>           // window.cpp
 
-#define STB_RECT_PACK_IMPLEMENTATION // Include implementation for stb_rect_pack.h
+#define STB_RECT_PACK_IMPLEMENTATION // Include and compile implementation for stb_rect_pack.h
 #include <stb/stb_rect_pack.h>       // FontRenderer.cpp
 
-#define STB_TRUETYPE_IMPLEMENTATION  // Include implementation for stb_truetype.h
+#define STB_TRUETYPE_IMPLEMENTATION  // Include and compile implementation for stb_truetype.h
 #include <stb/stb_truetype.h>        // FontRenderer.cpp
+
+#define MINIAUDIO_IMPLEMENTATION     // Include and compile implementation for miniaudio.h
+#include <miniaudio.h>               // ChipLayout.cpp, game.cpp

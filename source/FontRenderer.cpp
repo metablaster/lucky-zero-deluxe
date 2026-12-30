@@ -210,8 +210,8 @@ namespace roulette {
 		projection[13] = -1.0F;
 		projection[15] = 1.0F;
 
-		vkCmdPushConstants(cmd, _pipeline.GetLayout(), VK_SHADER_STAGE_VERTEX_BIT,
-			0, sizeof(projection), projection);
+		vkCmdPushConstants(cmd, _pipeline.GetLayout(),
+			VK_SHADER_STAGE_VERTEX_BIT, 0, sizeof(projection), projection);
 
 		VkBuffer buffer = _vertex_buffer->GetBuffer();
 		VkDeviceSize offset = 0;

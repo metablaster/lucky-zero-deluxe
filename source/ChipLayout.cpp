@@ -15,13 +15,14 @@
 
 #include "ChipLayout.hpp" // Main header
 
-#include "GameModel.hpp"
-#include "miniaudio.h" // ma_engine, ma_engine_play_sound
+#include "GameModel.hpp"  // GameModel
 
-#include <algorithm>   // std::clamp, std::max
-#include <cmath>       // std::hypot, std::isfinite
-#include <optional>    // std::nullopt
-#include <stdexcept>   // std::invalid_argument, std::out_of_range, std::runtime_error
+#include <miniaudio.h>    // ma_engine, ma_engine_play_sound
+
+#include <algorithm>      // std::clamp, std::max
+#include <cmath>          // std::hypot, std::isfinite
+#include <optional>       // std::nullopt
+#include <stdexcept>      // std::invalid_argument, std::out_of_range, std::runtime_error
 
 namespace roulette {
 	namespace {
@@ -272,8 +273,7 @@ namespace roulette {
 						spot.hit_bounds.x + spot.hit_bounds.width * 0.5F,
 						spot.hit_bounds.y + spot.hit_bounds.height * 0.5F,
 						display_height);
-			StartDrift(chip.index, start_bounds, sprite.GetDisplayBounds(extent),
-				std::nullopt, extent, time_point);
+			StartDrift(chip.index, start_bounds, sprite.GetDisplayBounds(extent), std::nullopt, extent, time_point);
 		}
 
 		if (winnings > 0) {

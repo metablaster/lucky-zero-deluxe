@@ -67,34 +67,35 @@ namespace roulette {
 		vkUnmapMemory(_device, staging_mem);
 
 		// Device-local image. The sRGB format matches the sRGB swapchain, so colours come out correct
-		VkImageCreateInfo ici{ };
-		ici.sType = VK_STRUCTURE_TYPE_IMAGE_CREATE_INFO;
-		ici.imageType = VK_IMAGE_TYPE_2D;
-		ici.format = VK_FORMAT_R8G8B8A8_SRGB;
-		ici.extent = { _width, _height, 1 };
-		ici.mipLevels = 1;
-		ici.arrayLayers = 1;
-		ici.samples = VK_SAMPLE_COUNT_1_BIT;
-		ici.tiling = VK_IMAGE_TILING_OPTIMAL;
-		ici.usage = VK_IMAGE_USAGE_TRANSFER_DST_BIT | VK_IMAGE_USAGE_SAMPLED_BIT;
-		ici.sharingMode = VK_SHARING_MODE_EXCLUSIVE;
-		ici.initialLayout = VK_IMAGE_LAYOUT_UNDEFINED;
+		VkImageCreateInfo img_info{ };
+		img_info.sType = VK_STRUCTURE_TYPE_IMAGE_CREATE_INFO;
+		img_info.imageType = VK_IMAGE_TYPE_2D;
+		img_info.format = VK_FORMAT_R8G8B8A8_SRGB;
+		img_info.extent = { _width, _height, 1 };
+		img_info.mipLevels = 1;
+		img_info.arrayLayers = 1;
+		img_info.samples = VK_SAMPLE_COUNT_1_BIT;
+		img_info.tiling = VK_IMAGE_TILING_OPTIMAL;
+		img_info.usage = VK_IMAGE_USAGE_TRANSFER_DST_BIT | VK_IMAGE_USAGE_SAMPLED_BIT;
+		img_info.sharingMode = VK_SHARING_MODE_EXCLUSIVE;
+		img_info.initialLayout = VK_IMAGE_LAYOUT_UNDEFINED;
 
-		result = vkCreateImage(_device, &ici, nullptr, &_image);
+		result = vkCreateImage(_device, &img_info, nullptr, &_image);
 		if (result != VK_SUCCESS) {
 			Destroy();
 			throw vkException("Failed to create texture image", result);
 		}
 
-		VkMemoryRequirements req{ };
-		vkGetImageMemoryRequirements(_device, _image, &req);
+		VkMemoryRequirements requirements{ };
+		vkGetImageMemoryRequirements(_device, _image, &requirements);
 
-		VkMemoryAllocateInfo mai{ };
-		mai.sType = VK_STRUCTURE_TYPE_MEMORY_ALLOCATE_INFO;
-		mai.allocationSize = req.size;
-		mai.memoryTypeIndex = FindMemoryType(context.GetPhysicalDevice(), req.memoryTypeBits, VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT);
+		VkMemoryAllocateInfo alloc_info{ };
+		alloc_info.sType = VK_STRUCTURE_TYPE_MEMORY_ALLOCATE_INFO;
+		alloc_info.allocationSize = requirements.size;
+		alloc_info.memoryTypeIndex = FindMemoryType(context.GetPhysicalDevice(),
+			requirements.memoryTypeBits, VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT);
 
-		result = vkAllocateMemory(_device, &mai, nullptr, &_memory);
+		result = vkAllocateMemory(_device, &alloc_info, nullptr, &_memory);
 		if (result != VK_SUCCESS) {
 			Destroy();
 			throw vkException("Failed to allocate texture memory", result);
@@ -103,18 +104,18 @@ namespace roulette {
 		vkBindImageMemory(_device, _image, _memory, 0);
 
 		// Copy staging buffer into the image using a one-time command buffer
-		VkCommandBufferAllocateInfo cbai{ };
-		cbai.sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_ALLOCATE_INFO;
-		cbai.commandPool = context.GetCommandPool();
-		cbai.level = VK_COMMAND_BUFFER_LEVEL_PRIMARY;
-		cbai.commandBufferCount = 1;
+		VkCommandBufferAllocateInfo buff_info{ };
+		buff_info.sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_ALLOCATE_INFO;
+		buff_info.commandPool = context.GetCommandPool();
+		buff_info.level = VK_COMMAND_BUFFER_LEVEL_PRIMARY;
+		buff_info.commandBufferCount = 1;
 		VkCommandBuffer cmd = VK_NULL_HANDLE;
-		vkAllocateCommandBuffers(_device, &cbai, &cmd);
+		vkAllocateCommandBuffers(_device, &buff_info, &cmd);
 
-		VkCommandBufferBeginInfo bi{ };
-		bi.sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO;
-		bi.flags = VK_COMMAND_BUFFER_USAGE_ONE_TIME_SUBMIT_BIT;
-		vkBeginCommandBuffer(cmd, &bi);
+		VkCommandBufferBeginInfo begin_info{ };
+		begin_info.sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO;
+		begin_info.flags = VK_COMMAND_BUFFER_USAGE_ONE_TIME_SUBMIT_BIT;
+		vkBeginCommandBuffer(cmd, &begin_info);
 
 		VkImageMemoryBarrier barrier{ };
 		barrier.sType = VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER;
@@ -146,11 +147,11 @@ namespace roulette {
 
 		vkEndCommandBuffer(cmd);
 
-		VkSubmitInfo si{ };
-		si.sType = VK_STRUCTURE_TYPE_SUBMIT_INFO;
-		si.commandBufferCount = 1;
-		si.pCommandBuffers = &cmd;
-		vkQueueSubmit(context.GetGraphicsQueue(), 1, &si, VK_NULL_HANDLE);
+		VkSubmitInfo submit_info{ };
+		submit_info.sType = VK_STRUCTURE_TYPE_SUBMIT_INFO;
+		submit_info.commandBufferCount = 1;
+		submit_info.pCommandBuffers = &cmd;
+		vkQueueSubmit(context.GetGraphicsQueue(), 1, &submit_info, VK_NULL_HANDLE);
 		vkQueueWaitIdle(context.GetGraphicsQueue()); // Fine for a one-off load at startup
 		vkFreeCommandBuffers(_device, context.GetCommandPool(), 1, &cmd);
 
@@ -158,30 +159,30 @@ namespace roulette {
 		vkFreeMemory(_device, staging_mem, nullptr);
 
 		// Image view
-		VkImageViewCreateInfo ivci{ };
-		ivci.sType = VK_STRUCTURE_TYPE_IMAGE_VIEW_CREATE_INFO;
-		ivci.image = _image;
-		ivci.viewType = VK_IMAGE_VIEW_TYPE_2D;
-		ivci.format = VK_FORMAT_R8G8B8A8_SRGB;
-		ivci.subresourceRange = { VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, 0, 1 };
+		VkImageViewCreateInfo img_view_info{ };
+		img_view_info.sType = VK_STRUCTURE_TYPE_IMAGE_VIEW_CREATE_INFO;
+		img_view_info.image = _image;
+		img_view_info.viewType = VK_IMAGE_VIEW_TYPE_2D;
+		img_view_info.format = VK_FORMAT_R8G8B8A8_SRGB;
+		img_view_info.subresourceRange = { VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, 0, 1 };
 
-		result = vkCreateImageView(_device, &ivci, nullptr, &_view);
+		result = vkCreateImageView(_device, &img_view_info, nullptr, &_view);
 		if (result != VK_SUCCESS) {
 			Destroy();
 			throw vkException("Failed to create texture image view", result);
 		}
 
 		// Sampler
-		VkSamplerCreateInfo sci{ };
-		sci.sType = VK_STRUCTURE_TYPE_SAMPLER_CREATE_INFO;
-		sci.magFilter = VK_FILTER_LINEAR;
-		sci.minFilter = VK_FILTER_LINEAR;
-		sci.addressModeU = VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE;
-		sci.addressModeV = VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE;
-		sci.addressModeW = VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE;
-		sci.maxLod = 0.0F;
+		VkSamplerCreateInfo sampler_info{ };
+		sampler_info.sType = VK_STRUCTURE_TYPE_SAMPLER_CREATE_INFO;
+		sampler_info.magFilter = VK_FILTER_LINEAR;
+		sampler_info.minFilter = VK_FILTER_LINEAR;
+		sampler_info.addressModeU = VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE;
+		sampler_info.addressModeV = VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE;
+		sampler_info.addressModeW = VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE;
+		sampler_info.maxLod = 0.0F;
 
-		result = vkCreateSampler(_device, &sci, nullptr, &_sampler);
+		result = vkCreateSampler(_device, &sampler_info, nullptr, &_sampler);
 		if (result != VK_SUCCESS) {
 			Destroy();
 			throw vkException("Failed to create sampler", result);
@@ -221,27 +222,27 @@ namespace roulette {
 	void Texture::CreateBuffer(
 		VkPhysicalDevice phy_device, VkDeviceSize size, VkBufferUsageFlags usage,
 		VkMemoryPropertyFlags props, VkBuffer& buffer, VkDeviceMemory& memory) {
-		VkBufferCreateInfo bci{ };
-		bci.sType = VK_STRUCTURE_TYPE_BUFFER_CREATE_INFO;
-		bci.size = size;
-		bci.usage = usage;
-		bci.sharingMode = VK_SHARING_MODE_EXCLUSIVE;
+		VkBufferCreateInfo buff_info{ };
+		buff_info.sType = VK_STRUCTURE_TYPE_BUFFER_CREATE_INFO;
+		buff_info.size = size;
+		buff_info.usage = usage;
+		buff_info.sharingMode = VK_SHARING_MODE_EXCLUSIVE;
 
-		VkResult result = vkCreateBuffer(_device, &bci, nullptr, &buffer);
+		VkResult result = vkCreateBuffer(_device, &buff_info, nullptr, &buffer);
 		if (result != VK_SUCCESS) {
 			Destroy();
 			throw vkException("Failed to create buffer", result);
 		}
 
-		VkMemoryRequirements req{ };
-		vkGetBufferMemoryRequirements(_device, buffer, &req);
+		VkMemoryRequirements requirements{ };
+		vkGetBufferMemoryRequirements(_device, buffer, &requirements);
 
-		VkMemoryAllocateInfo mai{ };
-		mai.sType = VK_STRUCTURE_TYPE_MEMORY_ALLOCATE_INFO;
-		mai.allocationSize = req.size;
-		mai.memoryTypeIndex = FindMemoryType(phy_device, req.memoryTypeBits, props);
+		VkMemoryAllocateInfo alloc_info{ };
+		alloc_info.sType = VK_STRUCTURE_TYPE_MEMORY_ALLOCATE_INFO;
+		alloc_info.allocationSize = requirements.size;
+		alloc_info.memoryTypeIndex = FindMemoryType(phy_device, requirements.memoryTypeBits, props);
 
-		result = vkAllocateMemory(_device, &mai, nullptr, &memory);
+		result = vkAllocateMemory(_device, &alloc_info, nullptr, &memory);
 		if (result != VK_SUCCESS) {
 			Destroy();
 			throw vkException("Failed to allocate buffer memory", result);

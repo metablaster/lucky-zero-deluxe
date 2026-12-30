@@ -19,9 +19,9 @@
 #include "VulkanRenderer.hpp"             // VulkanRenderer
 #include "exception.hpp"                  // vkException
 #include "game.hpp"                       // Game
-#include "miniaudio.h"                    // ma_engine
 #include "window.hpp"                     // Window
 
+#include <miniaudio.h>                    // ma_engine
 #include <vulkan/vk_enum_string_helper.h> // string_VkResult
 
 #ifndef GLFW_INCLUDE_VULKAN

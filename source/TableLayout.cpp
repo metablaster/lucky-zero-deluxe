@@ -112,11 +112,9 @@ namespace roulette {
 		const float usable_height = std::max(0.0F, window_height - _config.margin_top - _config.margin_bottom);
 
 		const float cell_width = std::max(0.0F,
-			(usable_width - _config.gap * static_cast<float>(total_columns - 1)) /
-				static_cast<float>(total_columns));
+			(usable_width - _config.gap * static_cast<float>(total_columns - 1)) / static_cast<float>(total_columns));
 		const float cell_height = std::max(0.0F,
-			(usable_height - _config.gap * static_cast<float>(total_rows - 1)) /
-				static_cast<float>(total_rows));
+			(usable_height - _config.gap * static_cast<float>(total_rows - 1)) / static_cast<float>(total_rows));
 
 		const float number_table_height =
 			cell_height * static_cast<float>(number_row_count) + _config.gap * static_cast<float>(number_row_count - 1);
@@ -238,7 +236,7 @@ namespace roulette {
 		if (_laid_out) {
 			Rebuild(_window_width, _window_height);
 
-			// Wager spots are not longer valid
+			// Wager spots are no longer valid
 			ClearChipsBySpot();
 			MapIdsToBetSpots();
 		}
