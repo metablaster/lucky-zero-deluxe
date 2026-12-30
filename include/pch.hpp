@@ -28,7 +28,7 @@
 #include <GLFW/glfw3.h>                       // window.hpp
 #include <vk_mem_alloc.h>                     // VmaAllocator (VMA_IMPLEMENTATION in impl.cpp)
 #include <vulkan/vk_enum_string_helper.h>     // exception.cpp (string_VkResult)
-// clang-format off
+// clang-format on
 
 #include <imgui/backends/imgui_impl_glfw.h>   // window.cpp
 #include <imgui/backends/imgui_impl_vulkan.h> // window.cpp
@@ -70,6 +70,7 @@
 #include <set>              // VulkanContext.cpp (std::set)
 #include <source_location>  // log.cpp
 #include <sstream>          // log.cpp
+// #include <stack>            // game.hpp (std::stack)
 #include <stdexcept>        // pipeline.cpp
 #include <string>           // log.cpp (std::string)
 #include <string_view>      // FontRenderer.hpp (std::string_view)

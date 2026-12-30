@@ -38,15 +38,15 @@ int main(/* int argc, char* argv[] */) {
 		app->Run();
 		status = EXIT_SUCCESS;
 	} catch (const vkException& ex) {
-		std::cerr << ex.message() << std::endl;
+		std::cerr << "Vulkan: " << ex.message() << std::endl;
 	} catch (const std::runtime_error& ex) {
-		std::cerr << ex.what() << std::endl;
+		std::cerr << "Runtime error: " << ex.what() << std::endl;
 	} catch (const std::invalid_argument& ex) {
-		std::cerr << ex.what() << std::endl;
+		std::cerr << "Invalid argument: " << ex.what() << std::endl;
 	} catch (const std::out_of_range& ex) {
-		std::cerr << ex.what() << std::endl;
+		std::cerr << "Out of range: " << ex.what() << std::endl;
 	} catch (const std::logic_error& ex) {
-		std::cerr << ex.what() << std::endl;
+		std::cerr << "Logic error: " << ex.what() << std::endl;
 	}
 
 	delete app;

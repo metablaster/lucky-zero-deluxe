@@ -36,6 +36,11 @@ namespace roulette {
 
 	class Game {
 	public:
+		/** @brief Audio configuration settings */
+		struct AudioSettings {
+			bool use_male_narator = false; ///< If true male narator is used, female otherwise
+		} audio_settings;
+
 		/** @brief Default constructor is disabled */
 		Game() = delete;
 
@@ -83,6 +88,19 @@ namespace roulette {
 
 		/** @brief Clears placed chips, drifts, and active table-chip interaction */
 		void ClearChipBets();
+
+		/** @brief Removes previously placed bet */
+		void UndoBet();
+
+		/** @brief Places previously removed bet */
+		void RedoBet();
+
+		/**
+		 * @brief Re-bets all bets placed in previous round
+		 *
+		 * @return false if not enough bankroll, true if successful
+		*/
+		bool Rebet();
 
 		/**
 		 * @brief Callback for when chips get dragged, removed or placed
@@ -157,11 +175,6 @@ namespace roulette {
 		[[nodiscard]] TooltipClock::time_point GetLimitTooltipTimeout() const {
 			return _limit_tooltip_expiry;
 		}
-
-		/** @brief Audio configuration settings */
-		struct AudioSettings {
-			bool use_male_narator = false; ///< If true male narator is used, female otherwise
-		} audio_settings;
 
 	private:
 		/** @brief Applies a queued wheel change before recording the next frame */

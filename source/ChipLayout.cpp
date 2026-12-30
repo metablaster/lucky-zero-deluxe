@@ -38,7 +38,7 @@ namespace roulette {
 	ChipLayout::ChipLayout(VulkanContext& context, SpriteDescriptor& descriptor, SpritePipeline& pipeline,
 		ma_engine& audio_engine, BetValidateCallback bet_validator) :
 		_audio_engine(audio_engine),
-		_bet_validator(bet_validator) {
+		BetValidator(bet_validator) {
 		if (!std::isfinite(_drop_speed) || _drop_speed <= 0.0F || !std::isfinite(_return_speed) || _return_speed <= 0.0F) {
 			throw std::invalid_argument("Chip drift speeds must be positive and finite");
 		}
@@ -158,7 +158,7 @@ namespace roulette {
 				animation->start_y_ndc + (destination_y_ndc - animation->start_y_ndc) * progress;
 
 			if (progress >= 1.0F) {
-				if (animation->bet_index && _bet_validator(animation->index, *animation->bet_index, true)) {
+				if (animation->bet_index && BetValidator(animation->index, *animation->bet_index, true)) {
 					PlayChipPlaced();
 					_placed_chips.push_back({ animation->index, *animation->bet_index });
 				}
@@ -174,7 +174,7 @@ namespace roulette {
 			throw std::out_of_range("Chip index is outside the palette");
 		}
 
-		if (_bet_validator(index, bet_index, true)) {
+		if (BetValidator(index, bet_index, true)) {
 			PlayChipPlaced();
 			_placed_chips.push_back({ index, bet_index });
 		}
@@ -340,7 +340,7 @@ namespace roulette {
 		const PlacedChip chip = _placed_chips.at(chip_index);
 		StartDrift(chip.index, start_bounds, destination_bounds, bet_index, extent, time_point);
 		// Remove from the spot the chip came FROM, not the drop target
-		if (_bet_validator(chip.index, chip.bet_index, false)) {
+		if (BetValidator(chip.index, chip.bet_index, false)) {
 			_placed_chips.erase(_placed_chips.begin() + static_cast<std::ptrdiff_t>(chip_index));
 		}
 	}

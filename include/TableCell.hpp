@@ -144,10 +144,16 @@ namespace roulette {
 	 */
 	class TableCell {
 	public:
-		static constexpr auto default_winning_blink_duration = std::chrono::seconds{ 3 };     ///< Default total time the winning highlight blinks
-		static constexpr auto default_winning_blink_phase = std::chrono::milliseconds{ 250 }; ///< Default duration of each visible or hidden blink phase
-		static std::chrono::seconds winning_blink_duration;                                   ///< Total time the winning highlight blinks
-		static std::chrono::milliseconds winning_blink_phase;                                 ///< Duration of each visible or hidden blink phase
+		using seconds = std::chrono::seconds;
+		using milliseconds = std::chrono::milliseconds;
+
+		static constexpr seconds min_winning_blink_duration = seconds{ 1 };              ///< Minimum total time the winning highlight blinks
+		static constexpr seconds max_winning_blink_duration = seconds{ 10 };             ///< Maximum total time the winning highlight blinks
+		static constexpr seconds default_winning_blink_duration = seconds{ 3 };          ///< Default total time the winning highlight blinks
+
+		static constexpr milliseconds min_winning_blink_phase = milliseconds{ 50 };      ///< Minimum duration of each visible or hidden blink phase
+		static constexpr milliseconds max_winning_blink_phase = milliseconds{ 1'000 };   ///< Maximum duration of each visible or hidden blink phase
+		static constexpr milliseconds default_winning_blink_phase = milliseconds{ 250 }; ///< Default duration of each visible or hidden blink phase
 
 		/** @brief Default constructor is disabled */
 		TableCell() = delete;
@@ -236,6 +242,22 @@ namespace roulette {
 			return _winning;
 		}
 
+		[[nodiscard]] static seconds GetWinningBlinkDuration() noexcept {
+			return _winning_blink_duration;
+		}
+
+		[[nodiscard]] static milliseconds GetWinningBlinkPhase() noexcept {
+			return _winning_blink_phase;
+		}
+
+		static void SetWinningBlinkDuration(seconds seconds) noexcept {
+			_winning_blink_duration = seconds;
+		}
+
+		static void SetWinningBlinkPhase(milliseconds milliseconds) noexcept {
+			_winning_blink_phase = milliseconds;
+		}
+
 	private:
 		CellId _id;                                                ///< Typed pocket or betting-cell identity
 		CellColor _color;                                          ///< Background color category
@@ -243,6 +265,9 @@ namespace roulette {
 		bool _hovered = false;                                     ///< Hover state
 		bool _winning = false;                                     ///< Winning state
 		std::chrono::steady_clock::time_point _winning_started{ }; ///< Start time of the current win animation
+
+		static seconds _winning_blink_duration;                    ///< Total time the winning highlight blinks
+		static milliseconds _winning_blink_phase;                  ///< Duration of each visible or hidden blink phase
 	};
 } // namespace roulette
 

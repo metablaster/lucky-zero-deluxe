@@ -58,7 +58,13 @@ namespace roulette {
 		inline static constexpr int chip_count = 5;                  ///< Count of chip denominations
 		inline static constexpr float chip_scale = 0.85F;            ///< Scale factor for chip display size relative to the table cell
 		inline static constexpr float default_spacing = 16.0F;       ///< Gap between neighboring chips, in pixels
+
+		inline static constexpr float min_drop_speed = 50.0F;        ///< Minimum speed when drifting to a wager, in pixels per second
+		inline static constexpr float max_drop_speed = 3000.0F;      ///< Maximum speed when drifting to a wager, in pixels per second
 		inline static constexpr float default_drop_speed = 250.0F;   ///< Default speed when drifting to a wager, in pixels per second
+
+		inline static constexpr float min_return_speed = 50.0F;      ///< Minimum speed when returning to the palette, in pixels per second
+		inline static constexpr float max_return_speed = 3000.0F;    ///< Maximum speed when returning to the palette, in pixels per second
 		inline static constexpr float default_return_speed = 500.0F; ///< Default speed when returning to the palette, in pixels per second
 
 		/** @brief Default constructor is disabled */
@@ -149,14 +155,10 @@ namespace roulette {
 		 */
 		[[nodiscard]] static std::size_t ChipIndexToValue(std::size_t index);
 
-		/**
-		 * @brief Play sound when chip is placed
-		 */
+		/** @brief Play sound when chip is placed */
 		void PlayChipPlaced();
 
-		/**
-		 * @brief Play sound when chip are won
-		 */
+		/** @brief Play sound when chips are won */
 		void PlayChipsWin();
 
 		/**
@@ -225,11 +227,11 @@ namespace roulette {
 			_return_speed = speed;
 		}
 
-		float& GetDropSpeed() noexcept {
+		float GetDropSpeed() const noexcept {
 			return _drop_speed;
 		}
 
-		float& GetReturnSpeed() noexcept {
+		float GetReturnSpeed() const noexcept {
 			return _return_speed;
 		}
 
@@ -268,7 +270,7 @@ namespace roulette {
 		};
 
 		ma_engine& _audio_engine;
-		BetValidateCallback _bet_validator;
+		BetValidateCallback BetValidator;
 
 		float _spacing = default_spacing;                           ///< Horizontal gap between adjacent palette chips, in pixels
 		float _drop_speed = default_drop_speed;                     ///< Drift speed toward wager spots, in pixels per second

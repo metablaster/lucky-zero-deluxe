@@ -146,10 +146,6 @@ namespace roulette {
 
 		if (ImGui::BeginMainMenuBar()) {
 			if (ImGui::BeginMenu("File")) {
-				if (ImGui::MenuItem("Spin", nullptr, false,
-						_game.GetTableLayout().GetTotalChipsPlaced() > 0 && !wheel.IsSpinning())) {
-					_game.SpinWheel();
-				}
 				if (ImGui::MenuItem("Close")) {
 					_window.RequestClose();
 				}
@@ -159,6 +155,26 @@ namespace roulette {
 			if (ImGui::BeginMenu("View")) {
 				if (ImGui::MenuItem("Bankroll", nullptr, false)) {
 					_show_bankroll_window = true;
+				}
+				if (ImGui::MenuItem("Controls", nullptr, false)) {
+					_show_controlls_window = true;
+				}
+				ImGui::EndMenu();
+			}
+
+			if (ImGui::BeginMenu("Game")) {
+				if (ImGui::MenuItem("Spin", nullptr, false,
+						_game.GetTableLayout().GetTotalChipsPlaced() > 0 && !wheel.IsSpinning())) {
+					_game.SpinWheel();
+				}
+				if (ImGui::MenuItem("Undo", nullptr, false, false)) {
+					_game.UndoBet();
+				}
+				if (ImGui::MenuItem("Redo", nullptr, false, false)) {
+					_game.RedoBet();
+				}
+				if (ImGui::MenuItem("Clear", nullptr, false, false)) {
+					_game.ClearChipBets();
 				}
 				ImGui::EndMenu();
 			}
@@ -331,33 +347,36 @@ namespace roulette {
 			const ImVec2 button_size(button_width, button_height);
 
 			const bool disabled = false;
+			const auto chips_placed = _game.GetTableLayout().GetTotalChipsPlaced();
+			const WheelController& wheel = _game.GetWheelController();
 
 			if (ColoredButton("Spin", button_size,
 					ImVec4(0.15F, 0.60F, 0.20F, 1.0F),
 					ImVec4(0.25F, 0.75F, 0.30F, 1.0F),
-					ImVec4(0.10F, 0.45F, 0.14F, 1.0F), disabled)) {
-				// TODO: spin action
+					ImVec4(0.10F, 0.45F, 0.14F, 1.0F),
+					chips_placed > 0 && !wheel.IsSpinning())) {
+				_game.SpinWheel();
 			}
 			ImGui::SameLine();
 			if (ColoredButton("Undo", button_size,
 					ImVec4(0.15F, 0.35F, 0.80F, 1.0F),
 					ImVec4(0.25F, 0.45F, 0.95F, 1.0F),
 					ImVec4(0.10F, 0.25F, 0.60F, 1.0F), disabled)) {
-				// TODO: undo action
+				_game.UndoBet();
 			}
 			ImGui::SameLine();
 			if (ColoredButton("Redo", button_size,
 					ImVec4(0.15F, 0.35F, 0.80F, 1.0F),
 					ImVec4(0.25F, 0.45F, 0.95F, 1.0F),
 					ImVec4(0.10F, 0.25F, 0.60F, 1.0F), disabled)) {
-				// TODO: redo action
+				_game.RedoBet();
 			}
 			ImGui::SameLine();
 			if (ColoredButton("Clear", button_size,
 					ImVec4(0.80F, 0.15F, 0.15F, 1.0F),
 					ImVec4(0.95F, 0.25F, 0.25F, 1.0F),
 					ImVec4(0.60F, 0.10F, 0.10F, 1.0F), disabled)) {
-				// TODO: clear action
+				_game.ClearChipBets();
 			}
 		}
 		ImGui::End();
@@ -383,14 +402,22 @@ namespace roulette {
 				ImGui::TextUnformatted("Drop speed");
 				ImGui::TableNextColumn();
 				ImGui::SetNextItemWidth(-1.0F);
-				ImGui::SliderFloat("##DropSpeed", &chip_layout.GetDropSpeed(), 50.0F, 3000.0F, "%.0f");
+
+				float drop_speed = chip_layout.GetDropSpeed();
+				if (ImGui::SliderFloat("##DropSpeed", &drop_speed, ChipLayout::min_drop_speed, ChipLayout::max_drop_speed, "%.0f")) {
+					chip_layout.SetDropSpeed(drop_speed);
+				}
 
 				ImGui::TableNextRow();
 				ImGui::TableNextColumn();
 				ImGui::TextUnformatted("Return speed");
 				ImGui::TableNextColumn();
 				ImGui::SetNextItemWidth(-1.0F);
-				ImGui::SliderFloat("##ReturnSpeed", &chip_layout.GetReturnSpeed(), 50.0F, 3000.0F, "%.0f");
+
+				float return_speed = chip_layout.GetReturnSpeed();
+				if (ImGui::SliderFloat("##ReturnSpeed", &return_speed, ChipLayout::min_return_speed, ChipLayout::max_return_speed, "%.0f")) {
+					chip_layout.SetReturnSpeed(return_speed);
+				}
 
 				ImGui::EndTable();
 			}
@@ -413,12 +440,8 @@ namespace roulette {
 
 		ImGui::SetNextWindowPos(window_center, ImGuiCond_FirstUseEver, ImVec2(0.5F, 0.5F));
 		ImGui::SetNextWindowSize(ImVec2(450.0F, 125.0F), ImGuiCond_FirstUseEver);
-		if (ImGui::Begin("Table cell blink animation", &_show_table_animations_window)) {
-			auto& blink_duration = TableCell::winning_blink_duration;
-			auto& phase_duration = TableCell::winning_blink_phase;
-			int total_seconds = static_cast<int>(blink_duration.count());
-			int phase_milliseconds = static_cast<int>(phase_duration.count());
 
+		if (ImGui::Begin("Table cell winning blink animation", &_show_table_animations_window)) {
 			if (ImGui::BeginTable("SettingsTable", 2, ImGuiTableFlags_SizingStretchProp)) {
 				ImGui::TableSetupColumn("Setting", ImGuiTableColumnFlags_WidthFixed);
 				ImGui::TableSetupColumn("Value", ImGuiTableColumnFlags_WidthStretch);
@@ -429,8 +452,13 @@ namespace roulette {
 				ImGui::TextUnformatted("Blink duration");
 				ImGui::TableNextColumn();
 				ImGui::SetNextItemWidth(-1.0F);
-				if (ImGui::SliderInt("Blink duration", &total_seconds, 1, 10, "%d s")) {
-					blink_duration = std::chrono::seconds{ total_seconds };
+
+				auto blink_duration = TableCell::GetWinningBlinkDuration();
+				int total_seconds = static_cast<int>(blink_duration.count());
+				if (ImGui::SliderInt("Blink duration", &total_seconds,
+					static_cast<int>(TableCell::min_winning_blink_duration.count()),
+					static_cast<int>(TableCell::max_winning_blink_duration.count()), "%d s")) {
+					TableCell::SetWinningBlinkDuration(TableCell::seconds{ total_seconds });
 				}
 
 				ImGui::TableNextRow();
@@ -438,8 +466,13 @@ namespace roulette {
 				ImGui::TextUnformatted("Blink phase");
 				ImGui::TableNextColumn();
 				ImGui::SetNextItemWidth(-1.0F);
-				if (ImGui::SliderInt("Blink phase", &phase_milliseconds, 50, 1'000, "%d ms")) {
-					phase_duration = std::chrono::milliseconds{ phase_milliseconds };
+
+				auto phase_duration = TableCell::GetWinningBlinkPhase();
+				int phase_milliseconds = static_cast<int>(phase_duration.count());
+				if (ImGui::SliderInt("Blink phase", &phase_milliseconds,
+					static_cast<int>(TableCell::min_winning_blink_phase.count()),
+					static_cast<int>(TableCell::max_winning_blink_phase.count()), "%d ms")) {
+					TableCell::SetWinningBlinkPhase(TableCell::milliseconds{ phase_milliseconds });
 				}
 
 				ImGui::EndTable();
@@ -449,8 +482,8 @@ namespace roulette {
 			}
 			ImGui::SameLine();
 			if (ImGui::Button("Default")) {
-				TableCell::winning_blink_duration = TableCell::default_winning_blink_duration;
-				TableCell::winning_blink_phase = TableCell::default_winning_blink_phase;
+				TableCell::SetWinningBlinkDuration(TableCell::default_winning_blink_duration);
+				TableCell::SetWinningBlinkPhase(TableCell::default_winning_blink_phase);
 			}
 		}
 		ImGui::End();

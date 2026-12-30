@@ -21,8 +21,8 @@
 #include <variant>       // std::get, std::get_if
 
 namespace roulette {
-	std::chrono::seconds TableCell::winning_blink_duration = TableCell::default_winning_blink_duration;
-	std::chrono::milliseconds TableCell::winning_blink_phase = TableCell::default_winning_blink_phase;
+	TableCell::seconds TableCell::_winning_blink_duration = TableCell::default_winning_blink_duration;
+	TableCell::milliseconds TableCell::_winning_blink_phase = TableCell::default_winning_blink_phase;
 
 	TableCell::TableCell(CellId id, CellColor color, Rect bounds) :
 		_id(std::move(id)),
@@ -77,7 +77,7 @@ namespace roulette {
 	bool TableCell::IsWinningAnimationComplete() const noexcept {
 		return _winning &&
 			   std::chrono::steady_clock::now() -
-			   _winning_started >= winning_blink_duration;
+			   _winning_started >= _winning_blink_duration;
 	}
 
 	bool TableCell::HitTest(float mouse_x, float mouse_y) const noexcept {
@@ -118,11 +118,11 @@ namespace roulette {
 
 		if (_winning) {
 			const auto elapsed = std::chrono::steady_clock::now() - _winning_started;
-			if (elapsed < winning_blink_duration) {
+			if (elapsed < _winning_blink_duration) {
 				const auto elapsed_ms =
 					std::chrono::duration_cast<std::chrono::milliseconds>(elapsed).count();
 
-				if ((elapsed_ms / winning_blink_phase.count()) % 2 != 0) {
+				if ((elapsed_ms / _winning_blink_phase.count()) % 2 != 0) {
 					inst.flags |= std::to_underlying(CellFlags::Winning);
 				}
 			}

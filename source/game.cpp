@@ -122,9 +122,9 @@ namespace roulette {
 		_chip_layout->AdvanceDrifts(drift_time, extent, _wager_bounds);
 
 		if (_spin_result && _winning_highlight_active && _table_layout.IsWinningHighlightComplete()) {
-			long balance_change = _chip_layout->ResolveWinningBets(_model,
-				*_spin_result, bet_spots, _chip_display_height, extent, drift_time,
-				_dragged_placed_chip_index, _dragged_chip_bounds);
+			long balance_change = _chip_layout->ResolveWinningBets(
+				_model, *_spin_result, bet_spots, _chip_display_height,
+				extent, drift_time, _dragged_placed_chip_index, _dragged_chip_bounds);
 
 			_dragged_chip_index.reset();
 			_dragged_placed_chip_index.reset();
@@ -236,6 +236,19 @@ namespace roulette {
 		_dragged_chip_bounds = { };
 		_sprite_controller.Reset();
 		_table_layout.SetHoveredBet(std::nullopt);
+	}
+
+	void Game::UndoBet() {
+		// TODO: Implement undo bet
+	}
+
+	void Game::RedoBet() {
+		// TODO: Implement undo bet
+	}
+
+	bool Game::Rebet() {
+		// TODO: Implement undo bet
+		return false;
 	}
 
 	bool Game::ValidateBet(std::size_t chip_index, std::size_t bet_index, bool placed) {
