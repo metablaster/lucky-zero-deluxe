@@ -19,7 +19,7 @@
 #include "TableCell.hpp"        // Rect
 #include "TableLayout.hpp"      // BetSpot
 #include "VulkanContext.hpp"    // VulkanContext
-#include "chip.hpp"             // Bet
+#include "bet.hpp"              // Bet
 #include "sprite.hpp"           // Sprite
 #include "texture.hpp"          // Texture
 

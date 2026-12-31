@@ -113,6 +113,25 @@ namespace roulette {
 		return payout;
 	}
 
+	GameModel::BetSpotId GameModel::GetBetSpotId(const std::bitset<38>& pockets) {
+		// Every BetSpot covers unique set of pockets
+		return pockets.to_ullong();
+	}
+
+	void GameModel::MapIdsToBetSpots(const std::vector<BetSpot>& bet_spots) {
+		if (bet_spots.empty()) {
+			throw std::invalid_argument("Bet spots are empty");
+		}
+
+		if (!_chips_by_spot.empty()) {
+			throw std::logic_error("Attempt to map ID's to bet spots on non empty container");
+		}
+
+		for (const auto& spot : bet_spots) {
+			_chips_by_spot.emplace(GetBetSpotId(spot.pockets), 0);
+		}
+	}
+
 	void GameModel::AddChipsToSpot(const BetSpot& spot, std::size_t amount) {
 		_chips_by_spot.at(GetBetSpotId(spot.pockets)) += amount;
 	}
@@ -151,12 +170,16 @@ namespace roulette {
 		std::ranges::fill(_chips_by_spot | std::views::values, 0);
 	}
 
-	void GameModel::PlaceChip(Bet chip) {
-		_placed_chips.push_back(chip);
+	void GameModel::PlaceChip(const Bet& bet) {
+		_placed_chips.push_back(bet);
+		_undo.push_back({ BetAction::Place, bet });
+		_redo.clear();
 	}
 
-	void GameModel::RemoveChip(std::size_t chip_id) {
+	void GameModel::RemoveChip(const Bet& bet, std::size_t chip_id) {
 		_placed_chips.erase(_placed_chips.begin() + static_cast<std::ptrdiff_t>(chip_id));
+		_undo.push_back({ BetAction::Remove, bet });
+		_redo.clear();
 	}
 
 	void GameModel::ClearPlacedChips() noexcept {
@@ -165,5 +188,25 @@ namespace roulette {
 
 	std::size_t GameModel::GetPlacedChipIndex(std::size_t chip_index) const {
 		return _placed_chips.at(chip_index).index;
+	}
+
+	GameModel::BetCommand GameModel::Undo() {
+		if (_undo.empty())
+			throw std::logic_error("Need to test for undo first");
+
+		BetCommand cmd = _undo.back();
+		_undo.pop_back();
+		_redo.push_back(cmd);
+		return cmd;
+	}
+
+	GameModel::BetCommand GameModel::Redo() {
+		if (_redo.empty())
+			throw std::logic_error("Need to test for redo first");
+
+		BetCommand cmd = _redo.back();
+		_redo.pop_back();
+		_undo.push_back(cmd);
+		return cmd;
 	}
 } // namespace roulette

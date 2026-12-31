@@ -95,11 +95,6 @@ namespace roulette {
 		}
 	} // namespace
 
-	BetSpotId GetBetSpotId(const std::bitset<38>& pockets) {
-		// Every BetSpot covers unique set of pockets
-		return pockets.to_ullong();
-	}
-
 	TableLayout::TableLayout(LayoutConfig config) :
 		_config(config) {
 		BuildCells();
@@ -473,18 +468,6 @@ namespace roulette {
 				return true;
 			default:
 				return false;
-		}
-	}
-
-	void TableLayout::MapIdsToBetSpots(std::unordered_map<BetSpotId, std::size_t>& map) {
-		if (!map.empty()) {
-			throw std::logic_error("Attempt to map ID's to bet spots on non empty container");
-		}
-
-		Rebuild(_window_width, _window_height);
-
-		for (const auto& spot : _bet_spots) {
-			map.emplace(GetBetSpotId(spot.pockets), 0);
 		}
 	}
 

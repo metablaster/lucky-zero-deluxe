@@ -70,7 +70,6 @@
 #include <set>              // VulkanContext.cpp (std::set)
 #include <source_location>  // log.cpp
 #include <sstream>          // log.cpp
-// #include <stack>            // game.hpp (std::stack)
 #include <stdexcept>        // pipeline.cpp
 #include <string>           // log.cpp (std::string)
 #include <string_view>      // FontRenderer.hpp (std::string_view)

@@ -11,11 +11,11 @@
  * @brief Chip data defintions
  */
 
-#include "pch.hpp"  // Precompiled header
+#include "pch.hpp" // Precompiled header
 
-#include "chip.hpp" // Main header
+#include "bet.hpp" // Main header
 
-#include <utility>  // std::to_underlying
+#include <utility> // std::to_underlying
 
 namespace roulette {
 	std::size_t ChipIndexToValue(std::size_t index) {

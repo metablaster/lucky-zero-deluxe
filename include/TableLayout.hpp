@@ -64,19 +64,6 @@ namespace roulette {
 		std::optional<OutsideBetCell> display_cell; ///< Associated visible non-number cell, if any
 	};
 
-	/** @brief Unique ID corresponding to a BetSpot */
-	using BetSpotId = std::uint64_t;
-
-	/**
-	 * @brief Get the BetSpot unique Id
-	 *
-	 * This ID survives table rebuilds
-	 *
-	 * @param pockets BetSpot::pockets
-	 * @return BetSpotId
-	 */
-	[[nodiscard]] BetSpotId GetBetSpotId(const std::bitset<38>& pockets);
-
 	/**
 	 * @brief Arranges roulette pockets and outside bets cells on the table
 	 *
@@ -185,14 +172,6 @@ namespace roulette {
 		 * @return true if the number is red, false if it is black or a green pocket
 		 */
 		[[nodiscard]] static bool IsRed(int number) noexcept;
-
-		/**
-		 * @brief Map unique BetSpotId to every BetSpot
-		 *
-		 * The map is independed of BetSpot instances.
-		 * Must remap when table layout changes.
-		 */
-		void MapIdsToBetSpots(std::unordered_map<BetSpotId, std::size_t>& map);
 
 		/**
 		 * @brief Gets the current layout settings

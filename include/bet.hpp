@@ -7,14 +7,13 @@
  */
 
 /**
- * @file chip.hpp
- * @brief Chip data declarations
+ * @file bet.hpp
+ * @brief Chip and Bet data declarations
  */
 
-#ifndef CHIP_HPP
-#define CHIP_HPP
+#ifndef BET_HPP
+#define BET_HPP
 
-#include <cstddef> // std::size_t
 #include <cstdint> // std::size_t
 
 namespace roulette {
@@ -41,4 +40,4 @@ namespace roulette {
 	[[nodiscard]] std::size_t ChipIndexToValue(std::size_t index);
 } // namespace roulette
 
-#endif // CHIP_HPP
+#endif // BET_HPP

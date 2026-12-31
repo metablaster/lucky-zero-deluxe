@@ -16,7 +16,6 @@
 #include "ChipLayout.hpp" // Main header
 
 #include "GameModel.hpp"  // GameModel
-#include "chip.hpp"       // Bet
 
 #include <algorithm>      // std::clamp, std::max
 #include <cmath>          // std::hypot, std::isfinite

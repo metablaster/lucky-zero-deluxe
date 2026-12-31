@@ -15,8 +15,7 @@
 #define GAME_MODEL_HPP
 
 #include "TableLayout.hpp" // BetType
-#include "chip.hpp"        // Bet
-// #include "game.hpp"        // friend
+#include "bet.hpp"         // Bet
 
 #include <cstddef>         // std::size_t
 #include <unordered_map>   // std::unordered_map
@@ -77,6 +76,27 @@ namespace roulette {
 		 */
 		[[nodiscard]] std::size_t CalculatePayout(BetType bet, std::size_t amount) const;
 
+		/** @brief Unique ID corresponding to a BetSpot */
+		using BetSpotId = std::uint64_t;
+
+		/**
+		 * @brief Get the BetSpot unique Id
+		 *
+		 * This ID survives table rebuilds
+		 *
+		 * @param pockets BetSpot::pockets
+		 * @return BetSpotId
+		 */
+		[[nodiscard]] BetSpotId GetBetSpotId(const std::bitset<38>& pockets);
+
+		/**
+		 * @brief Map unique BetSpotId to every BetSpot
+		 *
+		 * The map is independed of BetSpot instances.
+		 * Must remap when table layout changes.
+		 */
+		void MapIdsToBetSpots(const std::vector<BetSpot>& bet_spots);
+
 		/**
 		 * @brief Add chips bet spot
 		 *
@@ -114,9 +134,9 @@ namespace roulette {
 		 */
 		void ClearChipsBySpot();
 
-		void PlaceChip(Bet chip);
+		void PlaceChip(const Bet& bet);
 
-		void RemoveChip(std::size_t chip_id);
+		void RemoveChip(const Bet& bet, std::size_t chip_id);
 
 		void ClearPlacedChips() noexcept;
 
@@ -159,6 +179,35 @@ namespace roulette {
 			return _chips_by_spot;
 		}
 
+		[[nodiscard]] bool CanUndo() const noexcept {
+			return _undo.size() > 0;
+		}
+
+		[[nodiscard]] bool CanRedo() const noexcept {
+			return _redo.size() > 0;
+		}
+
+		void ClearUndo() noexcept {
+			_undo.clear();
+		}
+
+		void ClearRedo() noexcept {
+			_redo.clear();
+		}
+
+		enum class BetAction {
+			Place,
+			Remove
+		};
+
+		struct BetCommand {
+			BetAction action;
+			Bet bet;
+		};
+
+		BetCommand Undo();
+		BetCommand Redo();
+
 	private:
 		static constexpr std::size_t _max_buy_in = 5'000;          ///< Maximum buy-in
 		static constexpr std::size_t _table_min = 1;               ///< Table wide minimum bet (needs to be lowest denomination chip)
@@ -170,6 +219,8 @@ namespace roulette {
 
 		std::vector<Bet> _placed_chips;                            ///< Chips that have reached wager spots
 		std::unordered_map<BetSpotId, std::size_t> _chips_by_spot; ///< Keeps track of total chips placed per bet spot on table
+		std::vector<BetCommand> _undo;                             ///< Undo history, bets available to undo
+		std::vector<BetCommand> _redo;                             ///< Redo history, bets available to redo
 	};
 } // namespace roulette
 

@@ -15,7 +15,7 @@
 #include "pch.hpp"            // Precompiled header
 
 #include "VulkanRenderer.hpp" // VulkanRenderer
-#include "chip.hpp"           // Bet
+#include "bet.hpp"            // Bet
 #include "game.hpp"           // Main header
 #include "window.hpp"         // Window
 
@@ -72,7 +72,8 @@ namespace roulette {
 			std::bind(&Game::OnPlaceRequested, this, std::placeholders::_1, std::placeholders::_2),
 			std::bind(&Game::OnRemoveRequested, this, std::placeholders::_1, std::placeholders::_2, std::placeholders::_3));
 
-		_table_layout.MapIdsToBetSpots(_model.GetChipsBySpot());
+		_table_layout.Rebuild(0, 0); // TODO: It works, but is it correct?
+		_model.MapIdsToBetSpots(_table_layout.GetBetSpots());
 	}
 
 	bool Game::IsSpinEnabled() const noexcept {
@@ -80,11 +81,11 @@ namespace roulette {
 	}
 
 	bool Game::IsUndoEnabled() const noexcept {
-		return IsSpinEnabled();
+		return _model.CanUndo() && !_wheel_controller->IsSpinning();
 	}
 
 	bool Game::IsRedoEnabled() const noexcept {
-		return !_wheel_controller->IsSpinning();
+		return _model.CanRedo() && !_wheel_controller->IsSpinning();
 	}
 
 	bool Game::IsClearEnabled() const noexcept {
@@ -117,18 +118,38 @@ namespace roulette {
 		_dragged_chip_bounds = { };
 		_sprite_controller.Reset(glfwGetMouseButton(_window.GetHandle(), GLFW_MOUSE_BUTTON_LEFT) == GLFW_PRESS);
 		_table_layout.SetHoveredBet(std::nullopt);
+		_model.ClearUndo();
+		_model.ClearRedo();
 	}
 
 	void Game::UndoBet() {
-		// TODO: Implement undo bet
+		if (_model.CanUndo()) {
+			// TODO: Implement undo bet
+			GameModel::BetCommand cmd = _model.Undo();
+
+			if (cmd.action == GameModel::BetAction::Place) {
+				// Remove the chip
+			} else {
+				// Place the chip again
+			}
+		}
 	}
 
 	void Game::RedoBet() {
-		// TODO: Implement undo bet
+		if (_model.CanRedo()) {
+			// TODO: Implement redo bet
+			GameModel::BetCommand cmd = _model.Redo();
+
+			if (cmd.action == GameModel::BetAction::Place) {
+				// remove the chip?
+			} else {
+				// place the chip again
+			}
+		}
 	}
 
 	bool Game::Rebet() {
-		// TODO: Implement undo bet
+		// TODO: Implement re-bet
 		return false;
 	}
 
@@ -214,7 +235,7 @@ namespace roulette {
 
 		_model.UpdateBankroll(value);
 		_model.RemoveChipsFromSpot(spot, value);
-		_model.RemoveChip(chip_id);
+		_model.RemoveChip({ chip_index, bet_index }, chip_id);
 
 #ifdef ROULETTE_DEBUG
 		std::cout << "Chip " << std::to_string(value) << " removed" << std::endl;
@@ -352,7 +373,7 @@ namespace roulette {
 			ClearBets(); // Clear bets before variables reset
 
 			// Wager spots are no longer valid
-			_table_layout.MapIdsToBetSpots(_model.GetChipsBySpot());
+			_model.MapIdsToBetSpots(_table_layout.GetBetSpots());
 
 			WheelLayout layout = _wheel_controller->GetLayout();
 			if ((config.double_zero && layout == WheelLayout::European) ||
@@ -364,6 +385,8 @@ namespace roulette {
 				_wheel_controller->SetWheel(std::move(definition));
 			}
 
+			_model.ClearUndo();
+			_model.ClearRedo();
 			ResetInteractionAndAnimations();
 		}
 	}
@@ -386,9 +409,11 @@ namespace roulette {
 			ClearBets(); // Clear bets before variables reset
 
 			// Wager spots are no longer valid
-			_table_layout.MapIdsToBetSpots(_model.GetChipsBySpot());
+			_model.MapIdsToBetSpots(_table_layout.GetBetSpots());
 		}
 
+		_model.ClearUndo();
+		_model.ClearRedo();
 		ResetInteractionAndAnimations();
 	}
 
