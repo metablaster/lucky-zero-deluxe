@@ -147,9 +147,9 @@ namespace roulette {
 				if (ImGui::MenuItem("Close")) {
 					_window.RequestClose();
 				}
-				if (ImGui::MenuItem("Save")) {
+				if (ImGui::MenuItem("Save", nullptr, false, false)) {
 				}
-				if (ImGui::MenuItem("Load")) {
+				if (ImGui::MenuItem("Load", nullptr, false, false)) {
 				}
 				ImGui::EndMenu();
 			}
@@ -160,6 +160,14 @@ namespace roulette {
 				}
 				if (ImGui::MenuItem("Controls", nullptr, false)) {
 					_show_controlls_window = true;
+				}
+				bool is_full_screen = _window.IsFullScreen();
+				if (ImGui::MenuItem("Full screen", nullptr, &is_full_screen)) {
+					if (_window.IsFullScreen()) {
+						_window.ExitFullScreen(_window.GetHandle());
+					} else {
+						_window.EnterFullScreen();
+					}
 				}
 				ImGui::EndMenu();
 			}

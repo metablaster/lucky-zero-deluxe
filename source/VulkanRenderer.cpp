@@ -154,13 +154,17 @@ namespace roulette {
 	}
 
 	void VulkanRenderer::Destroy() {
-		VkDevice device = _context->GetDevice();
+		VkDevice device = VK_NULL_HANDLE;
 
-		// Must call vkDeviceWaitIdle to flush any pending operations before destroying resources
-		const VkResult result = vkDeviceWaitIdle(device);
-		if (result != VK_SUCCESS) {
-			std::cerr << "Failed to wait for device idle " << string_VkResult(result)
-					  << " " << std::source_location::current().function_name() << std::endl;
+		if (_context.has_value()) {
+			device = _context->GetDevice();
+
+			// Must call vkDeviceWaitIdle to flush any pending operations before destroying resources
+			const VkResult result = vkDeviceWaitIdle(device);
+			if (result != VK_SUCCESS) {
+				std::cerr << "Failed to wait for device idle " << string_VkResult(result)
+						  << " " << std::source_location::current().function_name() << std::endl;
+			}
 		}
 
 		// Reverse dependency order
@@ -175,7 +179,7 @@ namespace roulette {
 		_frame_renderer.reset();
 
 		// Pool destruction destroys all VkDescriptorSet's so it goes first
-		if (_descriptor_pool != VK_NULL_HANDLE) {
+		if (device != VK_NULL_HANDLE && _descriptor_pool != VK_NULL_HANDLE) {
 			vkDestroyDescriptorPool(device, _descriptor_pool, nullptr);
 			_descriptor_pool = VK_NULL_HANDLE;
 		}

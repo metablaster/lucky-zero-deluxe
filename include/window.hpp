@@ -80,6 +80,14 @@ namespace roulette {
 
 		void RequestClose() noexcept;
 
+		void EnterFullScreen();
+
+		static void ExitFullScreen(GLFWwindow* window);
+
+		[[nodiscard]] bool IsFullScreen() const noexcept {
+			return _is_full_screen;
+		}
+
 		/** @brief Returns underlaying GLFW window handle */
 		[[nodiscard]] GLFWwindow* GetHandle() const noexcept {
 			return _window;
@@ -94,6 +102,8 @@ namespace roulette {
 		/** @brief GLFW error callback */
 		static void glfwErrorCallback(int code, const char* description);
 
+		static void KeyCallback(GLFWwindow* window, int key, int scancode, int action, int mods);
+
 		/** @brief Releases owned resources in reverse dependency order, safe to call more than once */
 		void Destroy() noexcept;
 
@@ -104,6 +114,11 @@ namespace roulette {
 	private:
 		GLFWwindow* _window = nullptr;     ///< Window the swapchain presents to
 		bool _framebuffer_resized = false; ///< Whether the window was resized
+		int saved_x = 0;                   ///< Window X position to restore from full screen
+		int saved_y = 0;                   ///< Window Y position to restore from full screen
+		int saved_width = 0;               ///< Window width to restore from full screen
+		int saved_height = 0;              ///< Window heigh to restore from full screen
+		bool _is_full_screen = false;      ///< Status whether window is in full screen
 	};
 } // namespace roulette
 

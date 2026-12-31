@@ -64,6 +64,8 @@ namespace roulette {
 			min_width, min_height, // minimum width, height
 			GLFW_DONT_CARE,        // maximum width (no limit)
 			GLFW_DONT_CARE);       // maximum height (no limit)
+
+		glfwSetKeyCallback(_window, Window::KeyCallback);
 	}
 
 	Window::~Window() {
@@ -72,7 +74,7 @@ namespace roulette {
 
 	bool Window::SetWindowIcon(const std::string& path) {
 		int img_width, img_height, channels;
-		unsigned char* pixels = stbi_load(path.c_str(), &img_width, &img_height, &channels, 4); // Force RGBA
+		stbi_uc* pixels = stbi_load(path.c_str(), &img_width, &img_height, &channels, 4); // Force RGBA
 
 		if (pixels == nullptr) {
 			std::cerr << "Failed to load window icon: " << stbi_failure_reason() << std::endl;
@@ -118,6 +120,31 @@ namespace roulette {
 	void Window::glfwErrorCallback(int code, const char* description) {
 		// Can't throw exception in C callback
 		std::cerr << "GLFW error " << code << ": " << description << std::endl;
+	}
+
+	void Window::KeyCallback(GLFWwindow* window, int key, [[maybe_unused]] int scancode, int action, [[maybe_unused]] int mods) {
+		if (key == GLFW_KEY_ESCAPE && action == GLFW_PRESS) {
+			Window::ExitFullScreen(window);
+		}
+	}
+
+	void Window::EnterFullScreen() {
+		// Save old position and size before entering fullscreen
+		glfwGetWindowPos(_window, &saved_x, &saved_y);
+		glfwGetWindowSize(_window, &saved_width, &saved_height);
+
+		GLFWmonitor* monitor = glfwGetPrimaryMonitor();
+		const GLFWvidmode* mode = glfwGetVideoMode(monitor);
+		glfwSetWindowMonitor(_window, monitor, 0, 0, mode->width, mode->height, mode->refreshRate);
+
+		_is_full_screen = true;
+	}
+
+	void Window::ExitFullScreen(GLFWwindow* window) {
+		auto* self = static_cast<Window*>(glfwGetWindowUserPointer(window));
+		glfwSetWindowMonitor(self->_window, nullptr, self->saved_x, self->saved_y, self->saved_width, self->saved_height, GLFW_DONT_CARE);
+
+		self->_is_full_screen = false;
 	}
 
 	void Window::Destroy() noexcept {

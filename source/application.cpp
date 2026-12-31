@@ -76,12 +76,14 @@ namespace roulette {
 	}
 
 	void Application::Destroy() {
-		// Must call vkDeviceWaitIdle to flush any pending operations before destroying resources
-		// Handling here in case of missed check caused by exceptions
-		const VkResult result = vkDeviceWaitIdle(_vulkan_renderer->GetContext().GetDevice());
-		if (result != VK_SUCCESS) {
-			std::cerr << "Failed to wait for device idle " << string_VkResult(result)
-					  << " " << std::source_location::current().function_name() << std::endl;
+		if (_vulkan_renderer) {
+			// Must call vkDeviceWaitIdle to flush any pending operations before destroying resources
+			// Handling here in case of missed check caused by exceptions
+			const VkResult result = vkDeviceWaitIdle(_vulkan_renderer->GetContext().GetDevice());
+			if (result != VK_SUCCESS) {
+				std::cerr << "Failed to wait for device idle " << string_VkResult(result)
+						  << " " << std::source_location::current().function_name() << std::endl;
+			}
 		}
 
 		_gui_renderer.reset();
