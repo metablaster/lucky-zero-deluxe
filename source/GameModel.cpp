@@ -113,12 +113,50 @@ namespace roulette {
 		return payout;
 	}
 
+	void GameModel::AddChipsToSpot(const BetSpot& spot, std::size_t amount) {
+		_chips_by_spot.at(GetBetSpotId(spot.pockets)) += amount;
+	}
+
+	void GameModel::RemoveChipsFromSpot(const BetSpot& spot, std::size_t amount) {
+		auto& chips = _chips_by_spot.at(GetBetSpotId(spot.pockets));
+
+		if (amount > chips) {
+			throw std::runtime_error("Attempt to remove more chips from bet spot than what a spot currently contains");
+		}
+
+		chips -= amount;
+	}
+
+	std::optional<std::size_t> GameModel::GetChipsPlacedAtSpot(const BetSpot& spot) {
+		const auto id = GetBetSpotId(spot.pockets);
+
+		if (_chips_by_spot.contains(id)) {
+			return _chips_by_spot.at(id);
+		}
+
+		return std::nullopt;
+	}
+
+	std::size_t GameModel::GetTotalChipsPlaced() const noexcept {
+		std::size_t total = 0;
+
+		for (const auto& [id, amount] : _chips_by_spot) {
+			total += amount;
+		}
+
+		return total;
+	}
+
+	void GameModel::ClearChipsBySpot() {
+		std::ranges::fill(_chips_by_spot | std::views::values, 0);
+	}
+
 	void GameModel::PlaceChip(Bet chip) {
 		_placed_chips.push_back(chip);
 	}
 
-	void GameModel::RemoveChip(std::vector<Bet>::const_iterator iter) {
-		_placed_chips.erase(iter);
+	void GameModel::RemoveChip(std::size_t chip_id) {
+		_placed_chips.erase(_placed_chips.begin() + static_cast<std::ptrdiff_t>(chip_id));
 	}
 
 	void GameModel::ClearPlacedChips() noexcept {
@@ -128,5 +166,4 @@ namespace roulette {
 	std::size_t GameModel::GetPlacedChipIndex(std::size_t chip_index) const {
 		return _placed_chips.at(chip_index).index;
 	}
-
 } // namespace roulette

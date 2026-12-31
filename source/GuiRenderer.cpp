@@ -142,12 +142,14 @@ namespace roulette {
 	}
 
 	void GuiRenderer::DrawMainMenuBar() {
-		const WheelController& wheel = _game.GetWheelController();
-
 		if (ImGui::BeginMainMenuBar()) {
 			if (ImGui::BeginMenu("File")) {
 				if (ImGui::MenuItem("Close")) {
 					_window.RequestClose();
+				}
+				if (ImGui::MenuItem("Save")) {
+				}
+				if (ImGui::MenuItem("Load")) {
 				}
 				ImGui::EndMenu();
 			}
@@ -163,38 +165,41 @@ namespace roulette {
 			}
 
 			if (ImGui::BeginMenu("Game")) {
-				if (ImGui::MenuItem("Spin", nullptr, false,
-						_game.GetTableLayout().GetTotalChipsPlaced() > 0 && !wheel.IsSpinning())) {
+				if (ImGui::MenuItem("Spin", nullptr, false, _game.IsSpinEnabled())) {
 					_game.SpinWheel();
 				}
-				if (ImGui::MenuItem("Undo", nullptr, false, false)) {
+				if (ImGui::MenuItem("Undo", nullptr, false, _game.IsUndoEnabled())) {
 					_game.UndoBet();
 				}
-				if (ImGui::MenuItem("Redo", nullptr, false, false)) {
+				if (ImGui::MenuItem("Redo", nullptr, false, _game.IsRedoEnabled())) {
 					_game.RedoBet();
 				}
-				if (ImGui::MenuItem("Clear", nullptr, false, false)) {
-					_game.ClearChipBets();
+				if (ImGui::MenuItem("Clear", nullptr, false, _game.IsClearEnabled())) {
+					_game.ClearBets();
 				}
 				ImGui::EndMenu();
 			}
 
 			if (ImGui::BeginMenu("Settings")) {
 				if (ImGui::BeginMenu("Layout")) {
-					const bool american_layout = _game.GetTableLayout().GetConfig().double_zero;
-					if (ImGui::MenuItem("European", nullptr, !american_layout) && american_layout) {
+					LayoutConfig config = _game.GetTableLayout().GetConfig();
+					const bool american_layout = config.double_zero;
+					if (ImGui::MenuItem("European", nullptr, !american_layout, american_layout)) {
 						_show_wheel_config_window = false;
 						_wheel_config_error.clear();
-						_game.SetWheelDefinition(WheelDefinition::DefaultFor(WheelLayout::European));
+						config.double_zero = false;
+						_game.SetTableLayout(config);
 					}
-					if (ImGui::MenuItem("American", nullptr, american_layout) && !american_layout) {
+					if (ImGui::MenuItem("American", nullptr, american_layout, !american_layout)) {
 						_show_wheel_config_window = false;
 						_wheel_config_error.clear();
-						_game.SetWheelDefinition(WheelDefinition::DefaultFor(WheelLayout::American));
+						config.double_zero = true;
+						_game.SetTableLayout(config);
 					}
 					ImGui::EndMenu();
 				}
 
+				const WheelController& wheel = _game.GetWheelController();
 				const WheelSkin active_skin = wheel.GetSkin();
 				if (_game.GetTableLayout().GetConfig().double_zero) {
 					if (ImGui::BeginMenu("Wheel skin")) {
@@ -309,14 +314,14 @@ namespace roulette {
 	}
 
 	bool GuiRenderer::ColoredButton(const char* label, const ImVec2& size,
-		ImVec4 normal, ImVec4 hovered, ImVec4 active, bool disabled) {
+		ImVec4 normal, ImVec4 hovered, ImVec4 active, bool enabled) {
 		ImGui::PushStyleColor(ImGuiCol_Button, normal);
 		ImGui::PushStyleColor(ImGuiCol_ButtonHovered, hovered);
 		ImGui::PushStyleColor(ImGuiCol_ButtonActive, active);
 		ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(1.0F, 1.0F, 1.0F, 1.0F));
 
 		// Disabled buttons are greyed out and ignore clicks
-		ImGui::BeginDisabled(disabled);
+		ImGui::BeginDisabled(!enabled);
 		const bool clicked = ImGui::Button(label, size);
 		ImGui::EndDisabled();
 
@@ -346,37 +351,36 @@ namespace roulette {
 			const float button_height = avail.y;
 			const ImVec2 button_size(button_width, button_height);
 
-			const bool disabled = false;
-			const auto chips_placed = _game.GetTableLayout().GetTotalChipsPlaced();
-			const WheelController& wheel = _game.GetWheelController();
-
 			if (ColoredButton("Spin", button_size,
 					ImVec4(0.15F, 0.60F, 0.20F, 1.0F),
 					ImVec4(0.25F, 0.75F, 0.30F, 1.0F),
 					ImVec4(0.10F, 0.45F, 0.14F, 1.0F),
-					chips_placed > 0 && !wheel.IsSpinning())) {
+					_game.IsSpinEnabled())) {
 				_game.SpinWheel();
 			}
 			ImGui::SameLine();
 			if (ColoredButton("Undo", button_size,
 					ImVec4(0.15F, 0.35F, 0.80F, 1.0F),
 					ImVec4(0.25F, 0.45F, 0.95F, 1.0F),
-					ImVec4(0.10F, 0.25F, 0.60F, 1.0F), disabled)) {
+					ImVec4(0.10F, 0.25F, 0.60F, 1.0F),
+					_game.IsUndoEnabled())) {
 				_game.UndoBet();
 			}
 			ImGui::SameLine();
 			if (ColoredButton("Redo", button_size,
 					ImVec4(0.15F, 0.35F, 0.80F, 1.0F),
 					ImVec4(0.25F, 0.45F, 0.95F, 1.0F),
-					ImVec4(0.10F, 0.25F, 0.60F, 1.0F), disabled)) {
+					ImVec4(0.10F, 0.25F, 0.60F, 1.0F),
+					_game.IsRedoEnabled())) {
 				_game.RedoBet();
 			}
 			ImGui::SameLine();
 			if (ColoredButton("Clear", button_size,
 					ImVec4(0.80F, 0.15F, 0.15F, 1.0F),
 					ImVec4(0.95F, 0.25F, 0.25F, 1.0F),
-					ImVec4(0.60F, 0.10F, 0.10F, 1.0F), disabled)) {
-				_game.ClearChipBets();
+					ImVec4(0.60F, 0.10F, 0.10F, 1.0F),
+					_game.IsClearEnabled())) {
+				_game.ClearBets();
 			}
 		}
 		ImGui::End();
@@ -456,8 +460,8 @@ namespace roulette {
 				auto blink_duration = TableCell::GetWinningBlinkDuration();
 				int total_seconds = static_cast<int>(blink_duration.count());
 				if (ImGui::SliderInt("Blink duration", &total_seconds,
-					static_cast<int>(TableCell::min_winning_blink_duration.count()),
-					static_cast<int>(TableCell::max_winning_blink_duration.count()), "%d s")) {
+						static_cast<int>(TableCell::min_winning_blink_duration.count()),
+						static_cast<int>(TableCell::max_winning_blink_duration.count()), "%d s")) {
 					TableCell::SetWinningBlinkDuration(TableCell::seconds{ total_seconds });
 				}
 
@@ -470,8 +474,8 @@ namespace roulette {
 				auto phase_duration = TableCell::GetWinningBlinkPhase();
 				int phase_milliseconds = static_cast<int>(phase_duration.count());
 				if (ImGui::SliderInt("Blink phase", &phase_milliseconds,
-					static_cast<int>(TableCell::min_winning_blink_phase.count()),
-					static_cast<int>(TableCell::max_winning_blink_phase.count()), "%d ms")) {
+						static_cast<int>(TableCell::min_winning_blink_phase.count()),
+						static_cast<int>(TableCell::max_winning_blink_phase.count()), "%d ms")) {
 					TableCell::SetWinningBlinkPhase(TableCell::milliseconds{ phase_milliseconds });
 				}
 
@@ -509,6 +513,7 @@ namespace roulette {
 
 		ImGui::SetNextWindowPos(window_center, ImGuiCond_FirstUseEver, ImVec2(0.5F, 0.5F));
 		ImGui::SetNextWindowSize(ImVec2(770.0F, 530.0F), ImGuiCond_FirstUseEver);
+
 		if (ImGui::Begin("Wheel Configuration", &_show_wheel_config_window)) {
 			const auto float_slider_row =
 				[this](const char* label, const char* id, float& value,
@@ -568,16 +573,14 @@ namespace roulette {
 				ImGui::TableNextColumn();
 				ImGui::TextUnformatted("Ball initially visible");
 				ImGui::TableNextColumn();
-				if (ImGui::Checkbox("##BallInitiallyVisible",
-						&_wheel_config_draft.ball_initially_visible)) {
+				if (ImGui::Checkbox("##BallInitiallyVisible", &_wheel_config_draft.ball_initially_visible)) {
 					_wheel_config_error.clear();
 				}
 				ImGui::TableNextRow();
 				ImGui::TableNextColumn();
 				ImGui::TextUnformatted("Reset to start position on apply");
 				ImGui::TableNextColumn();
-				if (ImGui::Checkbox("##ResetToStartPosition",
-						&_wheel_config_draft.reset_to_start_position)) {
+				if (ImGui::Checkbox("##ResetToStartPosition", &_wheel_config_draft.reset_to_start_position)) {
 					_wheel_config_error.clear();
 				}
 				(void) float_slider_row("Ball start radius fraction", "##BallStartRadius",
@@ -598,10 +601,8 @@ namespace roulette {
 					_wheel_config_draft.ball_initial_speed, 0.01F, 50.0F, "%.2f");
 				(void) float_slider_row("Ball deceleration", "##BallDeceleration",
 					_wheel_config_draft.ball_deceleration, 0.01F, 20.0F, "%.2f");
-				direction_slider_row("Rotor direction", "##RotorDirection",
-					_wheel_config_draft.rotor_direction);
-				direction_slider_row("Ball direction", "##BallDirection",
-					_wheel_config_draft.ball_direction);
+				direction_slider_row("Rotor direction", "##RotorDirection", _wheel_config_draft.rotor_direction);
+				direction_slider_row("Ball direction", "##BallDirection", _wheel_config_draft.ball_direction);
 
 				ImGui::TableNextRow();
 				ImGui::TableNextColumn();
@@ -614,8 +615,8 @@ namespace roulette {
 				ImGui::SameLine();
 				ImGui::PushID("##DebugSpinNumber");
 				ImGui::SetNextItemWidth(104.0F);
-				spin_number_changed |= ImGui::InputInt(
-					"##ManualValue", &_wheel_config_draft.debug_spin_number, 0, 0);
+				spin_number_changed |= ImGui::InputInt("##ManualValue",
+					&_wheel_config_draft.debug_spin_number, 0, 0);
 				ImGui::PopID();
 				if (spin_number_changed) {
 					_wheel_config_error.clear();

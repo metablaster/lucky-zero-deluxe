@@ -112,8 +112,8 @@ namespace roulette {
 		}
 	}
 
-	void ChipLayout::StartDrift(std::size_t index, const Rect& start_bounds,
-		const Rect& destination_bounds, std::optional<std::size_t> bet_index,
+	void ChipLayout::StartDrift(std::size_t index, std::optional<std::size_t> bet_index,
+		const Rect& start_bounds, const Rect& destination_bounds,
 		VkExtent2D extent, DriftClock::time_point time_point) {
 		if (index >= _sprites.size()) {
 			throw std::out_of_range("Chip index is outside the palette");
@@ -143,13 +143,12 @@ namespace roulette {
 
 	void ChipLayout::StartPlacedChipDrift(std::size_t chip_index, std::optional<std::size_t> bet_index,
 		const Rect& start_bounds, const Rect& destination_bounds,
-		GameModel& model, VkExtent2D extent, DriftClock::time_point time_point) {
+		const GameModel& model, VkExtent2D extent, DriftClock::time_point time_point) {
 		const auto& chips = model.GetPlacedChips();
 		const Bet chip = chips.at(chip_index);
-		StartDrift(chip.index, start_bounds, destination_bounds, bet_index, extent, time_point);
+		StartDrift(chip.index, bet_index, start_bounds, destination_bounds, extent, time_point);
 		// Remove from the spot the chip came FROM, not the drop target
-		OnRemoveRequested(chip.index, chip.bet_index);
-		model.RemoveChip(chips.begin() + static_cast<std::ptrdiff_t>(chip_index));
+		OnRemoveRequested(chip.index, chip.bet_index, chip_index);
 	}
 
 	void ChipLayout::AdvanceDrifts(
@@ -220,7 +219,7 @@ namespace roulette {
 						spot.hit_bounds.x + spot.hit_bounds.width * 0.5F,
 						spot.hit_bounds.y + spot.hit_bounds.height * 0.5F,
 						display_height);
-			StartDrift(chip.index, start_bounds, sprite.GetDisplayBounds(extent), std::nullopt, extent, time_point);
+			StartDrift(chip.index, std::nullopt, start_bounds, sprite.GetDisplayBounds(extent), extent, time_point);
 		}
 
 		for (auto animation = _drifting_chips.begin(); animation != _drifting_chips.end(); ++animation) {

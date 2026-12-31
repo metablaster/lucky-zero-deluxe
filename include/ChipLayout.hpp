@@ -41,14 +41,14 @@ namespace roulette {
 	 *
 	 * @see Game::ValidateBet
 	 */
-	using BetPlacedCallback = std::function<bool(std::size_t chip_index, std::size_t bet_index)>;
+	using BetPlacedCallback = std::function<bool(std::size_t, std::size_t)>;
 
 	/**
 	 * @brief Call when player removes chips from bet spot
 	 *
 	 * @see Game::ValidateBet
 	 */
-	using BetRemovedCallback = std::function<void(std::size_t chip_index, std::size_t bet_index)>;
+	using BetRemovedCallback = std::function<void(std::size_t, std::size_t, std::size_t)>;
 
 	class ChipLayout {
 	public:
@@ -128,14 +128,15 @@ namespace roulette {
 		/**
 		 * @brief Starts a copy drifting from the drag position to a wager or palette destination
 		 * @param index Palette chip index
+		 * @param bet_index Wager target index, or empty when returning to the palette
 		 * @param start_bounds Bounds of the dragged copy when released
 		 * @param destination_bounds Bounds of the wager target or palette chip
-		 * @param bet_index Wager target index, or empty when returning to the palette
 		 * @param extent Current swapchain extent
 		 * @param time_point Current monotonic time
 		 */
-		void StartDrift(std::size_t index, const Rect& start_bounds, const Rect& destination_bounds,
-			std::optional<std::size_t> bet_index, VkExtent2D extent, DriftClock::time_point time_point);
+		void StartDrift(std::size_t index, std::optional<std::size_t> bet_index,
+			const Rect& start_bounds, const Rect& destination_bounds,
+			VkExtent2D extent, DriftClock::time_point time_point);
 
 		/**
 		 * @brief Animates a placed chip to a new wager or back to the palette
@@ -150,8 +151,8 @@ namespace roulette {
 		 * @param time_point Current monotonic time
 		 */
 		void StartPlacedChipDrift(std::size_t chip_index, std::optional<std::size_t> bet_index,
-			const Rect& start_bounds, const Rect& destination_bounds, GameModel& model,
-			VkExtent2D extent, DriftClock::time_point time_point);
+			const Rect& start_bounds, const Rect& destination_bounds,
+			const GameModel& model, VkExtent2D extent, DriftClock::time_point time_point);
 
 		/**
 		 * @brief Advances drifts and commits copies that reach wager targets

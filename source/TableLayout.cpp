@@ -95,6 +95,11 @@ namespace roulette {
 		}
 	} // namespace
 
+	BetSpotId GetBetSpotId(const std::bitset<38>& pockets) {
+		// Every BetSpot covers unique set of pockets
+		return pockets.to_ullong();
+	}
+
 	TableLayout::TableLayout(LayoutConfig config) :
 		_config(config) {
 		BuildCells();
@@ -227,19 +232,20 @@ namespace roulette {
 		_laid_out = true;
 	}
 
-	void TableLayout::SetConfig(LayoutConfig config) {
+	bool TableLayout::SetConfig(LayoutConfig config) {
+		const bool layout_changed = config.double_zero != _config.double_zero;
 		_config = config;
 
 		// The pocket list depends on double_zero, so rebuild the cell list too
-		BuildCells();
+		if (layout_changed) {
+			BuildCells();
+		}
 
 		if (_laid_out) {
 			Rebuild(_window_width, _window_height);
-
-			// Wager spots are no longer valid
-			ClearChipsBySpot();
-			MapIdsToBetSpots();
 		}
+
+		return layout_changed;
 	}
 
 	std::optional<std::size_t> TableLayout::CellAt(float mouse_x, float mouse_y) const {
@@ -470,52 +476,16 @@ namespace roulette {
 		}
 	}
 
-	void TableLayout::MapIdsToBetSpots() {
-		if (_chips_by_spot.empty()) {
-			Rebuild(_window_width, _window_height);
-
-			for (const auto& spot : _bet_spots) {
-				_chips_by_spot.emplace(GetBetSpotId(spot.pockets), 0);
-			}
-		}
-	}
-
-	void TableLayout::AddChipsToSpot(const BetSpot& spot, std::size_t amount) {
-		_chips_by_spot.at(GetBetSpotId(spot.pockets)) += amount;
-	}
-
-	void TableLayout::RemoveChipsFromSpot(const BetSpot& spot, std::size_t amount) {
-		auto& chips = _chips_by_spot.at(GetBetSpotId(spot.pockets));
-
-		if (amount > chips) {
-			throw std::runtime_error("Attempt to remove more chips from bet spot than what a spot currently contains");
+	void TableLayout::MapIdsToBetSpots(std::unordered_map<BetSpotId, std::size_t>& map) {
+		if (!map.empty()) {
+			throw std::logic_error("Attempt to map ID's to bet spots on non empty container");
 		}
 
-		chips -= amount;
-	}
+		Rebuild(_window_width, _window_height);
 
-	std::optional<std::size_t> TableLayout::GetChipsPlacedAtSpot(const BetSpot& spot) {
-		const auto id = GetBetSpotId(spot.pockets);
-
-		if (_chips_by_spot.contains(id)) {
-			return _chips_by_spot.at(id);
+		for (const auto& spot : _bet_spots) {
+			map.emplace(GetBetSpotId(spot.pockets), 0);
 		}
-
-		return std::nullopt;
-	}
-
-	std::size_t TableLayout::GetTotalChipsPlaced() {
-		std::size_t total = 0;
-
-		for (const auto& [id, amount] : _chips_by_spot) {
-			total += amount;
-		}
-
-		return total;
-	}
-
-	void TableLayout::ClearChipsBySpot() {
-		std::ranges::fill(_chips_by_spot | std::views::values, 0);
 	}
 
 	void TableLayout::BuildCells() {

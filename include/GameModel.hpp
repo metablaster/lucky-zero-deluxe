@@ -16,6 +16,7 @@
 
 #include "TableLayout.hpp" // BetType
 #include "chip.hpp"        // Bet
+// #include "game.hpp"        // friend
 
 #include <cstddef>         // std::size_t
 #include <unordered_map>   // std::unordered_map
@@ -76,9 +77,46 @@ namespace roulette {
 		 */
 		[[nodiscard]] std::size_t CalculatePayout(BetType bet, std::size_t amount) const;
 
+		/**
+		 * @brief Add chips bet spot
+		 *
+		 * @param spot Bet spot to which to add chips
+		 * @param amount Amount of chips to add
+		 * @throw std::out_of_range if bet spot does not exist
+		 */
+		void AddChipsToSpot(const BetSpot& spot, std::size_t amount);
+
+		/**
+		 * @brief Remove chips from bet spot that were previously added
+		 *
+		 * @param spot Bet spot from which to remove chips
+		 * @param amount Amount of chips to remove from bet spot
+		 * @throw std::out_of_range if bet spot does not exist
+		 * @throw std::runtime_error if trying to remove more chips than what the bet spot contains
+		 */
+		void RemoveChipsFromSpot(const BetSpot& spot, std::size_t amount);
+
+		/**
+		 * @brief Get current amount of chips placed at bet spot
+		 *
+		 * @param spot Bet spot from which to get current amount of chips
+		 * @return Amount of chips or std::nullopt if spot does not exist
+		 */
+		[[nodiscard]] std::optional<std::size_t> GetChipsPlacedAtSpot(const BetSpot& spot);
+
+		/** @brief Returns the total value of all chips placed on table */
+		[[nodiscard]] std::size_t GetTotalChipsPlaced() const noexcept;
+
+		/**
+		 * @brief Reset chips placed of all bet spots to zero
+		 *
+		 * This should be called after every spin
+		 */
+		void ClearChipsBySpot();
+
 		void PlaceChip(Bet chip);
 
-		void RemoveChip(std::vector<Bet>::const_iterator iter);
+		void RemoveChip(std::size_t chip_id);
 
 		void ClearPlacedChips() noexcept;
 
@@ -115,16 +153,23 @@ namespace roulette {
 			return _table_min;
 		}
 
+		// TODO: For friend only
+		/** @brief Gets count of chips currently committed to wager spots */
+		[[nodiscard]] auto& GetChipsBySpot() noexcept {
+			return _chips_by_spot;
+		}
+
 	private:
-		static constexpr std::size_t _max_buy_in = 5'000;     ///< Maximum buy-in
-		static constexpr std::size_t _table_min = 1;          ///< Table wide minimum bet (needs to be lowest denomination chip)
-		static constexpr std::size_t _table_max = 1'000;      ///< Table wide maximum bet (20% of max bankroll)
+		static constexpr std::size_t _max_buy_in = 5'000;          ///< Maximum buy-in
+		static constexpr std::size_t _table_min = 1;               ///< Table wide minimum bet (needs to be lowest denomination chip)
+		static constexpr std::size_t _table_max = 1'000;           ///< Table wide maximum bet (20% of max bankroll)
 
-		std::size_t _bankroll;                                ///< Player bankroll
-		std::unordered_map<BetType, std::size_t> _bet_limits; ///< Limit per bet type
-		std::unordered_map<BetType, std::size_t> _payouts;    ///< Payout per bet type
+		std::size_t _bankroll;                                     ///< Player bankroll
+		std::unordered_map<BetType, std::size_t> _bet_limits;      ///< Limit per bet type
+		std::unordered_map<BetType, std::size_t> _payouts;         ///< Payout per bet type
 
-		std::vector<Bet> _placed_chips;                       ///< Chips that have reached wager spots
+		std::vector<Bet> _placed_chips;                            ///< Chips that have reached wager spots
+		std::unordered_map<BetSpotId, std::size_t> _chips_by_spot; ///< Keeps track of total chips placed per bet spot on table
 	};
 } // namespace roulette
 

@@ -70,16 +70,16 @@ namespace roulette {
 		/**
 		 * @brief Draws a button with custom colors
 		 *
-		 * @param label    Text shown on the button and used as its ImGui ID
-		 * @param size     Button width and height in pixels. Zero uses the default size.
-		 * @param normal   Background color when the button is idle
-		 * @param hovered  Background color when the mouse is over the button
-		 * @param active   Background color while the mouse button is held down on it
-		 * @param disabled If true, the button is greyed out and ignores clicks
+		 * @param label   Text shown on the button and used as its ImGui ID
+		 * @param size    Button width and height in pixels. Zero uses the default size.
+		 * @param normal  Background color when the button is idle
+		 * @param hovered Background color when the mouse is over the button
+		 * @param active  Background color while the mouse button is held down on it
+		 * @param enabled If true, the button is enabled, if false it's greyed out and ignores clicks
 		 * @return true if the button was clicked this frame, false otherwise
 		 */
 		bool ColoredButton(const char* label, const ImVec2& size,
-			ImVec4 normal, ImVec4 hovered, ImVec4 active, bool disabled);
+			ImVec4 normal, ImVec4 hovered, ImVec4 active, bool enabled);
 
 		/**
 		 * @brief Draw game controls window
