@@ -25,9 +25,10 @@
  *	- Helpers						(AllocatedBuffer, Color, vkException, Log)
  *	- GuiRenderer (class)			(ImGui init, NewFrame, draw data recorded last in the same pass)
  *	- Game							(Phase state machine, request queue, validates actions, resolves bets, pays out)
- *		- GameModel					(Player bankroll in integer units, placed bets, phase, last result, RNG)
- *		- WheelController			(Wheel and ball animation, SpinWheel, reports when the spin finishes)
+ *		- GameModel (class)			(Player bankroll in integer units, placed bets, phase, last result, RNG)
+ *		- WheelController (class)	(Wheel and ball animation, SpinWheel, reports when the spin finishes)
  *		- Layouts					(TableLayout, ChipLayout, read state and push requests only)
+ *		- Audio playback			(music, sound effects)
  */
 
 #ifndef APPLICATION_HPP

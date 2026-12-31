@@ -16,8 +16,7 @@
 #include "ChipLayout.hpp" // Main header
 
 #include "GameModel.hpp"  // GameModel
-
-#include <miniaudio.h>    // ma_engine, ma_engine_play_sound
+#include "chip.hpp"       // Bet
 
 #include <algorithm>      // std::clamp, std::max
 #include <cmath>          // std::hypot, std::isfinite
@@ -36,9 +35,9 @@ namespace roulette {
 	}
 
 	ChipLayout::ChipLayout(VulkanContext& context, SpriteDescriptor& descriptor, SpritePipeline& pipeline,
-		ma_engine& audio_engine, BetValidateCallback bet_validator) :
-		_audio_engine(audio_engine),
-		BetValidator(bet_validator) {
+		BetPlacedCallback bet_placed_callback, BetRemovedCallback bet_removed_callback) :
+		OnPlaceRequested(bet_placed_callback),
+		OnRemoveRequested(bet_removed_callback) {
 		if (!std::isfinite(_drop_speed) || _drop_speed <= 0.0F || !std::isfinite(_return_speed) || _return_speed <= 0.0F) {
 			throw std::invalid_argument("Chip drift speeds must be positive and finite");
 		}
@@ -76,17 +75,40 @@ namespace roulette {
 		}
 	}
 
-	Sprite& ChipLayout::GetSprite(std::size_t index) {
-		return *_sprites.at(index);
-	}
-
-	const Sprite& ChipLayout::GetSprite(std::size_t index) const {
-		return *_sprites.at(index);
-	}
-
 	void ChipLayout::Record(VkCommandBuffer cmd, VkExtent2D extent) {
 		for (const auto& sprite : _sprites) {
 			sprite->Record(cmd, extent);
+		}
+	}
+
+	void ChipLayout::RecordChips(VkCommandBuffer cmd, VkExtent2D extent, float display_height,
+		const std::vector<Rect>& wager_bounds, const GameModel& model,
+		std::optional<std::size_t> dragged_chip_index) {
+		const auto& chips = model.GetPlacedChips();
+
+		for (std::size_t chip_index = 0; chip_index < chips.size(); ++chip_index) {
+			if (dragged_chip_index == chip_index) {
+				continue;
+			}
+
+			const Bet& chip = chips[chip_index];
+			if (chip.bet_index >= wager_bounds.size()) {
+				throw std::runtime_error("Placed chip wager is missing from the table layout");
+			}
+
+			const Rect& target = wager_bounds[chip.bet_index];
+			Sprite& sprite = *_sprites[chip.index];
+			sprite.RecordAt(cmd, extent, sprite.GetDisplayBoundsAt(target.x + target.width * 0.5F, target.y + target.height * 0.5F, display_height));
+		}
+
+		for (const DriftingChip& chip : _drifting_chips) {
+			const float center_x =
+				(chip.current_x_ndc + 1.0F) * 0.5F * static_cast<float>(extent.width);
+			const float center_y =
+				(chip.current_y_ndc + 1.0F) * 0.5F * static_cast<float>(extent.height);
+			Sprite& sprite = *_sprites[chip.index];
+			sprite.RecordAt(cmd, extent,
+				sprite.GetDisplayBoundsAt(center_x, center_y, display_height));
 		}
 	}
 
@@ -117,6 +139,17 @@ namespace roulette {
 			start_y_ndc,
 			start_x_ndc,
 			start_y_ndc });
+	}
+
+	void ChipLayout::StartPlacedChipDrift(std::size_t chip_index, std::optional<std::size_t> bet_index,
+		const Rect& start_bounds, const Rect& destination_bounds,
+		GameModel& model, VkExtent2D extent, DriftClock::time_point time_point) {
+		const auto& chips = model.GetPlacedChips();
+		const Bet chip = chips.at(chip_index);
+		StartDrift(chip.index, start_bounds, destination_bounds, bet_index, extent, time_point);
+		// Remove from the spot the chip came FROM, not the drop target
+		OnRemoveRequested(chip.index, chip.bet_index);
+		model.RemoveChip(chips.begin() + static_cast<std::ptrdiff_t>(chip_index));
 	}
 
 	void ChipLayout::AdvanceDrifts(
@@ -158,9 +191,8 @@ namespace roulette {
 				animation->start_y_ndc + (destination_y_ndc - animation->start_y_ndc) * progress;
 
 			if (progress >= 1.0F) {
-				if (animation->bet_index && BetValidator(animation->index, *animation->bet_index, true)) {
-					PlayChipPlaced();
-					_placed_chips.push_back({ animation->index, *animation->bet_index });
+				if (animation->bet_index) {
+					OnPlaceRequested(animation->index, *animation->bet_index);
 				}
 				animation = _drifting_chips.erase(animation);
 			} else {
@@ -169,101 +201,16 @@ namespace roulette {
 		}
 	}
 
-	void ChipLayout::PlaceChip(std::size_t index, std::size_t bet_index) {
-		if (index >= _sprites.size()) {
-			throw std::out_of_range("Chip index is outside the palette");
-		}
-
-		if (BetValidator(index, bet_index, true)) {
-			PlayChipPlaced();
-			_placed_chips.push_back({ index, bet_index });
-		}
-	}
-
-	void ChipLayout::ClearTableChips() noexcept {
-		_placed_chips.clear();
-		// TODO: Chips drifting should return to bankroll
-		_drifting_chips.clear();
-	}
-
-	std::size_t ChipLayout::ChipIndexToValue(std::size_t index) {
-		switch (index) {
-			case 0:
-				return std::to_underlying(ChipDenomination::Chip1);
-			case 1:
-				return std::to_underlying(ChipDenomination::Chip5);
-			case 2:
-				return std::to_underlying(ChipDenomination::Chip25);
-			case 3:
-				return std::to_underlying(ChipDenomination::Chip50);
-			case 4:
-				return std::to_underlying(ChipDenomination::Chip100);
-			default:
-				std::unreachable();
-		}
-	}
-
-	void ChipLayout::PlayChipPlaced() {
-		std::filesystem::path path("assets/sounds/effects/chip.wav");
-
-		if (std::filesystem::exists(path)) {
-			const ma_result result = ma_engine_play_sound(&_audio_engine, path.c_str(), NULL);
-			if (result != MA_SUCCESS) {
-				throw std::runtime_error(ma_result_description(result));
-			}
-
-			return;
-		}
-
-		std::cerr << "Chip placement sound file not found: " << path << std::endl;
-	}
-
-	void ChipLayout::PlayChipsWin() {
-		std::filesystem::path path("assets/sounds/effects/win.wav");
-
-		if (std::filesystem::exists(path)) {
-			const ma_result result = ma_engine_play_sound(&_audio_engine, path.c_str(), NULL);
-			if (result != MA_SUCCESS) {
-				throw std::runtime_error(ma_result_description(result));
-			}
-
-			return;
-		}
-
-		std::cerr << "Chip placement sound file not found: " << path << std::endl;
-	}
-
-	std::size_t ChipLayout::ResolveWinningBets(const GameModel& model, Pocket winning_pocket,
-		const std::vector<BetSpot>& bet_spots, float display_height, VkExtent2D extent,
-		DriftClock::time_point time_point, std::optional<std::size_t> dragged_chip_index,
-		const Rect& dragged_chip_bounds) {
+	void ChipLayout::DriftWinningBets(
+		const std::vector<roulette::Bet>& bets, const std::vector<BetSpot>& bet_spots,
+		float display_height, VkExtent2D extent, DriftClock::time_point time_point,
+		std::optional<std::size_t> dragged_chip_index, const Rect& dragged_chip_bounds) {
 		if (extent.width == 0 || extent.height == 0) {
 			throw std::invalid_argument("Cannot resolve wager chips with a zero-sized extent");
 		}
 
-		const std::size_t pocket_index = std::to_underlying(winning_pocket);
-		if (pocket_index >= 38) {
-			throw std::invalid_argument("Winning pocket is outside the roulette pocket range");
-		}
-
-		const auto is_winning_bet = [&](std::size_t bet_index) {
-			if (bet_index >= bet_spots.size()) {
-				throw std::runtime_error("Wager chip refers to a missing table bet spot");
-			}
-
-			return bet_spots[bet_index].pockets.test(pocket_index);
-		};
-
-		std::size_t winnings = 0;
-		for (std::size_t index = 0; index < _placed_chips.size(); ++index) {
-			const PlacedChip& chip = _placed_chips[index];
-			if (!is_winning_bet(chip.bet_index)) {
-				// Bankroll already reduced in BetValidateCallback
-				continue;
-			}
-
-			winnings += model.CalculatePayout(bet_spots[chip.bet_index].type, ChipIndexToValue(chip.index));
-
+		for (std::size_t index = 0; index < bets.size(); ++index) {
+			const Bet& chip = bets[index];
 			const BetSpot& spot = bet_spots[chip.bet_index];
 			Sprite& sprite = *_sprites[chip.index];
 			const Rect start_bounds =
@@ -276,18 +223,8 @@ namespace roulette {
 			StartDrift(chip.index, start_bounds, sprite.GetDisplayBounds(extent), std::nullopt, extent, time_point);
 		}
 
-		if (winnings > 0) {
-			PlayChipsWin();
-		}
-		_placed_chips.clear();
-
-		for (auto animation = _drifting_chips.begin(); animation != _drifting_chips.end();) {
+		for (auto animation = _drifting_chips.begin(); animation != _drifting_chips.end(); ++animation) {
 			if (!animation->bet_index) {
-				++animation;
-				continue;
-			}
-			if (!is_winning_bet(*animation->bet_index)) {
-				animation = _drifting_chips.erase(animation);
 				continue;
 			}
 
@@ -310,66 +247,28 @@ namespace roulette {
 				2.0F * current_y / static_cast<float>(extent.height) - 1.0F;
 			animation->current_x_ndc = animation->start_x_ndc;
 			animation->current_y_ndc = animation->start_y_ndc;
-			++animation;
-		}
-
-		return winnings;
-	}
-
-	Rect ChipLayout::GetPlacedChipBounds(std::size_t chip_index, float display_height,
-		const std::vector<Rect>& wager_bounds) const {
-		const PlacedChip& chip = _placed_chips.at(chip_index);
-		if (chip.bet_index >= wager_bounds.size()) {
-			throw std::runtime_error("Placed chip wager is missing from the table layout");
-		}
-
-		const Rect& target = wager_bounds[chip.bet_index];
-		return _sprites[chip.index]->GetDisplayBoundsAt(
-			target.x + target.width * 0.5F,
-			target.y + target.height * 0.5F,
-			display_height);
-	}
-
-	std::size_t ChipLayout::GetPlacedChipIndex(std::size_t chip_index) const {
-		return _placed_chips.at(chip_index).index;
-	}
-
-	void ChipLayout::StartPlacedChipDrift(std::size_t chip_index, const Rect& start_bounds,
-		const Rect& destination_bounds, std::optional<std::size_t> bet_index,
-		VkExtent2D extent, DriftClock::time_point time_point) {
-		const PlacedChip chip = _placed_chips.at(chip_index);
-		StartDrift(chip.index, start_bounds, destination_bounds, bet_index, extent, time_point);
-		// Remove from the spot the chip came FROM, not the drop target
-		if (BetValidator(chip.index, chip.bet_index, false)) {
-			_placed_chips.erase(_placed_chips.begin() + static_cast<std::ptrdiff_t>(chip_index));
 		}
 	}
 
-	void ChipLayout::RecordCopies(VkCommandBuffer cmd, VkExtent2D extent, float display_height,
-		const std::vector<Rect>& wager_bounds, std::optional<std::size_t> dragged_chip_index) {
-		for (std::size_t chip_index = 0; chip_index < _placed_chips.size(); ++chip_index) {
-			if (dragged_chip_index == chip_index) {
-				continue;
-			}
+	void ChipLayout::DriftLosingBets() {
+		// TODO: Drift loosing chips to chipstack
+	}
 
-			const PlacedChip& chip = _placed_chips[chip_index];
-			if (chip.bet_index >= wager_bounds.size()) {
-				throw std::runtime_error("Placed chip wager is missing from the table layout");
-			}
-
-			const Rect& target = wager_bounds[chip.bet_index];
-			Sprite& sprite = *_sprites[chip.index];
-			sprite.RecordAt(cmd, extent, sprite.GetDisplayBoundsAt(target.x + target.width * 0.5F, target.y + target.height * 0.5F, display_height));
+	std::size_t ChipLayout::ClearDrifts() noexcept {
+		std::size_t total = 0;
+		for (const auto& chip : _drifting_chips) {
+			total += ChipIndexToValue(chip.index);
 		}
 
-		for (const DriftingChip& chip : _drifting_chips) {
-			const float center_x =
-				(chip.current_x_ndc + 1.0F) * 0.5F * static_cast<float>(extent.width);
-			const float center_y =
-				(chip.current_y_ndc + 1.0F) * 0.5F * static_cast<float>(extent.height);
-			Sprite& sprite = *_sprites[chip.index];
-			sprite.RecordAt(cmd, extent,
-				sprite.GetDisplayBoundsAt(center_x, center_y, display_height));
-		}
+		_drifting_chips.clear();
+		return total;
+	}
+
+	Sprite& ChipLayout::GetSprite(std::size_t index) {
+		return *_sprites.at(index);
+	}
+
+	const Sprite& ChipLayout::GetSprite(std::size_t index) const {
+		return *_sprites.at(index);
 	}
 } // namespace roulette

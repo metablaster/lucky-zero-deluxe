@@ -112,4 +112,21 @@ namespace roulette {
 
 		return payout;
 	}
+
+	void GameModel::PlaceChip(Bet chip) {
+		_placed_chips.push_back(chip);
+	}
+
+	void GameModel::RemoveChip(std::vector<Bet>::const_iterator iter) {
+		_placed_chips.erase(iter);
+	}
+
+	void GameModel::ClearPlacedChips() noexcept {
+		_placed_chips.clear();
+	}
+
+	std::size_t GameModel::GetPlacedChipIndex(std::size_t chip_index) const {
+		return _placed_chips.at(chip_index).index;
+	}
+
 } // namespace roulette

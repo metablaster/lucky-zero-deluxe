@@ -15,8 +15,11 @@
 #define GAME_MODEL_HPP
 
 #include "TableLayout.hpp" // BetType
+#include "chip.hpp"        // Bet
 
 #include <cstddef>         // std::size_t
+#include <unordered_map>   // std::unordered_map
+#include <vector>          // std::vector
 
 namespace roulette {
 	class GameModel {
@@ -73,6 +76,25 @@ namespace roulette {
 		 */
 		[[nodiscard]] std::size_t CalculatePayout(BetType bet, std::size_t amount) const;
 
+		void PlaceChip(Bet chip);
+
+		void RemoveChip(std::vector<Bet>::const_iterator iter);
+
+		void ClearPlacedChips() noexcept;
+
+		/** @brief Gets the index of a placed chip */
+		[[nodiscard]] std::size_t GetPlacedChipIndex(std::size_t chip_index) const;
+
+		/** @brief Gets the chips currently committed to wager spots */
+		[[nodiscard]] const auto& GetPlacedChips() const noexcept {
+			return _placed_chips;
+		}
+
+		/** @brief Gets count of chips currently committed to wager spots */
+		[[nodiscard]] std::size_t GetPlacedChipCount() const noexcept {
+			return _placed_chips.size();
+		}
+
 		/** @brief Get current bankroll */
 		[[nodiscard]] std::size_t GetBankroll() const noexcept {
 			return _bankroll;
@@ -101,6 +123,8 @@ namespace roulette {
 		std::size_t _bankroll;                                ///< Player bankroll
 		std::unordered_map<BetType, std::size_t> _bet_limits; ///< Limit per bet type
 		std::unordered_map<BetType, std::size_t> _payouts;    ///< Payout per bet type
+
+		std::vector<Bet> _placed_chips;                       ///< Chips that have reached wager spots
 	};
 } // namespace roulette
 

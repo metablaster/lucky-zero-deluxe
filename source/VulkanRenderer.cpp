@@ -99,12 +99,12 @@ namespace roulette {
 		game.GetWheelController().Record(cmd, extent);
 		ChipLayout& chip_layout = game.GetChipLayout();
 		chip_layout.Record(cmd, extent);
-		chip_layout.RecordCopies(
-			cmd, extent, game.GetChipDisplayHeight(), game.GetWagerBounds(), game.GetDraggedPlacedChipIndex());
+		chip_layout.RecordChips(
+			cmd, extent, game.GetChipDisplayHeight(), game.GetWagerBounds(), game.GetModel(), game.GetDraggedPlacedChipIndex());
 
 		if (game.GetDraggedPlacedChipIndex()) {
 			// clang-format off
-			chip_layout.GetSprite(chip_layout.GetPlacedChipIndex(
+			chip_layout.GetSprite(game.GetModel().GetPlacedChipIndex(
 				*game.GetDraggedPlacedChipIndex())).RecordAt(cmd, extent, game.GetDraggedChipBounds());
 			// clang-format on
 		} else if (game.GetDraggedChipIndex()) {

@@ -25,6 +25,7 @@
 
 #include <chrono>               // std::chrono::steady_clock
 #include <cstddef>              // std::size_t
+#include <filesystem>           // std::filesystem::path
 #include <optional>             // std::optional
 #include <vector>               // std::vector
 
@@ -66,23 +67,6 @@ namespace roulette {
 		/** @brief Starts a non-blocking wheel spin that lands on the requested number */
 		void SpinWheel();
 
-		/**
-		 * @brief Play sound for spin result
-		 *
-		 * @param pocket spin result
-		 */
-		void PlaySpinResult(Pocket pocket);
-
-		/**
-		 * @brief Play sound when the wheel is spinned
-		 */
-		void Pla1ySpinSound();
-
-		/**
-		 * @brief Play sound when a chip is selected
-		 */
-		void Pla1yChipSelected();
-
 		/** @brief Selects wheel art and pocket layout, keeping the table layout in sync */
 		void SetWheelDefinition(WheelDefinition definition);
 
@@ -99,17 +83,29 @@ namespace roulette {
 		 * @brief Re-bets all bets placed in previous round
 		 *
 		 * @return false if not enough bankroll, true if successful
-		*/
+		 */
 		bool Rebet();
 
+		/** @brief Gets the framebuffer bounds of a placed chip */
+		[[nodiscard]] Rect GetPlacedChipBounds(std::size_t chip_index,
+			float display_height, const std::vector<Rect>& wager_bounds) const;
+
 		/**
-		 * @brief Callback for when chips get dragged, removed or placed
+		 * @brief Callback for when chips get dragged or moved to bet spot
 		 *
-		 * @param index Palette chip index
-		 * @param placed true when chip is placed on the table, false when removed
+		 * @param chip_index Palette chip index
+		 * @param bet_index
 		 * @return true if action should be allowed, false otherwise
 		 */
-		[[nodiscard]] bool ValidateBet(std::size_t chip_index, std::size_t bet_index, bool placed);
+		[[nodiscard]] bool OnPlaceRequested(std::size_t chip_index, std::size_t bet_index);
+
+		/**
+		 * @brief Callback for when chips get removed from bet spot
+		 *
+		 * @param chip_index Palette chip index
+		 * @param bet_index
+		 */
+		void OnRemoveRequested(std::size_t chip_index, std::size_t bet_index);
 
 		[[nodiscard]] TableLayout& GetTableLayout() noexcept {
 			return _table_layout;
@@ -185,6 +181,36 @@ namespace roulette {
 		 * @param extent Current framebuffer extent
 		 */
 		void UpdateChipDrag(VkExtent2D extent);
+
+		/**
+		 * @brief Play sound for spin result
+		 *
+		 * @param pocket spin result
+		 */
+		void PlaySpinResult(Pocket pocket);
+
+		/**
+		 * @brief Play sound when the wheel is spinned
+		 */
+		void PlaySpinSound();
+
+		/**
+		 * @brief Play sound when a chip is selected
+		 */
+		void PlayChipSelected();
+
+		/** @brief Play sound when chip is placed */
+		void PlayChipPlaced();
+
+		/** @brief Play sound when chips are won */
+		void PlayChipsWin();
+
+		/**
+		 * @brief Play audio file
+		 *
+		 * @param path Relative path to audio file
+		 */
+		void PlaySound(std::filesystem::path path);
 
 	private:
 		Window& _window;

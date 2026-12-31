@@ -19,7 +19,9 @@
 #include "TableCell.hpp"        // Rect
 #include "TableLayout.hpp"      // BetSpot
 #include "VulkanContext.hpp"    // VulkanContext
+#include "chip.hpp"             // Bet
 #include "sprite.hpp"           // Sprite
+#include "texture.hpp"          // Texture
 
 #include <vulkan/vulkan.h>      // Vulkan API
 
@@ -31,25 +33,22 @@
 #include <optional>             // std::optional, std::nullopt
 #include <vector>               // std::vector
 
-struct ma_engine;
-
 namespace roulette {
 	class GameModel;
 
-	enum class ChipDenomination : std::size_t {
-		Chip1   = 1,  ///< $1 chip
-		Chip5   = 5,  ///< $5 chip
-		Chip25  = 25, ///< $25 chip
-		Chip50  = 50, ///< $50 chip
-		Chip100 = 100 ///< $100 chip
-	};
-
 	/**
-	 * @brief Invoked when player places, moves or removes chips from/to table
+	 * @brief Call when player places or moves chips to bet spot
 	 *
 	 * @see Game::ValidateBet
 	 */
-	using BetValidateCallback = std::function<bool(std::size_t, std::size_t, bool)>;
+	using BetPlacedCallback = std::function<bool(std::size_t chip_index, std::size_t bet_index)>;
+
+	/**
+	 * @brief Call when player removes chips from bet spot
+	 *
+	 * @see Game::ValidateBet
+	 */
+	using BetRemovedCallback = std::function<void(std::size_t chip_index, std::size_t bet_index)>;
 
 	class ChipLayout {
 	public:
@@ -84,7 +83,7 @@ namespace roulette {
 		 * @throw vkException or std::runtime_error on failure
 		 */
 		ChipLayout(VulkanContext& context, SpriteDescriptor& descriptor, SpritePipeline& pipeline,
-			ma_engine& audio_engine, BetValidateCallback bet_validator);
+			BetPlacedCallback bet_placed_callback, BetRemovedCallback bet_removed_callback);
 
 		~ChipLayout() = default;
 
@@ -111,14 +110,20 @@ namespace roulette {
 		void Layout(float available_width, float available_height, float area_height,
 			float display_height, VkExtent2D extent);
 
-		/** @brief Gets the sprite for a chip by row index */
-		[[nodiscard]] Sprite& GetSprite(std::size_t index);
-
-		/** @brief Gets the sprite for a chip by row index */
-		[[nodiscard]] const Sprite& GetSprite(std::size_t index) const;
-
 		/** @brief Records every chip into the active render pass */
 		void Record(VkCommandBuffer cmd, VkExtent2D extent);
+
+		/**
+		 * @brief Records placed and drifting copies
+		 * @param cmd Command buffer inside the active render pass
+		 * @param extent Current swapchain extent
+		 * @param display_height Chip height in framebuffer pixels
+		 * @param wager_bounds Hit bounds for current wager spots
+		 * @param dragged_chip_index Placed chip temporarily hidden while it is dragged
+		 */
+		void RecordChips(VkCommandBuffer cmd, VkExtent2D extent, float display_height,
+			const std::vector<Rect>& wager_bounds, const GameModel& model,
+			std::optional<std::size_t> dragged_chip_index = std::nullopt);
 
 		/**
 		 * @brief Starts a copy drifting from the drag position to a wager or palette destination
@@ -133,6 +138,22 @@ namespace roulette {
 			std::optional<std::size_t> bet_index, VkExtent2D extent, DriftClock::time_point time_point);
 
 		/**
+		 * @brief Animates a placed chip to a new wager or back to the palette
+		 *
+		 * A successful wager drop commits the chip at its destination. A return
+		 * to the palette removes the chip when the animation completes.
+		 * @param chip_index Index of the placed chip being dragged
+		 * @param start_bounds Bounds of the dragged chip when released
+		 * @param destination_bounds Wager target or palette-chip bounds
+		 * @param bet_index Wager target, or empty when returning to the palette
+		 * @param extent Current swapchain extent
+		 * @param time_point Current monotonic time
+		 */
+		void StartPlacedChipDrift(std::size_t chip_index, std::optional<std::size_t> bet_index,
+			const Rect& start_bounds, const Rect& destination_bounds, GameModel& model,
+			VkExtent2D extent, DriftClock::time_point time_point);
+
+		/**
 		 * @brief Advances drifts and commits copies that reach wager targets
 		 * @param time_point Current monotonic time
 		 * @param extent Current swapchain extent
@@ -140,26 +161,6 @@ namespace roulette {
 		 */
 		void AdvanceDrifts(DriftClock::time_point time_point, VkExtent2D extent,
 			const std::vector<Rect>& wager_bounds);
-
-		/** @brief Adds a selected-chip copy directly to a wager target */
-		void PlaceChip(std::size_t index, std::size_t bet_index);
-
-		/** @brief Removes all placed chips and active chip drifts from the table */
-		void ClearTableChips() noexcept;
-
-		/**
-		 * @brief Convert chip palette index to its denomination
-		 *
-		 * @param index Chip palette index
-		 * @return ChipDenomination
-		 */
-		[[nodiscard]] static std::size_t ChipIndexToValue(std::size_t index);
-
-		/** @brief Play sound when chip is placed */
-		void PlayChipPlaced();
-
-		/** @brief Play sound when chips are won */
-		void PlayChipsWin();
 
 		/**
 		 * @brief Removes losing wagers and returns winning chips to their palette sprites
@@ -174,45 +175,29 @@ namespace roulette {
 		 * @throw std::invalid_argument if the framebuffer extent is empty
 		 * @throw std::runtime_error if a chip refers to a missing wager spot
 		 */
-		[[nodiscard]] std::size_t ResolveWinningBets(const GameModel& model, Pocket winning_pocket,
-			const std::vector<BetSpot>& bet_spots, float display_height, VkExtent2D extent,
-			DriftClock::time_point time_point, std::optional<std::size_t> dragged_chip_index,
-			const Rect& dragged_chip_bounds);
+		void DriftWinningBets(
+			const std::vector<roulette::Bet>& bets, const std::vector<BetSpot>& bet_spots,
+			float display_height, VkExtent2D extent, DriftClock::time_point time_point,
+			std::optional<std::size_t> dragged_chip_index, const Rect& dragged_chip_bounds);
 
-		/** @brief Gets the framebuffer bounds of a placed chip */
-		[[nodiscard]] Rect GetPlacedChipBounds(std::size_t chip_index, float display_height,
-			const std::vector<Rect>& wager_bounds) const;
-
-		/** @brief Gets the index of a placed chip */
-		[[nodiscard]] std::size_t GetPlacedChipIndex(std::size_t chip_index) const;
+		void DriftLosingBets();
 
 		/**
-		 * @brief Animates a placed chip to a new wager or back to the palette
+		 * @brief Removes all active chip drifts
 		 *
-		 * A successful wager drop commits the chip at its destination. A return
-		 * to the palette removes the chip when the animation completes.
-		 * @param chip_index Index of the placed chip being dragged
-		 * @param start_bounds Bounds of the dragged chip when released
-		 * @param destination_bounds Wager target or palette-chip bounds
-		 * @param bet_index Wager target, or empty when returning to the palette
-		 * @param extent Current swapchain extent
-		 * @param time_point Current monotonic time
+		 * @return Total value of all chips cleared
 		 */
-		void StartPlacedChipDrift(std::size_t chip_index, const Rect& start_bounds,
-			const Rect& destination_bounds, std::optional<std::size_t> bet_index,
-			VkExtent2D extent, DriftClock::time_point time_point);
+		std::size_t ClearDrifts() noexcept;
 
-		/**
-		 * @brief Records placed and drifting copies
-		 * @param cmd Command buffer inside the active render pass
-		 * @param extent Current swapchain extent
-		 * @param display_height Chip height in framebuffer pixels
-		 * @param wager_bounds Hit bounds for current wager spots
-		 * @param dragged_chip_index Placed chip temporarily hidden while it is dragged
-		 */
-		void RecordCopies(VkCommandBuffer cmd, VkExtent2D extent, float display_height,
-			const std::vector<Rect>& wager_bounds,
-			std::optional<std::size_t> dragged_chip_index = std::nullopt);
+		/** @brief Gets the sprite for a chip by row index */
+		[[nodiscard]] Sprite& GetSprite(std::size_t index);
+
+		/** @brief Gets the sprite for a chip by row index */
+		[[nodiscard]] const Sprite& GetSprite(std::size_t index) const;
+
+		std::size_t GetSpriteCount() const noexcept {
+			return _sprites.size();
+		}
 
 		/** @brief Sets the gap between neighboring chips, clamping negative values to zero */
 		void SetSpacing(float spacing) noexcept {
@@ -235,28 +220,12 @@ namespace roulette {
 			return _return_speed;
 		}
 
-		/** @brief Gets the number of chips currently committed to wager spots */
-		[[nodiscard]] std::size_t GetPlacedChipCount() const noexcept {
-			return _placed_chips.size();
-		}
-
-		/** @brief Gets the number of chips currently committed to wager spots */
-		[[nodiscard]] const auto& GetPlacedChips() const noexcept {
-			return _placed_chips;
-		}
-
 		/** @brief Checks whether any chip drift animation is still active */
 		[[nodiscard]] bool HasDriftingChips() const noexcept {
 			return !_drifting_chips.empty();
 		}
 
 	private:
-		/** @brief A chip index copy committed to a specific wager target */
-		struct PlacedChip {
-			std::size_t index;     ///< Palette chip index
-			std::size_t bet_index; ///< Index into the current wager bounds
-		};
-
 		/** @brief A chip index copy animating after drag release */
 		struct DriftingChip {
 			std::size_t index;                    ///< Palette chip index
@@ -269,8 +238,8 @@ namespace roulette {
 			float current_y_ndc;                  ///< Current vertical position in NDC
 		};
 
-		ma_engine& _audio_engine;
-		BetValidateCallback BetValidator;
+		BetPlacedCallback OnPlaceRequested;
+		BetRemovedCallback OnRemoveRequested;
 
 		float _spacing = default_spacing;                           ///< Horizontal gap between adjacent palette chips, in pixels
 		float _drop_speed = default_drop_speed;                     ///< Drift speed toward wager spots, in pixels per second
@@ -278,7 +247,6 @@ namespace roulette {
 
 		std::array<std::unique_ptr<Texture>, chip_count> _textures; ///< Chip images, kept alive for their sprites
 		std::array<std::unique_ptr<Sprite>, chip_count> _sprites;   ///< Palette sprites sharing Window's image pipeline
-		std::vector<PlacedChip> _placed_chips;                      ///< Copies that have reached wager spots
 		std::vector<DriftingChip> _drifting_chips;                  ///< Copies animating after drag release
 	};
 } // namespace roulette
