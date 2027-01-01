@@ -135,6 +135,7 @@ namespace roulette {
 
 	void GameModel::AddChipsToSpot(const BetSpot& spot, std::size_t amount) {
 		_chips_by_spot.at(GetBetSpotId(spot.pockets)) += amount;
+		_total_bet += amount;
 	}
 
 	void GameModel::RemoveChipsFromSpot(const BetSpot& spot, std::size_t amount) {
@@ -145,6 +146,7 @@ namespace roulette {
 		}
 
 		chips -= amount;
+		_total_bet -= amount;
 	}
 
 	std::optional<std::size_t> GameModel::GetChipsPlacedAtSpot(const BetSpot& spot) {
@@ -169,6 +171,7 @@ namespace roulette {
 
 	void GameModel::ClearChipsBySpot() {
 		std::ranges::fill(_chips_by_spot | std::views::values, 0);
+		_total_bet = 0;
 	}
 
 	void GameModel::PlaceChip(const Bet& bet, bool record_history) {

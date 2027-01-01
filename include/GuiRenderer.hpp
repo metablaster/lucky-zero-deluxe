@@ -62,11 +62,11 @@ namespace roulette {
 		void DrawMainMenuBar();
 
 		/**
-		 * @brief Draws the bankroll window
+		 * @brief Draws the status window
 		 *
 		 * @param viewport Viewport the window is positioned and sized against
 		 */
-		void DrawBankrollWindow(ImGuiViewport* viewport);
+		void DrawStatusWindow(ImGuiViewport* viewport);
 
 		/**
 		 * @brief Draws a button with custom colors
@@ -134,6 +134,13 @@ namespace roulette {
 		/** @brief Draws tooltop on table cell if limit is hit */
 		void DrawTooltip();
 
+		/**
+		 * @brief Clamps the window to the viewport
+		 *
+		 * @param viewport Viewport the window is positioned and sized against
+		 */
+		void ClampWindowToViewport(const ImGuiViewport* viewport);
+
 		/** @brief Releases owned resources in reverse dependency order, safe to call more than once */
 		void Destroy();
 
@@ -156,10 +163,11 @@ namespace roulette {
 		bool _show_about_window = false;               ///< Whether to keep showing about window
 		bool _show_chip_animations_window = false;     ///< Whether to keep showing chip animation config window
 		bool _show_table_animations_window = false;    ///< Whether to keep showing table animation config window
-		bool _show_bankroll_window = true;             ///< Whether to keep showing bankroll window
+		bool _show_status_window = true;               ///< Whether to keep showing status window
 		bool _show_controlls_window = true;            ///< Whether to keep showing game controls window
 		WheelConfig _wheel_config_draft{ };            ///< Runtime wheel configuration being edited
 		std::string _wheel_config_error;               ///< Validation or apply error shown in the wheel config window
+		float _status_min_width = 0.0F;                ///< Minimum width of the status window, grows to fit the widest layout shown so far
 	};
 } // namespace roulette
 #endif // GUI_RENDERER_HPP

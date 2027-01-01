@@ -86,6 +86,9 @@ namespace roulette {
 		/** @brief Returns whether bet redo is allowed */
 		bool IsRedoEnabled() const noexcept;
 
+		/** @brief Returns whether re-bet is allowed */
+		bool IsRebetEnabled() const noexcept;
+
 		/** @brief Returns whether clear all bets is allowed */
 		bool IsClearEnabled() const noexcept;
 
@@ -98,9 +101,6 @@ namespace roulette {
 		/** @brief Places previously removed bet */
 		void RedoBet();
 
-		/** @brief Clears wagers with return drifts and resets undo/redo history */
-		void ClearBets();
-
 		/**
 		 * @brief Re-bets all bets placed in previous round
 		 *
@@ -109,6 +109,9 @@ namespace roulette {
 		 * @return false if not enough bankroll, true if successful
 		 */
 		bool Rebet();
+
+		/** @brief Clears wagers with return drifts and resets undo/redo history */
+		void ClearBets();
 
 		/** @brief Sets the table layout configuration */
 		void SetTableLayout(LayoutConfig config);
@@ -237,6 +240,26 @@ namespace roulette {
 			return _limit_tooltip_expiry;
 		}
 
+		/** @brief Returns the winnings from the last spin inclding winning bets */
+		[[nodiscard]] std::size_t GetLastSpinWinnings() const noexcept {
+			return _last_spin_wining_bets + _last_net_winnings;
+		}
+
+		/** @brief Returns the winnings from the last spin as a string */
+		[[nodiscard]] std::string GetLastSpinWinningsString() const {
+			return std::to_string(GetLastSpinWinnings()) + " (+" + std::to_string(_last_net_winnings) + ")";;
+		}
+
+		/** @brief Returns the losses from the last spin */
+		[[nodiscard]] std::size_t GetLastSpinLoses() const noexcept {
+			return _last_spin_loses;
+		}
+
+		/** @brief Returns the losses from the last spin as a string */
+		[[nodiscard]] std::string GetLastSpinLosesString() const {
+			return std::to_string(_last_spin_loses);
+		}
+
 	private:
 		/** @brief Applies a queued table layout change before recording the next frame */
 		void ApplyPendingTableLayout();
@@ -337,6 +360,10 @@ namespace roulette {
 
 		VkExtent2D _frame_extent{ 0, 0 };                                  ///< Extent of the last frame, used by undo and redo drifts
 		bool _replaying_history = false;                                   ///< True while game-controlled chip changes suppress new history entries
+
+		std::size_t _last_spin_loses = 0;                                  ///< Losses from the last spin
+		std::size_t _last_net_winnings = 0;                                ///< Net winnings from the last spin
+		std::size_t _last_spin_wining_bets = 0;                            ///< Total value of winning bets from the last spin
 	};
 } // namespace roulette
 

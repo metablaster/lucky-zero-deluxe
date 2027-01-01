@@ -206,6 +206,20 @@ namespace roulette {
 			return std::to_string(_bankroll);
 		}
 
+		/** @brief Get total amount bet */
+		[[nodiscard]] std::size_t GetTotalBetAmount() const noexcept {
+			return _total_bet;
+		}
+
+		/** @brief Get total bet as a string */
+		[[nodiscard]] std::string GetTotalBetString() const noexcept {
+			return std::to_string(GetTotalBetAmount());
+		}
+
+		[[nodiscard]] std::size_t GetMaxBuyIn() const noexcept {
+			return _max_buy_in;
+		}
+
 		/** @brief returns table wide maximum bet */
 		[[nodiscard]] constexpr std::size_t GetTableMax() const noexcept {
 			return _table_max;
@@ -230,6 +244,11 @@ namespace roulette {
 		/** @brief Check if redo is possible */
 		[[nodiscard]] bool CanRedo() const noexcept {
 			return _redo.size() > 0;
+		}
+
+		/** @brief Check if rebet is possible */
+		[[nodiscard]] bool CanRebet() const noexcept {
+			return _previous_round_bets.size() > 0;
 		}
 
 		/** @brief Clear undo history */
@@ -268,6 +287,7 @@ namespace roulette {
 		static constexpr std::size_t _table_max = 1'000;           ///< Table wide maximum bet (20% of max bankroll)
 
 		std::size_t _bankroll;                                     ///< Player bankroll
+		std::size_t _total_bet = 0;                                ///< Total amount bet on table
 		std::unordered_map<BetType, std::size_t> _bet_limits;      ///< Limit per bet type
 		std::unordered_map<BetType, std::size_t> _payouts;         ///< Payout per bet type
 

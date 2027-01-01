@@ -89,6 +89,11 @@ namespace roulette {
 		if (!_imgui_initialized) {
 			throw std::runtime_error("Failed to initialize ImGui vulkan backend");
 		}
+
+		ImGuiIO& io = ImGui::GetIO();
+		// io.FontGlobalScale = 1.25F; // 125% size
+		// The built-in ProggyClean font is about 13 pixels
+		io.Fonts->AddFontFromFileTTF("assets/fonts/Encode_Sans_Condensed/EncodeSansCondensed-Regular.ttf", 15.0F);
 	}
 
 	GuiRenderer::~GuiRenderer() {
@@ -113,8 +118,8 @@ namespace roulette {
 
 		DrawMainMenuBar();
 
-		if (_show_bankroll_window) {
-			DrawBankrollWindow(viewport);
+		if (_show_status_window) {
+			DrawStatusWindow(viewport);
 		}
 		if (_show_controlls_window) {
 			DrawControlsWindow(viewport);
@@ -155,8 +160,8 @@ namespace roulette {
 			}
 
 			if (ImGui::BeginMenu("View")) {
-				if (ImGui::MenuItem("Bankroll", nullptr, false)) {
-					_show_bankroll_window = true;
+				if (ImGui::MenuItem("Status", nullptr, false)) {
+					_show_status_window = true;
 				}
 				if (ImGui::MenuItem("Controls", nullptr, false)) {
 					_show_controlls_window = true;
@@ -181,6 +186,9 @@ namespace roulette {
 				}
 				if (ImGui::MenuItem("Redo", nullptr, false, _game.IsRedoEnabled())) {
 					_game.RedoBet();
+				}
+				if (ImGui::MenuItem("Rebet", nullptr, false, _game.IsRebetEnabled())) {
+					_game.Rebet();
 				}
 				if (ImGui::MenuItem("Clear", nullptr, false, _game.IsClearEnabled())) {
 					_game.ClearBets();
@@ -298,26 +306,81 @@ namespace roulette {
 		}
 	}
 
-	void GuiRenderer::DrawBankrollWindow(ImGuiViewport* viewport) {
+	void GuiRenderer::DrawStatusWindow(ImGuiViewport* viewport) {
 		auto& model = _game.GetModel();
 
+		const ImGuiStyle& style = ImGui::GetStyle();
+
+		const std::string bankroll = model.GetBankrollString();
+		const std::string bet = model.GetTotalBetString();
+		const std::string win = _game.GetLastSpinWinningsString();
+		const std::string lose = _game.GetLastSpinLosesString();
+
+		// CalcTextSize uses whichever font is active when it runs, so if you change the font size or swap fonts later
+		// (for example, on a DPI change or a settings change), the cached widths will be wrong. Remove static if that happens.
+		static const float label_width = std::max(ImGui::CalcTextSize("Bankroll").x, ImGui::CalcTextSize("Bet").x);
+		static const float label2_width = std::max(ImGui::CalcTextSize("Win").x, ImGui::CalcTextSize("Lose").x);
+		const float value_width = std::max(ImGui::CalcTextSize(bankroll.c_str()).x, ImGui::CalcTextSize(bet.c_str()).x);
+		const float value2_width = std::max(ImGui::CalcTextSize(win.c_str()).x, ImGui::CalcTextSize(lose.c_str()).x);
+
+		// Grow-only, never narrower than the widest layout shown so far
+		const float required_w = label_width + value_width + 24.0F + label2_width + value2_width
+			+ style.CellPadding.x * 10.0F + style.WindowPadding.x * 2.0F;
+		_status_min_width = std::max(_status_min_width, required_w);
+
+		ImGui::SetNextWindowSizeConstraints(
+			ImVec2(_status_min_width, 0.0F),
+			ImVec2(FLT_MAX, FLT_MAX));
+
 		ImGui::SetNextWindowPos(
-			ImVec2(viewport->WorkPos.x + viewport->WorkSize.x - 20.0F, viewport->WorkPos.y + 40.0F),
-			ImGuiCond_FirstUseEver, ImVec2(1.0F, 0.0F) // Anchor the window's top-right corner
+			ImVec2(viewport->WorkPos.x + viewport->WorkSize.x, viewport->WorkPos.y),
+			ImGuiCond_FirstUseEver, ImVec2(1.0F, 0.0F)
 		);
-		ImGui::SetNextWindowSize(ImVec2(110.0F, 50.0F), ImGuiCond_FirstUseEver);
-		ImGui::Begin("Bankroll", &_show_bankroll_window);
 
-		// Center text
-		const char* text = model.GetBankrollString().c_str();
-		float text_width = ImGui::CalcTextSize(text).x;
-		float available_width = ImGui::GetContentRegionAvail().x;
+		ImGui::Begin("Status", &_show_status_window, ImGuiWindowFlags_AlwaysAutoResize);
 
-		ImGui::SetCursorPosX(ImGui::GetCursorPosX() + (available_width - text_width) * 0.5F);
-		ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(1.0F, 1.0F, 1.0F, 1.0F));
-		ImGui::TextUnformatted(text);
+		const ImGuiTableFlags flags = ImGuiTableFlags_SizingFixedFit;
+		if (ImGui::BeginTable("StatusTable", 5, flags)) {
+			ImGui::TableSetupColumn("Label", ImGuiTableColumnFlags_WidthFixed, label_width);
+			ImGui::TableSetupColumn("Value", ImGuiTableColumnFlags_WidthFixed, value_width);
+			ImGui::TableSetupColumn("Spacer", ImGuiTableColumnFlags_WidthFixed, 24.0F);
+			ImGui::TableSetupColumn("Label2", ImGuiTableColumnFlags_WidthFixed, label2_width);
+			ImGui::TableSetupColumn("Value2", ImGuiTableColumnFlags_WidthFixed, value2_width);
 
-		ImGui::PopStyleColor();
+			const auto label_cell = [](const char* text) {
+				ImGui::TableNextColumn();
+				ImGui::TextUnformatted(text);
+			};
+
+			const auto value_cell = [](const std::string& value, float column_width) {
+				ImGui::TableNextColumn();
+				const float text_width = ImGui::CalcTextSize(value.c_str()).x;
+				ImGui::SetCursorPosX(ImGui::GetCursorPosX() + std::max(0.0F, column_width - text_width));
+				ImGui::TextUnformatted(value.c_str());
+			};
+
+			const auto spacer_cell = []() {
+				ImGui::TableNextColumn();
+			};
+
+			ImGui::TableNextRow();
+			label_cell("Bankroll");
+			value_cell(bankroll, value_width);
+			spacer_cell();
+			label_cell("Win");
+			value_cell(win, value2_width);
+
+			ImGui::TableNextRow();
+			label_cell("Bet");
+			value_cell(bet, value_width);
+			spacer_cell();
+			label_cell("Lose");
+			value_cell(lose, value2_width);
+
+			ImGui::EndTable();
+		}
+
+		ClampWindowToViewport(viewport);
 		ImGui::End();
 	}
 
@@ -352,12 +415,14 @@ namespace roulette {
 
 		const bool visible = ImGui::Begin("Controls", &_show_controlls_window);
 		if (visible) {
+			// ImGui::SetWindowFontScale(1.25F);
+
 			const ImGuiStyle& style = ImGui::GetStyle();
 			const ImVec2 avail = ImGui::GetContentRegionAvail();
 
-			const float button_width = (avail.x - 3.0F * style.ItemSpacing.x) / 4.0F;
-			const float button_height = avail.y;
-			const ImVec2 button_size(button_width, button_height);
+			constexpr int button_count = 5;
+			const float button_width = (avail.x - (button_count - 1) * style.ItemSpacing.x) / button_count;
+			const ImVec2 button_size(button_width, avail.y);
 
 			if (ColoredButton("Spin", button_size,
 					ImVec4(0.15F, 0.60F, 0.20F, 1.0F),
@@ -383,6 +448,14 @@ namespace roulette {
 				_game.RedoBet();
 			}
 			ImGui::SameLine();
+			if (ColoredButton("Rebet", button_size,
+					ImVec4(0.85F, 0.65F, 0.10F, 1.0F),
+					ImVec4(0.95F, 0.75F, 0.20F, 1.0F),
+					ImVec4(0.70F, 0.50F, 0.08F, 1.0F),
+					_game.IsRebetEnabled())) {
+				_game.Rebet();
+			}
+			ImGui::SameLine();
 			if (ColoredButton("Clear", button_size,
 					ImVec4(0.80F, 0.15F, 0.15F, 1.0F),
 					ImVec4(0.95F, 0.25F, 0.25F, 1.0F),
@@ -390,7 +463,11 @@ namespace roulette {
 					_game.IsClearEnabled())) {
 				_game.ClearBets();
 			}
+			// Restore before End() if other content follows
+			// ImGui::SetWindowFontScale(1.0F);
 		}
+
+		ClampWindowToViewport(viewport);
 		ImGui::End();
 	}
 
@@ -442,6 +519,8 @@ namespace roulette {
 				chip_layout.SetReturnSpeed(ChipLayout::default_return_speed);
 			}
 		}
+
+		ClampWindowToViewport(viewport);
 		ImGui::End();
 	}
 
@@ -498,6 +577,8 @@ namespace roulette {
 				TableCell::SetWinningBlinkPhase(TableCell::default_winning_blink_phase);
 			}
 		}
+
+		ClampWindowToViewport(viewport);
 		ImGui::End();
 	}
 
@@ -510,6 +591,8 @@ namespace roulette {
 		if (ImGui::Begin("Debug", &_show_fps_window)) {
 			ImGui::Text("Framerate: %.1f FPS", ImGui::GetIO().Framerate);
 		}
+
+		ClampWindowToViewport(viewport);
 		ImGui::End();
 	}
 
@@ -671,6 +754,8 @@ namespace roulette {
 				_show_wheel_config_window = false;
 			}
 		}
+
+		ClampWindowToViewport(viewport);
 		ImGui::End();
 	}
 
@@ -691,6 +776,8 @@ namespace roulette {
 			ImGui::InputTextMultiline("##LicenseText", license_text, sizeof(license_text),
 				ImVec2(-1.0F, 150.0F), ImGuiInputTextFlags_ReadOnly);
 		}
+
+		ClampWindowToViewport(viewport);
 		ImGui::End();
 	}
 
@@ -710,6 +797,8 @@ namespace roulette {
 			ImGui::InputTextMultiline("##AboutText", about_text.data(), about_text.size() + 1,
 				ImVec2(-1.0F, 60.0F), ImGuiInputTextFlags_ReadOnly);
 		}
+
+		ClampWindowToViewport(viewport);
 		ImGui::End();
 	}
 
@@ -733,6 +822,25 @@ namespace roulette {
 				ImGui::TextUnformatted(tooltip_info->second.c_str());
 				ImGui::End();
 			}
+		}
+	}
+
+	void GuiRenderer::ClampWindowToViewport(const ImGuiViewport* viewport) {
+		const ImVec2 window_pos = ImGui::GetWindowPos();
+		const ImVec2 window_size = ImGui::GetWindowSize();
+
+		const float min_x = viewport->WorkPos.x;
+		const float min_y = viewport->WorkPos.y;
+		// If the window is larger than the viewport, pin it to the top-left corner
+		const float max_x = std::max(min_x, viewport->WorkPos.x + viewport->WorkSize.x - window_size.x);
+		const float max_y = std::max(min_y, viewport->WorkPos.y + viewport->WorkSize.y - window_size.y);
+
+		const ImVec2 clamped(
+			std::clamp(window_pos.x, min_x, max_x),
+			std::clamp(window_pos.y, min_y, max_y));
+
+		if (clamped.x != window_pos.x || clamped.y != window_pos.y) {
+			ImGui::SetWindowPos(clamped);
 		}
 	}
 

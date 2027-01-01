@@ -89,6 +89,10 @@ namespace roulette {
 		return _model.CanRedo() && !_wheel_controller->IsSpinning() && !_chip_layout->HasDriftingChips();
 	}
 
+	bool Game::IsRebetEnabled() const noexcept {
+		return _model.CanRebet() && !_wheel_controller->IsSpinning() && !_chip_layout->HasDriftingChips();
+	}
+
 	bool Game::IsClearEnabled() const noexcept {
 		return IsSpinEnabled();
 	}
@@ -169,6 +173,29 @@ namespace roulette {
 		}
 	}
 
+	void Game::ClearBets() {
+		_pending_rebet_bets.clear();
+		static_cast<void>(_chip_layout->ClearDrifts());
+
+		const std::vector<Bet> chips_to_return = _model.GetPlacedChips();
+		_replaying_history = true;
+		for (const Bet& bet : chips_to_return) {
+			DriftPlacedChipToPalette(bet);
+		}
+		_model.ClearUndo();
+		_model.ClearRedo();
+		if (!_chip_layout->HasDriftingChips()) {
+			_replaying_history = false;
+		}
+
+		_dragged_chip_index.reset();
+		_dragged_placed_chip_index.reset();
+		_dragged_chip_bounds = { };
+		_sprite_controller.Reset();
+		_table_layout.SetHoveredBet(std::nullopt);
+		_wager_interaction_locked = _chip_layout->HasDriftingChips();
+	}
+
 	bool Game::Rebet() {
 		if (_wheel_controller->IsSpinning() || _chip_layout->HasDriftingChips()) {
 			return false;
@@ -193,29 +220,6 @@ namespace roulette {
 		_pending_rebet_bets = bets_to_repeat;
 		_wager_interaction_locked = true;
 		return true;
-	}
-
-	void Game::ClearBets() {
-		_pending_rebet_bets.clear();
-		static_cast<void>(_chip_layout->ClearDrifts());
-
-		const std::vector<Bet> chips_to_return = _model.GetPlacedChips();
-		_replaying_history = true;
-		for (const Bet& bet : chips_to_return) {
-			DriftPlacedChipToPalette(bet);
-		}
-		_model.ClearUndo();
-		_model.ClearRedo();
-		if (!_chip_layout->HasDriftingChips()) {
-			_replaying_history = false;
-		}
-
-		_dragged_chip_index.reset();
-		_dragged_placed_chip_index.reset();
-		_dragged_chip_bounds = { };
-		_sprite_controller.Reset();
-		_table_layout.SetHoveredBet(std::nullopt);
-		_wager_interaction_locked = _chip_layout->HasDriftingChips();
 	}
 
 	void Game::SetTableLayout(LayoutConfig config) {
@@ -418,19 +422,25 @@ namespace roulette {
 				return bet_spots[bet_index].pockets.test(pocket_index);
 			};
 
-			std::size_t winnings = 0;
+			_last_spin_loses = 0;
+			_last_net_winnings = 0;
+			_last_spin_wining_bets = 0;
 			std::vector<Bet> winning_bets;
 			const auto& chips = _model.GetPlacedChips();
 			for (std::size_t index = 0; index < chips.size(); ++index) {
 				const Bet& chip = chips[index];
+				const std::size_t chip_value = ChipIndexToValue(chip.index);
 				if (is_winning_bet(chip.bet_index)) {
 					winning_bets.push_back({ chip.index, chip.bet_index });
-					winnings += _model.CalculatePayout(bet_spots[chip.bet_index].type, ChipIndexToValue(chip.index));
+					_last_spin_wining_bets += chip_value;
+					_last_net_winnings += _model.CalculatePayout(bet_spots[chip.bet_index].type, chip_value) - chip_value;
+				} else {
+					_last_spin_loses += chip_value;
 				}
 			}
 
-			if (winnings > 0) {
-				_model.UpdateBankroll(winnings);
+			if (_last_net_winnings > 0) {
+				_model.UpdateBankroll(_last_net_winnings + _last_spin_wining_bets);
 				PlayChipsWin();
 			}
 
