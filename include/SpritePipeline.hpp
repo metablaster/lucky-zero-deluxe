@@ -77,7 +77,7 @@ namespace roulette {
 		 */
 
 	private:
-		VulkanContext& _context;
+		VulkanContext& _context;                            ///< Vulkan context used to create pipeline and descriptor resources
 		VkPipelineLayout _pipeline_layout = VK_NULL_HANDLE; ///< Shared push-constant and descriptor layout
 		std::unique_ptr<Pipeline> _pipeline;                ///< Single pipeline shared by all sprites
 	};

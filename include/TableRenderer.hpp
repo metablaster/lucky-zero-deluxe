@@ -92,7 +92,7 @@ namespace roulette {
 		}
 
 	private:
-		VulkanContext& _context;
+		VulkanContext& _context;          ///< Borrowed context, not owned by TableRenderer
 		const TablePipeline& _pipeline;   ///< Graphics pipeline used to draw the cells, not owned
 		const QuadMesh& _cell_mesh;       ///< Quad geometry drawn once per instance, not owned
 		std::size_t _max_cells;           ///< Capacity of the instance buffer, in cells

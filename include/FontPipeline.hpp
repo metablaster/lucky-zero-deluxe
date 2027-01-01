@@ -30,6 +30,7 @@ namespace roulette {
 		float color[4];    ///< Vertex RGBA color
 	};
 
+	/** @brief Graphics pipeline for rendering text glyphs */
 	class FontPipeline {
 	public:
 		/** @brief Default constructor is disabled */
@@ -80,7 +81,7 @@ namespace roulette {
 		 */
 
 	private:
-		VulkanContext& _context;
+		VulkanContext& _context;                            ///< Vulkan context used to create pipeline and descriptor resources
 		VkPipelineLayout _pipeline_layout = VK_NULL_HANDLE; ///< Layout for atlas sampling and projection
 		std::unique_ptr<Pipeline> _pipeline;                ///< Graphics pipeline used for glyphs
 	};

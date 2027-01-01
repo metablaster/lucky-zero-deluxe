@@ -78,12 +78,16 @@ namespace roulette {
 
 		[[nodiscard]] bool ConsumeFramebufferResized() noexcept;
 
+		/** @brief Requests the window to be closed */
 		void RequestClose() noexcept;
 
+		/** @brief Enters full-screen mode */
 		void EnterFullScreen();
 
+		/** @brief Exits full-screen mode */
 		static void ExitFullScreen(GLFWwindow* window);
 
+		/** @brief Returns whether the window is in full-screen mode */
 		[[nodiscard]] bool IsFullScreen() const noexcept {
 			return _is_full_screen;
 		}
@@ -97,11 +101,13 @@ namespace roulette {
 		/** @brief Marks the swapchain as needing recreation */
 		void OnResize() noexcept;
 
+		/** @brief GLFW framebuffer resize callback */
 		static void FramebufferResizeCallback(GLFWwindow* window, int width, int height);
 
 		/** @brief GLFW error callback */
 		static void glfwErrorCallback(int code, const char* description);
 
+		/** @brief GLFW keyboard input callback */
 		static void KeyCallback(GLFWwindow* window, int key, int scancode, int action, int mods);
 
 		/** @brief Releases owned resources in reverse dependency order, safe to call more than once */

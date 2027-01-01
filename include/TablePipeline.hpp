@@ -22,6 +22,7 @@
 #include <memory>            // std::unique_ptr
 
 namespace roulette {
+	/** @brief Graphics pipeline for rendering the roulette table */
 	class TablePipeline {
 	public:
 		/** @brief Default constructor is disabled */
@@ -72,9 +73,9 @@ namespace roulette {
 		 */
 
 	private:
-		VulkanContext& _context;
-		VkPipelineLayout _pipeline_layout = VK_NULL_HANDLE;
-		std::unique_ptr<Pipeline> _pipeline; ///< Graphics pipeline used for table
+		VulkanContext& _context;                            ///< Vulkan context used to create pipeline and descriptor resources
+		VkPipelineLayout _pipeline_layout = VK_NULL_HANDLE; ///< Layout for atlas sampling and projection
+		std::unique_ptr<Pipeline> _pipeline;                ///< Graphics pipeline used for table
 	};
 } // namespace roulette
 

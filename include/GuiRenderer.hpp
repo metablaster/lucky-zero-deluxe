@@ -26,6 +26,7 @@ namespace roulette {
 	class VulkanRenderer;
 	class Window;
 
+	/** @brief Renderer for the game's GUI elements */
 	class GuiRenderer {
 	public:
 		/** @brief Default constructor is disabled */
@@ -141,9 +142,9 @@ namespace roulette {
 		 */
 
 	private:
-		Window& _window;
-		VulkanRenderer& _renderer;
-		Game& _game;
+		Window& _window;                               ///< Window used for ImGui context and Vulkan backend
+		VulkanRenderer& _renderer;                     ///< Vulkan renderer used for ImGui backend
+		Game& _game;                                   ///< Game instance used for GUI callbacks
 		VkDescriptorPool _imgui_pool = VK_NULL_HANDLE; ///< Descriptor pool for ImGui
 		bool _imgui_context_created = false;           ///< Status whether ImGui context was created
 		bool _glfw_backend_initialized = false;        ///< Status whether GLFW backend was initialized

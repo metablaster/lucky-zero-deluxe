@@ -36,6 +36,7 @@ namespace roulette {
 	class GuiRenderer;
 	class Window;
 
+	/** @brief Renderer for the game's Vulkan graphics */
 	class VulkanRenderer {
 	public:
 		/** @brief Default constructor is disabled */
@@ -106,23 +107,23 @@ namespace roulette {
 		 */
 
 	private:
-		Window& _window;
+		Window& _window;                                    ///< Window used for Vulkan surface and swapchain, not owned by VulkanRenderer
 		std::optional<VulkanContext> _context;              ///< Owning context
 		std::optional<Swapchain> _swapchain;                ///< Swapchain, destroy after image views and framebuffers
 
 		VkDescriptorPool _descriptor_pool = VK_NULL_HANDLE; ///< Shared descriptor pool VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER
-		std::optional<FontDescriptor> _font_descriptor;
-		std::optional<SpriteDescriptor> _sprite_descriptor;
+		std::optional<FontDescriptor> _font_descriptor;     ///< Font atlas descriptor, used by FontPipeline and FontRenderer
+		std::optional<SpriteDescriptor> _sprite_descriptor; ///< Sprite descriptor, used by SpritePipeline and SpriteRenderer
 
-		std::optional<FrameRenderer> _frame_renderer;   ///< Drives per-frame acquire, record, submit and present, destroy before the swapchain
-		std::optional<QuadMesh> _quad_mesh;             ///< Quad geometry drawn once per instance
+		std::optional<FrameRenderer> _frame_renderer;       ///< Drives per-frame acquire, record, submit and present, destroy before the swapchain
+		std::optional<QuadMesh> _quad_mesh;                 ///< Quad geometry drawn once per instance
 
-		std::optional<FontPipeline> _font_pipeline;     ///< Graphics pipeline used for glyphs
-		std::optional<SpritePipeline> _sprite_pipeline; ///< Shared image rendering resources
-		std::optional<TablePipeline> _table_pipeline;   ///< Graphics pipeline used by the table renderer
+		std::optional<FontPipeline> _font_pipeline;         ///< Graphics pipeline used for glyphs
+		std::optional<SpritePipeline> _sprite_pipeline;     ///< Shared image rendering resources
+		std::optional<TablePipeline> _table_pipeline;       ///< Graphics pipeline used by the table renderer
 
-		std::optional<FontRenderer> _font_renderer;     ///< Draws text labels using the SDF font atlas
-		std::optional<TableRenderer> _table_renderer;   ///< Draws the table cells
+		std::optional<FontRenderer> _font_renderer;         ///< Draws text labels using the SDF font atlas
+		std::optional<TableRenderer> _table_renderer;       ///< Draws the table cells
 	};
 } // namespace roulette
 

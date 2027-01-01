@@ -18,10 +18,18 @@
 #include "bet.hpp"         // Bet
 
 #include <cstddef>         // std::size_t
+#include <optional>        // std::optional
 #include <unordered_map>   // std::unordered_map
 #include <vector>          // std::vector
 
 namespace roulette {
+	/**
+	 * @brief Game state
+	 *
+	 * Used for managing bankroll, bets, payout, table limits and undo/redo actions.
+	 * Game state doesn't know anything about other game components like
+	 * the table layout, wheel, or chips.
+	 */
 	class GameModel {
 	public:
 		/** @brief Default construtor */
@@ -134,10 +142,45 @@ namespace roulette {
 		 */
 		void ClearChipsBySpot();
 
-		void PlaceChip(const Bet& bet);
+		/**
+		 * @brief Add a chip to a bet spot
+		 *
+		 * @param bet Chip that was placed
+		 * @param record_history Whether to add this placement to undo history
+		 */
+		void PlaceChip(const Bet& bet, bool record_history = true);
 
-		void RemoveChip(const Bet& bet, std::size_t chip_id);
+		/**
+		 * @brief Remove a chip from a bet spot
+		 *
+		 * @param bet Chip that was removed
+		 * @param chip_id Index of the chip to remove
+		 * @param record_history Whether to add this removal to undo history
+		 */
+		void RemoveChip(const Bet& bet, std::size_t chip_id, bool record_history = true);
 
+		/**
+		 * @brief Move a chip between bet spots and optionally record the change
+		 *
+		 * @param bet Chip that is being moved
+		 * @param to_index Index into the target wager bounds
+		 * @param record_history Whether to add this move to undo history
+		 */
+		void MoveChip(const Bet& bet, std::size_t to_index, bool record_history = true);
+
+		/** @brief Save the current wagers as the previous round for rebet */
+		void CapturePreviousRoundBets();
+
+		/** @brief Gets the wagers saved from the previous round */
+		[[nodiscard]] const std::vector<Bet>& GetPreviousRoundBets() const noexcept {
+			return _previous_round_bets;
+		}
+
+		/**
+		 * @brief Clear all placed chips
+		 *
+		 * This should be called after every spin
+		 */
 		void ClearPlacedChips() noexcept;
 
 		/** @brief Gets the index of a placed chip */
@@ -179,34 +222,45 @@ namespace roulette {
 			return _chips_by_spot;
 		}
 
+		/** @brief Check if undo is possible */
 		[[nodiscard]] bool CanUndo() const noexcept {
 			return _undo.size() > 0;
 		}
 
+		/** @brief Check if redo is possible */
 		[[nodiscard]] bool CanRedo() const noexcept {
 			return _redo.size() > 0;
 		}
 
+		/** @brief Clear undo history */
 		void ClearUndo() noexcept {
 			_undo.clear();
 		}
 
+		/** @brief Clear redo history */
 		void ClearRedo() noexcept {
 			_redo.clear();
 		}
 
+		/** @brief Undo/Redo bet actions */
 		enum class BetAction {
-			Place,
-			Remove
+			Place,  ///< From palette to wager
+			Remove, ///< From wager to palette
+			Move    ///< From wager to wager
 		};
 
+		/** @brief Command for Undo/Redo bet actions */
 		struct BetCommand {
-			BetAction action;
-			Bet bet;
+			BetAction action;                 ///< Action performed
+			Bet bet;                          ///< For Move, bet.bet_index is the destination spot
+			const std::size_t from_index = 0; ///< Source bet index, only used by Move
 		};
 
-		BetCommand Undo();
-		BetCommand Redo();
+		/** @brief Undo the last bet action */
+		[[nodiscard]] std::optional<BetCommand> Undo();
+
+		/** @brief Redo the last undone bet action */
+		[[nodiscard]] std::optional<BetCommand> Redo();
 
 	private:
 		static constexpr std::size_t _max_buy_in = 5'000;          ///< Maximum buy-in
@@ -218,6 +272,7 @@ namespace roulette {
 		std::unordered_map<BetType, std::size_t> _payouts;         ///< Payout per bet type
 
 		std::vector<Bet> _placed_chips;                            ///< Chips that have reached wager spots
+		std::vector<Bet> _previous_round_bets;                     ///< Wagers captured when the previous round was spun
 		std::unordered_map<BetSpotId, std::size_t> _chips_by_spot; ///< Keeps track of total chips placed per bet spot on table
 		std::vector<BetCommand> _undo;                             ///< Undo history, bets available to undo
 		std::vector<BetCommand> _redo;                             ///< Redo history, bets available to redo

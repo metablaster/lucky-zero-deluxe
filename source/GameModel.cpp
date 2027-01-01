@@ -15,6 +15,7 @@
 
 #include "GameModel.hpp" // Main header
 
+#include <algorithm>     // std::find_if
 #include <iostream>      // std::cout, std::endl
 #include <limits>        // std::numeric_limits
 #include <stdexcept>     // std::invalid_argument
@@ -170,16 +171,39 @@ namespace roulette {
 		std::ranges::fill(_chips_by_spot | std::views::values, 0);
 	}
 
-	void GameModel::PlaceChip(const Bet& bet) {
+	void GameModel::PlaceChip(const Bet& bet, bool record_history) {
 		_placed_chips.push_back(bet);
-		_undo.push_back({ BetAction::Place, bet });
-		_redo.clear();
+		if (record_history) {
+			_undo.push_back({ BetAction::Place, bet });
+			_redo.clear();
+		}
 	}
 
-	void GameModel::RemoveChip(const Bet& bet, std::size_t chip_id) {
+	void GameModel::RemoveChip(const Bet& bet, std::size_t chip_id, bool record_history) {
 		_placed_chips.erase(_placed_chips.begin() + static_cast<std::ptrdiff_t>(chip_id));
-		_undo.push_back({ BetAction::Remove, bet });
-		_redo.clear();
+		if (record_history) {
+			_undo.push_back({ BetAction::Remove, bet });
+			_redo.clear();
+		}
+	}
+
+	void GameModel::MoveChip(const Bet& bet, std::size_t to_index, bool record_history) {
+		const auto found = std::find_if(_placed_chips.rbegin(), _placed_chips.rend(), [&bet](const Bet& chip) {
+			return chip.index == bet.index && chip.bet_index == bet.bet_index;
+		});
+		if (found == _placed_chips.rend()) {
+			throw std::logic_error("Chip to move is not placed on the source spot");
+		}
+
+		found->bet_index = to_index;
+		if (record_history) {
+			_undo.push_back({ BetAction::Move, { bet.index, to_index }, bet.bet_index });
+			_redo.clear();
+		}
+	}
+
+	void GameModel::CapturePreviousRoundBets() {
+		_previous_round_bets = _placed_chips;
 	}
 
 	void GameModel::ClearPlacedChips() noexcept {
@@ -190,9 +214,10 @@ namespace roulette {
 		return _placed_chips.at(chip_index).index;
 	}
 
-	GameModel::BetCommand GameModel::Undo() {
-		if (_undo.empty())
-			throw std::logic_error("Need to test for undo first");
+	std::optional<GameModel::BetCommand> GameModel::Undo() {
+		if (_undo.empty()) {
+			return std::nullopt;
+		}
 
 		BetCommand cmd = _undo.back();
 		_undo.pop_back();
@@ -200,9 +225,10 @@ namespace roulette {
 		return cmd;
 	}
 
-	GameModel::BetCommand GameModel::Redo() {
-		if (_redo.empty())
-			throw std::logic_error("Need to test for redo first");
+	std::optional<GameModel::BetCommand> GameModel::Redo() {
+		if (_redo.empty()) {
+			return std::nullopt;
+		}
 
 		BetCommand cmd = _redo.back();
 		_redo.pop_back();

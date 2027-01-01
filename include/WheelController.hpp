@@ -251,8 +251,8 @@ namespace roulette {
 		/** @brief Computes rotor angle after the configured constant deceleration */
 		[[nodiscard]] float RotorAngleAt(float elapsed_seconds) const noexcept;
 
-		VulkanContext& _context;
-		SpriteDescriptor& _descriptor;
+		VulkanContext& _context;                          ///< Vulkan context used to create textures and sprites, not owned by this controller
+		SpriteDescriptor& _descriptor;                    ///< Descriptor set layout and pool used to allocate sprites, not owned by this controller
 		SpritePipeline& _pipeline;                        ///< Shared renderer, must outlive this controller
 
 		WheelDefinition _definition;                      ///< Active wheel assets and calibration

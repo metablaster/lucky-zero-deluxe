@@ -190,7 +190,7 @@ namespace roulette {
 		 */
 
 	private:
-		VulkanContext& _context;                                   ///< Owning context, not owned by Swapchain
+		VulkanContext& _context;                                   ///< Borrowed context, not owned by Swapchain
 		GLFWwindow* _window;                                       ///< Window the swapchain presents to, not owned
 
 		VkSwapchainKHR _swapchain = VK_NULL_HANDLE;                ///< Swapchain, destroy after image views and framebuffers

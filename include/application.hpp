@@ -45,6 +45,9 @@ namespace roulette {
 	class Game;
 	class GuiRenderer;
 
+	/**
+	 * @brief Top level application class that owns the window, Vulkan renderer, and game state
+	 */
 	class Application {
 	public:
 		/** @brief Default constructor is disabled */

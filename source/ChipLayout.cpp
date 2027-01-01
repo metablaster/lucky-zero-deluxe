@@ -24,6 +24,7 @@
 
 namespace roulette {
 	namespace {
+		/** Array of paths to chip texture files */
 		constexpr const char* chip_paths[ChipLayout::chip_count] = {
 			"assets/icons/Chip_1_96x96.png",
 			"assets/icons/Chip_5_96x96.png",
@@ -31,12 +32,13 @@ namespace roulette {
 			"assets/icons/Chip_50_96x96.png",
 			"assets/icons/Chip_100_96x96.png"
 		};
-	}
+	} // namespace
 
 	ChipLayout::ChipLayout(VulkanContext& context, SpriteDescriptor& descriptor, SpritePipeline& pipeline,
-		BetPlacedCallback bet_placed_callback, BetRemovedCallback bet_removed_callback) :
+		BetPlacedCallback bet_placed_callback, BetRemovedCallback bet_removed_callback, BetMovedCallback bet_moved_callback) :
 		OnPlaceRequested(bet_placed_callback),
-		OnRemoveRequested(bet_removed_callback) {
+		OnRemoveRequested(bet_removed_callback),
+		OnMoveRequested(bet_moved_callback) {
 		if (!std::isfinite(_drop_speed) || _drop_speed <= 0.0F || !std::isfinite(_return_speed) || _return_speed <= 0.0F) {
 			throw std::invalid_argument("Chip drift speeds must be positive and finite");
 		}
@@ -86,7 +88,12 @@ namespace roulette {
 		const auto& chips = model.GetPlacedChips();
 
 		for (std::size_t chip_index = 0; chip_index < chips.size(); ++chip_index) {
-			if (dragged_chip_index == chip_index) {
+			const bool is_drifting = std::any_of(_drifting_chips.begin(), _drifting_chips.end(),
+				[chip_index](const DriftingChip& chip) {
+					return chip.placed_chip_index == chip_index;
+				});
+
+			if (dragged_chip_index == chip_index || is_drifting) {
 				continue;
 			}
 
@@ -113,7 +120,8 @@ namespace roulette {
 
 	void ChipLayout::StartDrift(std::size_t index, std::optional<std::size_t> bet_index,
 		const Rect& start_bounds, const Rect& destination_bounds,
-		VkExtent2D extent, DriftClock::time_point time_point) {
+		VkExtent2D extent, DriftClock::time_point time_point,
+		std::optional<std::size_t> placed_chip_index) {
 		if (index >= _sprites.size()) {
 			throw std::out_of_range("Chip index is outside the palette");
 		}
@@ -132,6 +140,7 @@ namespace roulette {
 
 		_drifting_chips.push_back({ index,
 			bet_index,
+			placed_chip_index,
 			time_point,
 			distance / static_cast<double>(speed),
 			start_x_ndc,
@@ -141,13 +150,22 @@ namespace roulette {
 	}
 
 	void ChipLayout::StartPlacedChipDrift(std::size_t chip_index, std::optional<std::size_t> bet_index,
-		const Rect& start_bounds, const Rect& destination_bounds,
+		const Rect& source_bounds, const Rect& start_bounds, const Rect& destination_bounds,
 		const GameModel& model, VkExtent2D extent, DriftClock::time_point time_point) {
 		const auto& chips = model.GetPlacedChips();
 		const Bet chip = chips.at(chip_index);
-		StartDrift(chip.index, bet_index, start_bounds, destination_bounds, extent, time_point);
-		// Remove from the spot the chip came FROM, not the drop target
-		OnRemoveRequested(chip.index, chip.bet_index, chip_index);
+		if (!bet_index) {
+			OnRemoveRequested(chip.index, chip.bet_index, chip_index);
+			StartDrift(chip.index, std::nullopt, start_bounds, destination_bounds, extent, time_point);
+			return;
+		}
+
+		if (OnMoveRequested(chip, *bet_index)) {
+			StartDrift(chip.index, bet_index, start_bounds, destination_bounds, extent, time_point, chip_index);
+			return;
+		}
+
+		StartDrift(chip.index, chip.bet_index, start_bounds, source_bounds, extent, time_point, chip_index);
 	}
 
 	void ChipLayout::AdvanceDrifts(
@@ -189,7 +207,7 @@ namespace roulette {
 				animation->start_y_ndc + (destination_y_ndc - animation->start_y_ndc) * progress;
 
 			if (progress >= 1.0F) {
-				if (animation->bet_index) {
+				if (animation->bet_index && !animation->placed_chip_index) {
 					OnPlaceRequested(animation->index, *animation->bet_index);
 				}
 				animation = _drifting_chips.erase(animation);

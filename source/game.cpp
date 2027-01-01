@@ -1,4 +1,3 @@
-#include "game.hpp"
 /*
  * Lucky Zero Deluxe - a roulette game
  * This file is part of Lucky Zero Deluxe, see https://github.com/metablaster/lucky-zero-deluxe
@@ -14,9 +13,10 @@
 
 #include "pch.hpp"            // Precompiled header
 
+#include "game.hpp"           // Main header
+
 #include "VulkanRenderer.hpp" // VulkanRenderer
 #include "bet.hpp"            // Bet
-#include "game.hpp"           // Main header
 #include "window.hpp"         // Window
 
 #include <miniaudio.h>        // ma_engine, ma_engine_play_sound
@@ -70,22 +70,23 @@ namespace roulette {
 
 		_chip_layout.emplace(context, descriptor, pipeline,
 			std::bind(&Game::OnPlaceRequested, this, std::placeholders::_1, std::placeholders::_2),
-			std::bind(&Game::OnRemoveRequested, this, std::placeholders::_1, std::placeholders::_2, std::placeholders::_3));
+			std::bind(&Game::OnRemoveRequested, this, std::placeholders::_1, std::placeholders::_2, std::placeholders::_3),
+			std::bind(&Game::OnMoveRequested, this, std::placeholders::_1, std::placeholders::_2));
 
 		_table_layout.Rebuild(0, 0); // TODO: It works, but is it correct?
 		_model.MapIdsToBetSpots(_table_layout.GetBetSpots());
 	}
 
 	bool Game::IsSpinEnabled() const noexcept {
-		return _model.GetTotalChipsPlaced() > 0 && !_wheel_controller->IsSpinning();
+		return _model.GetTotalChipsPlaced() > 0 && !_wheel_controller->IsSpinning() && !_chip_layout->HasDriftingChips();
 	}
 
 	bool Game::IsUndoEnabled() const noexcept {
-		return _model.CanUndo() && !_wheel_controller->IsSpinning();
+		return _model.CanUndo() && !_wheel_controller->IsSpinning() && !_chip_layout->HasDriftingChips();
 	}
 
 	bool Game::IsRedoEnabled() const noexcept {
-		return _model.CanRedo() && !_wheel_controller->IsSpinning();
+		return _model.CanRedo() && !_wheel_controller->IsSpinning() && !_chip_layout->HasDriftingChips();
 	}
 
 	bool Game::IsClearEnabled() const noexcept {
@@ -93,6 +94,8 @@ namespace roulette {
 	}
 
 	void Game::SpinWheel() {
+		_model.CapturePreviousRoundBets();
+
 		int result = _wheel_controller->GetConfig().debug_spin_number;
 		if (result == -1) {
 			const int end = _table_layout.GetConfig().double_zero ? 37 : 36;
@@ -123,53 +126,96 @@ namespace roulette {
 	}
 
 	void Game::UndoBet() {
-		if (_model.CanUndo()) {
-			// TODO: Implement undo bet
-			GameModel::BetCommand cmd = _model.Undo();
+		auto cmd = _model.Undo();
 
-			if (cmd.action == GameModel::BetAction::Place) {
-				// Remove the chip
-			} else {
-				// Place the chip again
-			}
+		if (!cmd.has_value()) {
+			return;
+		}
+
+		switch (cmd->action) {
+			case GameModel::BetAction::Place:
+				DriftPlacedChipToPalette(cmd->bet);
+				break;
+			case GameModel::BetAction::Remove:
+				DriftPaletteChipToWager(cmd->bet);
+				break;
+			case GameModel::BetAction::Move:
+				MoveChipOnTable({ cmd->bet.index, cmd->bet.bet_index }, cmd->from_index);
+				break;
+			default:
+				std::unreachable();
 		}
 	}
 
 	void Game::RedoBet() {
-		if (_model.CanRedo()) {
-			// TODO: Implement redo bet
-			GameModel::BetCommand cmd = _model.Redo();
+		auto cmd = _model.Redo();
 
-			if (cmd.action == GameModel::BetAction::Place) {
-				// remove the chip?
-			} else {
-				// place the chip again
-			}
+		if (!cmd.has_value()) {
+			return;
+		}
+
+		switch (cmd->action) {
+			case GameModel::BetAction::Place:
+				DriftPaletteChipToWager(cmd->bet);
+				break;
+			case GameModel::BetAction::Remove:
+				DriftPlacedChipToPalette(cmd->bet);
+				break;
+			case GameModel::BetAction::Move:
+				MoveChipOnTable({ cmd->bet.index, cmd->from_index }, cmd->bet.bet_index);
+				break;
+			default:
+				std::unreachable();
 		}
 	}
 
 	bool Game::Rebet() {
-		// TODO: Implement re-bet
-		return false;
+		if (_wheel_controller->IsSpinning() || _chip_layout->HasDriftingChips()) {
+			return false;
+		}
+
+		const auto& previous_bets = _model.GetPreviousRoundBets();
+		if (previous_bets.empty()) {
+			return false;
+		}
+
+		std::size_t rebet_total = 0;
+		for (const Bet& bet : previous_bets) {
+			rebet_total += ChipIndexToValue(bet.index);
+		}
+
+		if (rebet_total > _model.GetBankroll() + _model.GetTotalChipsPlaced()) {
+			return false;
+		}
+
+		const std::vector<Bet> bets_to_repeat = previous_bets;
+		ClearBets();
+		_pending_rebet_bets = bets_to_repeat;
+		_wager_interaction_locked = true;
+		return true;
 	}
 
 	void Game::ClearBets() {
-		std::size_t removed = 0;
-		for (const auto& chip : _model.GetPlacedChips()) {
-			removed += ChipIndexToValue(chip.index);
+		_pending_rebet_bets.clear();
+		static_cast<void>(_chip_layout->ClearDrifts());
+
+		const std::vector<Bet> chips_to_return = _model.GetPlacedChips();
+		_replaying_history = true;
+		for (const Bet& bet : chips_to_return) {
+			DriftPlacedChipToPalette(bet);
 		}
-
-		removed += _chip_layout->ClearDrifts();
-		_model.ClearPlacedChips();
-		_model.ClearChipsBySpot();
-
-		_model.UpdateBankroll(removed);
+		_model.ClearUndo();
+		_model.ClearRedo();
+		if (!_chip_layout->HasDriftingChips()) {
+			_replaying_history = false;
+		}
 
 		_dragged_chip_index.reset();
 		_dragged_placed_chip_index.reset();
 		_dragged_chip_bounds = { };
 		_sprite_controller.Reset();
 		_table_layout.SetHoveredBet(std::nullopt);
+		_wager_interaction_locked = _chip_layout->HasDriftingChips();
 	}
 
 	void Game::SetTableLayout(LayoutConfig config) {
@@ -181,12 +227,73 @@ namespace roulette {
 	}
 
 	bool Game::OnPlaceRequested(std::size_t chip_index, std::size_t bet_index) {
+		const std::size_t value = ChipIndexToValue(chip_index);
+
+		if (!CanPlaceChip(chip_index, bet_index)) {
+			return false;
+		}
+
+		const auto& spot = _table_layout.GetBetSpots().at(bet_index);
+
+		_model.UpdateBankroll(-value);
+		_model.AddChipsToSpot(spot, value);
+		_model.PlaceChip({ chip_index, bet_index }, !_replaying_history);
+		PlayChipPlaced();
+
+#ifdef ROULETTE_DEBUG
+		std::cout << "Chip " << std::to_string(value) << " placed" << std::endl;
+		std::cout << "Total bets " << std::to_string(_model.GetTotalChipsPlaced()) << std::endl;
+		std::cout << "Total chips " << std::to_string(_model.GetPlacedChipCount()) << std::endl;
+#endif
+		return true;
+	}
+
+	void Game::OnRemoveRequested(std::size_t chip_index, std::size_t bet_index, std::size_t chip_id) {
+		std::size_t value = ChipIndexToValue(chip_index);
+		const auto& spot = _table_layout.GetBetSpots().at(bet_index);
+
+		_model.UpdateBankroll(value);
+		_model.RemoveChipsFromSpot(spot, value);
+		_model.RemoveChip({ chip_index, bet_index }, chip_id, !_replaying_history);
+
+#ifdef ROULETTE_DEBUG
+		std::cout << "Chip " << std::to_string(value) << " removed" << std::endl;
+		std::cout << "Total bets " << std::to_string(_model.GetTotalChipsPlaced()) << std::endl;
+		std::cout << "Total chips " << std::to_string(_model.GetPlacedChipCount()) << std::endl;
+#endif
+	}
+
+	bool Game::OnMoveRequested(const Bet& bet, std::size_t to_index) {
+		if (bet.bet_index == to_index) {
+			return true; // Dropped on the same spot, nothing to do
+		}
+
+		const BetSpot& source = _table_layout.GetBetSpots().at(bet.bet_index);
+		const BetSpot& destination = _table_layout.GetBetSpots().at(to_index);
+		const std::size_t value = ChipIndexToValue(bet.index);
+		const std::size_t limit = _model.GetBetLimit(destination.type);
+		const auto existing = _model.GetChipsPlacedAtSpot(destination);
+		if (existing && *existing + value > limit) {
+			_limit_tooltip_info = std::make_pair(
+				ImVec2(destination.hit_bounds.x, destination.hit_bounds.y),
+				"Maximum bet on this cell is " + std::to_string(limit));
+			_limit_tooltip_expiry = TooltipClock::now() + _tooltip_duration;
+			return false;
+		}
+
+		_model.RemoveChipsFromSpot(source, value);
+		_model.AddChipsToSpot(destination, value);
+		_model.MoveChip(bet, to_index, !_replaying_history);
+		return true;
+	}
+
+	bool Game::CanPlaceChip(std::size_t chip_index, std::size_t to_index) {
 		if (chip_index >= _chip_layout->GetSpriteCount()) {
 			throw std::out_of_range("Chip index is outside the palette");
 		}
 
-		std::size_t value = ChipIndexToValue(chip_index);
-		const auto& spot = _table_layout.GetBetSpots().at(bet_index);
+		const std::size_t value = ChipIndexToValue(chip_index);
+		const auto& spot = _table_layout.GetBetSpots().at(to_index);
 
 		if (value > _model.GetBankroll()) {
 			_limit_tooltip_info = std::make_pair(
@@ -216,32 +323,7 @@ namespace roulette {
 			return false;
 		}
 
-		_model.UpdateBankroll(-value);
-		_model.AddChipsToSpot(spot, value);
-		_model.PlaceChip({ chip_index, bet_index });
-		PlayChipPlaced();
-
-#ifdef ROULETTE_DEBUG
-		std::cout << "Chip " << std::to_string(value) << " placed" << std::endl;
-		std::cout << "Total bets " << std::to_string(_model.GetTotalChipsPlaced()) << std::endl;
-		std::cout << "Total chips " << std::to_string(_model.GetPlacedChipCount()) << std::endl;
-#endif
 		return true;
-	}
-
-	void Game::OnRemoveRequested(std::size_t chip_index, std::size_t bet_index, std::size_t chip_id) {
-		std::size_t value = ChipIndexToValue(chip_index);
-		const auto& spot = _table_layout.GetBetSpots().at(bet_index);
-
-		_model.UpdateBankroll(value);
-		_model.RemoveChipsFromSpot(spot, value);
-		_model.RemoveChip({ chip_index, bet_index }, chip_id);
-
-#ifdef ROULETTE_DEBUG
-		std::cout << "Chip " << std::to_string(value) << " removed" << std::endl;
-		std::cout << "Total bets " << std::to_string(_model.GetTotalChipsPlaced()) << std::endl;
-		std::cout << "Total chips " << std::to_string(_model.GetPlacedChipCount()) << std::endl;
-#endif
 	}
 
 	Rect Game::GetPlacedChipBounds(std::size_t chip_index, float display_height,
@@ -255,10 +337,11 @@ namespace roulette {
 		// clang-format off
 		return _chip_layout->GetSprite(chip.index).GetDisplayBoundsAt(
 			target.x + target.width * 0.5F, target.y + target.height * 0.5F, display_height);
-		// clang-format off
+		// clang-format on
 	}
 
 	void Game::UpdateFrame(VkExtent2D extent) {
+		_frame_extent = extent;
 		ApplyPendingWheelDefinition();
 		// TODO: Only if window size changed?
 		_table_layout.Rebuild(static_cast<float>(extent.width), static_cast<float>(extent.height));
@@ -298,7 +381,7 @@ namespace roulette {
 			_winning_highlight_active = true;
 		}
 
-		if (_wager_interaction_locked) {
+		if (_wager_interaction_locked || _chip_layout->HasDriftingChips()) {
 			_table_layout.SetHoveredBet(std::nullopt);
 		} else {
 			UpdateChipDrag(extent);
@@ -306,6 +389,20 @@ namespace roulette {
 
 		const auto drift_time = ChipLayout::DriftClock::now();
 		_chip_layout->AdvanceDrifts(drift_time, extent, _wager_bounds);
+		if (_replaying_history && !_chip_layout->HasDriftingChips()) {
+			_replaying_history = false;
+		}
+
+		if (!_pending_rebet_bets.empty() && !_chip_layout->HasDriftingChips()) {
+			for (const Bet& bet : _pending_rebet_bets) {
+				const BetSpot& spot = bet_spots.at(bet.bet_index);
+				const Rect start_bounds = _chip_layout->GetSprite(bet.index).GetDisplayBounds(extent);
+				_chip_layout->StartDrift(
+					bet.index, bet.bet_index, start_bounds, spot.hit_bounds, extent, drift_time);
+			}
+
+			_pending_rebet_bets.clear();
+		}
 
 		if (_spin_result && _winning_highlight_active && _table_layout.IsWinningHighlightComplete()) {
 			const std::size_t pocket_index = std::to_underlying(*_spin_result);
@@ -428,6 +525,7 @@ namespace roulette {
 		_dragged_placed_chip_index.reset();
 		_dragged_chip_bounds = { };
 		_sprite_controller.Reset(glfwGetMouseButton(_window.GetHandle(), GLFW_MOUSE_BUTTON_LEFT) == GLFW_PRESS);
+		_replaying_history = false;
 	}
 
 	void Game::UpdateChipDrag(VkExtent2D extent) {
@@ -492,36 +590,38 @@ namespace roulette {
 
 		std::optional<std::size_t> hovered_bet;
 		if (_dragged_chip_index || _dragged_placed_chip_index) {
-			const std::size_t denomination = _dragged_placed_chip_index ?
-												 _model.GetPlacedChipIndex(*_dragged_placed_chip_index) :
-												 *_dragged_chip_index;
+			const std::size_t denomination =
+				_dragged_placed_chip_index ?
+					_model.GetPlacedChipIndex(*_dragged_placed_chip_index) :
+					*_dragged_chip_index;
 			Sprite& sprite = _chip_layout->GetSprite(denomination);
-			const float center_x = cursor_x +
-								   _drag_anchor_x *
-								   0.5F *
-								   static_cast<float>(extent.width);
-			const float center_y = cursor_y +
-								   _drag_anchor_y *
-								   0.5F *
-								   static_cast<float>(extent.height);
+			const float center_x = cursor_x + _drag_anchor_x * 0.5F * static_cast<float>(extent.width);
+			const float center_y = cursor_y + _drag_anchor_y * 0.5F * static_cast<float>(extent.height);
 			_dragged_chip_bounds = sprite.GetDisplayBoundsAt(
 				center_x, center_y, _chip_display_height);
 			hovered_bet = _table_layout.BetSpotAt(GetChipHitBounds(_dragged_chip_bounds));
 
 			if (event && event->type == SpriteInteractionEvent::Type::DragReleased) {
-				const Rect destination_bounds = hovered_bet ?
-													_table_layout.GetBetSpots()[*hovered_bet].hit_bounds :
-													sprite.GetDisplayBounds(extent);
+				const Rect destination_bounds =
+					hovered_bet ?
+						_table_layout.GetBetSpots()[*hovered_bet].hit_bounds :
+						sprite.GetDisplayBounds(extent);
 				if (_dragged_placed_chip_index) {
+					// Drag drop already placed chip (either to another spot or back to palette)
+					const Rect source_bounds = GetPlacedChipBounds(
+						*_dragged_placed_chip_index, _chip_display_height, _wager_bounds);
 					_chip_layout->StartPlacedChipDrift(
-						*_dragged_placed_chip_index, hovered_bet,
-						_dragged_chip_bounds, destination_bounds,
-						_model, extent, ChipLayout::DriftClock::now());
+						*_dragged_placed_chip_index, hovered_bet, source_bounds, _dragged_chip_bounds,
+						destination_bounds, _model, extent, ChipLayout::DriftClock::now());
 					_dragged_placed_chip_index.reset();
 				} else {
-					_chip_layout->StartDrift(*_dragged_chip_index, hovered_bet,
-						_dragged_chip_bounds, destination_bounds,
-						extent, ChipLayout::DriftClock::now());
+					if (hovered_bet && !CanPlaceChip(*_dragged_chip_index, *hovered_bet)) {
+						hovered_bet.reset();
+					}
+					// Drag drop from palette
+					_chip_layout->StartDrift(
+						*_dragged_chip_index, hovered_bet, _dragged_chip_bounds,
+						destination_bounds, extent, ChipLayout::DriftClock::now());
 					_dragged_chip_index.reset();
 				}
 				_dragged_chip_bounds = { };
@@ -529,10 +629,12 @@ namespace roulette {
 		}
 
 		const bool drag_released = event && event->type == SpriteInteractionEvent::Type::DragReleased;
-		const bool clicked_placed_chip = event &&
-										 event->type == SpriteInteractionEvent::Type::Clicked &&
-										 event->target_id >= ChipLayout::chip_count;
+		const bool clicked_placed_chip =
+			event &&
+			event->type == SpriteInteractionEvent::Type::Clicked &&
+			event->target_id >= ChipLayout::chip_count;
 
+		// Placement by clicking
 		if (!_dragged_chip_index &&
 			!_dragged_placed_chip_index &&
 			!drag_released &&
@@ -548,6 +650,68 @@ namespace roulette {
 		}
 
 		_table_layout.SetHoveredBet(hovered_bet);
+	}
+
+	void Game::DriftPlacedChipToPalette(const Bet& bet) {
+		const auto& chips = _model.GetPlacedChips();
+		const auto found = std::find_if(chips.rbegin(), chips.rend(), [&bet](const Bet& chip) {
+			return chip.index == bet.index && chip.bet_index == bet.bet_index;
+		});
+		if (found == chips.rend()) {
+			throw std::logic_error("Chip to return is not placed on the table");
+		}
+
+		const std::size_t chip_id = static_cast<std::size_t>(std::distance(chips.begin(), found.base())) - 1;
+
+		// Bounds must be read before the chip leaves the model
+		const Rect start_bounds = GetPlacedChipBounds(chip_id, _chip_display_height, _wager_bounds);
+		const Rect destination_bounds = _chip_layout->GetSprite(bet.index).GetDisplayBounds(_frame_extent);
+
+		_replaying_history = true;
+		OnRemoveRequested(bet.index, bet.bet_index, chip_id);
+
+		_chip_layout->StartDrift(bet.index, std::nullopt, start_bounds, destination_bounds,
+			_frame_extent, ChipLayout::DriftClock::now());
+	}
+
+	void Game::DriftPaletteChipToWager(const Bet& bet) {
+		const BetSpot& spot = _table_layout.GetBetSpots().at(bet.bet_index);
+		const Rect start_bounds = _chip_layout->GetSprite(bet.index).GetDisplayBounds(_frame_extent);
+
+		_replaying_history = true;
+		if (!OnPlaceRequested(bet.index, bet.bet_index)) {
+			_replaying_history = false;
+			return;
+		}
+
+		_wager_interaction_locked = true;
+		const std::size_t chip_id = _model.GetPlacedChipCount() - 1;
+		_chip_layout->StartDrift(bet.index, bet.bet_index, start_bounds, spot.hit_bounds,
+			_frame_extent, ChipLayout::DriftClock::now(), chip_id);
+	}
+
+	void Game::MoveChipOnTable(const Bet& bet, std::size_t to_index) {
+		const auto& chips = _model.GetPlacedChips();
+		const auto found = std::find_if(chips.rbegin(), chips.rend(), [&](const Bet& chip) {
+			return chip.index == bet.index && chip.bet_index == bet.bet_index;
+		});
+		if (found == chips.rend()) {
+			throw std::logic_error("Chip to move is not placed on the source spot");
+		}
+
+		const std::size_t chip_id = static_cast<std::size_t>(std::distance(chips.begin(), found.base())) - 1;
+		const Rect start_bounds = GetPlacedChipBounds(chip_id, _chip_display_height, _wager_bounds);
+		const Rect destination_bounds = _table_layout.GetBetSpots().at(to_index).hit_bounds;
+
+		_replaying_history = true;
+		if (!OnMoveRequested(bet, to_index)) {
+			_replaying_history = false;
+			return;
+		}
+
+		_wager_interaction_locked = true;
+		_chip_layout->StartDrift(bet.index, to_index, start_bounds, destination_bounds,
+			_frame_extent, ChipLayout::DriftClock::now(), chip_id);
 	}
 
 	void Game::PlaySpinResult(Pocket pocket) {

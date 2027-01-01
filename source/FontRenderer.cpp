@@ -32,6 +32,7 @@
 #include <vector>              // std::vector
 
 namespace roulette {
+	/** @brief Internal data structure for font information */
 	struct FontRenderer::FontData {
 		std::vector<unsigned char> bytes; ///< Loaded font bytes referenced by stbtt_fontinfo
 		stbtt_fontinfo info{ };           ///< Parsed TrueType font state used for metrics and SDFs

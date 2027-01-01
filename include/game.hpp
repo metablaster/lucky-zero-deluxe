@@ -35,6 +35,14 @@ namespace roulette {
 	class Window;
 	class VulkanRenderer;
 
+	/**
+	 * @brief Ochestrates the game state, table layout, wheel, spin history, and chips
+	 *
+	 * Game is the main entry point for the game logic.
+	 * It manages the table layout, wheel, chips, and spin history.
+	 * It also handles user input and updates the game state accordingly.
+	 * Audio is also managed by the Game class, which uses the miniaudio engine to play sounds.
+	 */
 	class Game {
 	public:
 		/** @brief Audio configuration settings */
@@ -45,6 +53,13 @@ namespace roulette {
 		/** @brief Default constructor is disabled */
 		Game() = delete;
 
+		/**
+		 * @brief Creates a new game instance with the given window, renderer, and audio engine
+		 *
+		 * @param window Reference to the window instance
+		 * @param renderer Reference to the Vulkan renderer instance
+		 * @param audio_engine Reference to the miniaudio engine instance
+		 */
 		Game(Window& window, VulkanRenderer& renderer, ma_engine& audio_engine);
 
 		/** @brief Game destructor */
@@ -83,16 +98,19 @@ namespace roulette {
 		/** @brief Places previously removed bet */
 		void RedoBet();
 
-		/** @brief Clears placed chips, drifts, and active table-chip interaction */
+		/** @brief Clears wagers with return drifts and resets undo/redo history */
 		void ClearBets();
 
 		/**
 		 * @brief Re-bets all bets placed in previous round
 		 *
+		 * Existing wagers are returned first, and the previous bets drift back
+		 * onto the table after those return animations finish.
 		 * @return false if not enough bankroll, true if successful
 		 */
 		bool Rebet();
 
+		/** @brief Sets the table layout configuration */
 		void SetTableLayout(LayoutConfig config);
 
 		/** @brief Selects wheel art and pocket layout, keeping the table layout in sync */
@@ -102,8 +120,8 @@ namespace roulette {
 		 * @brief Callback for when chips get dragged or moved to bet spot
 		 *
 		 * @param chip_index Palette chip index
-		 * @param bet_index
-		 * @return true if action should be allowed, false otherwise
+		 * @param bet_index Index into the target wager bounds
+		 * @return true if placement should be allowed, false otherwise
 		 */
 		[[nodiscard]] bool OnPlaceRequested(std::size_t chip_index, std::size_t bet_index);
 
@@ -111,15 +129,46 @@ namespace roulette {
 		 * @brief Callback for when chips get removed from bet spot
 		 *
 		 * @param chip_index Palette chip index
-		 * @param bet_index
+		 * @param bet_index Index into the target wager bounds
 		 * @param chip_id Unique chip ID
 		 */
 		void OnRemoveRequested(std::size_t chip_index, std::size_t bet_index, std::size_t chip_id);
 
-		/** @brief Gets the framebuffer bounds of a placed chip */
+		/**
+		 * @brief Callback for when chips get moved from one bet spot to another
+		 *
+		 * @param bet The chip being moved
+		 * @param to_index Index into the target wager bounds
+		 * @return true if move should be allowed, false otherwise
+		 */
+		[[nodiscard]] bool OnMoveRequested(const Bet& bet, std::size_t to_index);
+
+		/**
+		 * @brief Checks whether a chip can be placed on a bet spot
+		 *
+		 * @param chip_index Palette chip index
+		 * @param to_index Index into the target wager bounds
+		 * @return true if the chip can be placed, false if limit would be exceeded
+		 * 		   or if the chip is already placed there
+		 */
+		[[nodiscard]] bool CanPlaceChip(std::size_t chip_index, std::size_t to_index);
+
+		/**
+		 * @brief Gets the framebuffer bounds of a placed chip
+		 *
+		 * @param chip_index Index into the placed chips in game model
+		 * @param display_height Height of a chip in framebuffer pixels
+		 * @param wager_bounds Hit bounds for current wager spots
+		 * @return Rect in framebuffer pixels of the placed chip
+		 */
 		[[nodiscard]] Rect GetPlacedChipBounds(std::size_t chip_index,
 			float display_height, const std::vector<Rect>& wager_bounds) const;
 
+		/**
+		 * @brief Updates the game state and animations for the next frame
+		 *
+		 * @param extent Current framebuffer dimensions
+		 */
 		void UpdateFrame(VkExtent2D extent);
 
 		[[nodiscard]] TableLayout& GetTableLayout() noexcept {
@@ -175,6 +224,7 @@ namespace roulette {
 			return _model;
 		}
 
+		/** @brief Type alias for the tooltip clock */
 		using TooltipClock = std::chrono::steady_clock;
 
 		/** @brief Returns table limit hit tooltip data */
@@ -194,6 +244,7 @@ namespace roulette {
 		/** @brief Applies a queued wheel change before recording the next frame */
 		void ApplyPendingWheelDefinition();
 
+		/** @brief Resets interaction and animations variables*/
 		void ResetInteractionAndAnimations();
 
 		/**
@@ -201,6 +252,28 @@ namespace roulette {
 		 * @param extent Current framebuffer extent
 		 */
 		void UpdateChipDrag(VkExtent2D extent);
+
+		/**
+		 * @brief Drifts a placed chip back to the palette
+		 *
+		 * @param bet The chip being drifted back to the palette
+		 */
+		void DriftPlacedChipToPalette(const Bet& bet);
+
+		/**
+		 * @brief Drifts a palette chip to a wager spot
+		 *
+		 * @param bet The chip being drifted to the wager spot
+		 */
+		void DriftPaletteChipToWager(const Bet& bet);
+
+		/**
+		 * @brief Moves a chip on the table with drift animation from one wager spot to another
+		 *
+		 * @param bet The chip being moved
+		 * @param to_index Index into the spot to move the chip to
+		 */
+		void MoveChipOnTable(const Bet& bet, std::size_t to_index);
 
 		/**
 		 * @brief Play sound for spin result
@@ -249,16 +322,21 @@ namespace roulette {
 		std::optional<WheelDefinition> _pending_wheel_definition;          ///< Wheel change applied before recording the next frame
 		std::optional<LayoutConfig> _pending_table_layout;                 ///< Table layout applied before recording the next frame
 		std::optional<Pocket> _spin_result;                                ///< Pocket to highlight when the active spin completes
+		std::vector<Bet> _pending_rebet_bets;                              ///< Previous-round wagers waiting for current drifts to finish
 
 		bool _winning_highlight_active = false;                            ///< Whether the ball result is currently blinking on the table
 		bool _wager_interaction_locked = false;                            ///< Whether chip dragging and wager hover are disabled during spin resolution
-		Rect _dragged_chip_bounds{ };
+		Rect _dragged_chip_bounds{ };                                      ///< Bounds of the dragged chip in framebuffer coordinates
 		float _drag_anchor_x = 0.0F;                                       ///< Cursor-to-chip-center offset in NDC
 		float _drag_anchor_y = 0.0F;                                       ///< Cursor-to-chip-center offset in NDC
-		float _chip_display_height = 0.0F;
-		static constexpr auto _tooltip_duration = std::chrono::seconds(3); ///< Table limit hit tooltip duration
+		float _chip_display_height = 0.0F;                                 ///< Height of the chip display area in framebuffer coordinates, used to scale chips and wagers
+
 		TooltipClock::time_point _limit_tooltip_expiry;                    ///< Table limit hit tooltip timer
 		std::optional<std::pair<ImVec2, std::string>> _limit_tooltip_info; ///< Table limit hit tooltip data
+		static constexpr auto _tooltip_duration = std::chrono::seconds(3); ///< Table limit hit tooltip duration
+
+		VkExtent2D _frame_extent{ 0, 0 };                                  ///< Extent of the last frame, used by undo and redo drifts
+		bool _replaying_history = false;                                   ///< True while game-controlled chip changes suppress new history entries
 	};
 } // namespace roulette
 
